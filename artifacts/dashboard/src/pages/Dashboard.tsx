@@ -114,12 +114,12 @@ export default function Dashboard() {
 
   const { globalStats, top50GAs, portailsPlus30, stockFaible } = data as typeof data;
 
-  // Métriques actuelles Mars (baseline Avril)
+  // Métriques actuelles Mars (baseline Avril — données Stéphane HOUEHOU)
   const current = {
-    gas: globalStats.totalGAsMars,            // 3032
-    pdv: globalStats.actifsMars,              // 822
-    sim: globalStats.totalSimPass999,         // stock proxy — à remplacer par ventes réelles
-    plv: globalStats.portailRecharge,         // 369 (portails rechargés = PLV actifs)
+    gas: globalStats.totalGAsMars,            // 593
+    pdv: globalStats.actifsMars,              // 190
+    sim: globalStats.totalSimPass999,         // stock SIM Pass (proxy)
+    plv: globalStats.portailRecharge,         // 96 portails rechargés = PLV actifs
   };
 
   // Score pondéré (plafonné à 100% par objectif)
@@ -129,13 +129,10 @@ export default function Dashboard() {
   const scorePlv = clamp(pct(current.plv, OBJ.plv.target)) * OBJ.plv.weight / 100;
   const scoreTotal = Math.round(scoreGas + scorePdv + scoreSim + scorePlv);
 
-  // Plan d'action — calcul portail
-  const allRows = (data as any).portailsPlus30 as typeof portailsPlus30;
-  const portailEligibles35 = portailsPlus30.filter((r) => r.portail >= PORTAIL_MIN_SIM).length;
-  const portailProche35 = (data as any).portailsPlus30.filter(
-    (r: any) => r.portail >= PORTAIL_MIN_SIM - RECHARGE_DEMANDEE && r.portail < PORTAIL_MIN_SIM
-  ).length;
-  const inactifsAvecPortail = 630; // PDV inactifs avec portail actif
+  // Plan d'action — calcul portail (données Stéphane)
+  const portailEligibles35 = globalStats.portailsPlus35Count;
+  const portailProche35 = globalStats.portailProche35Count;
+  const inactifsAvecPortail = globalStats.inactifsAvecPortail;
 
   const evolutionGAs = [
     { mois: "Déc", gas: globalStats.totalGAsDec },
@@ -203,7 +200,7 @@ export default function Dashboard() {
           <div>
             <h1 className="text-xl font-bold text-gray-900">Dashboard Commercial</h1>
             <p className="text-sm text-gray-500 mt-0.5">
-              Données Mars 2025 — Objectifs Avril démarrent le 1er avril
+              {(data as any).rep} · Données Mars 2025 · Objectifs Avril démarrent le 1er avril
             </p>
           </div>
           <div className="flex items-center gap-3">

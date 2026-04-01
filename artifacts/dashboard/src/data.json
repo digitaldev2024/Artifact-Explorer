@@ -1,243 +1,26 @@
 {
+  "rep": "Stéphane HOUEHOU — CDS Châlons-sur-Saône",
   "globalStats": {
-    "totalPDV": 3175,
-    "actifsMars": 822,
-    "portailActive": 1250,
-    "portailRecharge": 369,
-    "totalGAsDec": 1939,
-    "totalGAsJan": 2102,
-    "totalGAsFev": 2495,
-    "totalGAsMars": 3032,
-    "totalSimPass999": 4470,
-    "totalSim0": 47999,
-    "totalSim1499": 1370,
-    "totalSim1999": 80,
-    "portailsPlus30Count": 216,
-    "stockFaibleCount": 32,
-    "qrCode": 64
+    "totalPDV": 690,
+    "actifsMars": 190,
+    "portailActive": 263,
+    "portailRecharge": 96,
+    "totalGAsDec": 418,
+    "totalGAsJan": 379,
+    "totalGAsFev": 509,
+    "totalGAsMars": 593,
+    "totalSimPass999": 680,
+    "totalSim0": 11788,
+    "totalSim1499": 183,
+    "totalSim1999": 9,
+    "portailsPlus30Count": 50,
+    "portailsPlus35Count": 39,
+    "portailProche35Count": 21,
+    "stockFaibleCount": 12,
+    "qrCode": 10,
+    "inactifsAvecPortail": 130
   },
   "top50GAs": [
-    {
-      "code": "F01061",
-      "name": "euro alimentation",
-      "town": "NICE",
-      "rep": "aravinth SUBRAMANIAM CDS NICE",
-      "dec": 3,
-      "jan": 37,
-      "fev": 22,
-      "mars": 72,
-      "total": 134,
-      "portail": 10.24,
-      "actif": "Actif"
-    },
-    {
-      "code": "F43366",
-      "name": "phone system",
-      "town": "CANNES",
-      "rep": "aravinth SUBRAMANIAM CDS NICE",
-      "dec": 9,
-      "jan": 11,
-      "fev": 5,
-      "mars": 61,
-      "total": 86,
-      "portail": 15.55,
-      "actif": "Actif"
-    },
-    {
-      "code": "F38073",
-      "name": "tabac presse loto le flash",
-      "town": "VILLEURBANNE",
-      "rep": "hilal KARKAB CDS VENISSIEUX",
-      "dec": 9,
-      "jan": 27,
-      "fev": 7,
-      "mars": 36,
-      "total": 79,
-      "portail": 0.6,
-      "actif": "Actif"
-    },
-    {
-      "code": "F01620",
-      "name": "tabac napoleone",
-      "town": "NICE",
-      "rep": "aravinth SUBRAMANIAM CDS NICE",
-      "dec": 1,
-      "jan": 5,
-      "fev": 0,
-      "mars": 31,
-      "total": 37,
-      "portail": 88.6,
-      "actif": "Actif"
-    },
-    {
-      "code": "F40664",
-      "name": "tabac le sidious",
-      "town": "LYON",
-      "rep": "nirojan RAVEENTHIRAN CDS LYON",
-      "dec": 2,
-      "jan": 0,
-      "fev": 4,
-      "mars": 26,
-      "total": 32,
-      "portail": 25.4,
-      "actif": "Actif"
-    },
-    {
-      "code": "F46368",
-      "name": "phone tastic république",
-      "town": "NICE",
-      "rep": "aravinth SUBRAMANIAM CDS NICE",
-      "dec": 8,
-      "jan": 21,
-      "fev": 14,
-      "mars": 25,
-      "total": 68,
-      "portail": 19.41,
-      "actif": "Actif"
-    },
-    {
-      "code": "F01407",
-      "name": "phone access",
-      "town": "NICE",
-      "rep": "aravinth SUBRAMANIAM CDS NICE",
-      "dec": 1,
-      "jan": 0,
-      "fev": 3,
-      "mars": 23,
-      "total": 27,
-      "portail": 28.2,
-      "actif": "Actif"
-    },
-    {
-      "code": "F36827",
-      "name": "tabac de la soie",
-      "town": "VILLEURBANNE",
-      "rep": "hilal KARKAB CDS VENISSIEUX",
-      "dec": 1,
-      "jan": 2,
-      "fev": 12,
-      "mars": 23,
-      "total": 38,
-      "portail": 7.16,
-      "actif": "Actif"
-    },
-    {
-      "code": "F01053",
-      "name": "eco phone",
-      "town": "NICE",
-      "rep": "aravinth SUBRAMANIAM CDS NICE",
-      "dec": 0,
-      "jan": 0,
-      "fev": 0,
-      "mars": 21,
-      "total": 21,
-      "portail": 15.36,
-      "actif": "Actif"
-    },
-    {
-      "code": "F22291",
-      "name": "tabac loto cheria",
-      "town": "VENISSIEUX",
-      "rep": "hilal KARKAB CDS VENISSIEUX",
-      "dec": 5,
-      "jan": 4,
-      "fev": 9,
-      "mars": 21,
-      "total": 39,
-      "portail": 24.11,
-      "actif": "Actif"
-    },
-    {
-      "code": "F47476",
-      "name": "villephone multimédia",
-      "town": "VILLEFONTAINE",
-      "rep": "hilal KARKAB CDS VENISSIEUX",
-      "dec": 0,
-      "jan": 0,
-      "fev": 0,
-      "mars": 20,
-      "total": 20,
-      "portail": 0,
-      "actif": "Actif"
-    },
-    {
-      "code": "F45279",
-      "name": "tabac du village",
-      "town": "VÉNISSIEUX",
-      "rep": "hilal KARKAB CDS VENISSIEUX",
-      "dec": 2,
-      "jan": 4,
-      "fev": 13,
-      "mars": 19,
-      "total": 38,
-      "portail": 39,
-      "actif": "Actif"
-    },
-    {
-      "code": "F22521",
-      "name": "tabac paul pic",
-      "town": "BRON",
-      "rep": "hilal KARKAB CDS VENISSIEUX",
-      "dec": 5,
-      "jan": 10,
-      "fev": 8,
-      "mars": 18,
-      "total": 41,
-      "portail": 130.2,
-      "actif": "Actif"
-    },
-    {
-      "code": "F46476",
-      "name": "tabac des charmettes",
-      "town": "VILLEURBANNE",
-      "rep": "hilal KARKAB CDS VENISSIEUX",
-      "dec": 13,
-      "jan": 6,
-      "fev": 3,
-      "mars": 17,
-      "total": 39,
-      "portail": 166,
-      "actif": "Actif"
-    },
-    {
-      "code": "F45559",
-      "name": "yassine bouchakour",
-      "town": "GRASSE",
-      "rep": "aravinth SUBRAMANIAM CDS NICE",
-      "dec": 20,
-      "jan": 11,
-      "fev": 9,
-      "mars": 16,
-      "total": 56,
-      "portail": 13.66,
-      "actif": "Actif"
-    },
-    {
-      "code": "F44873",
-      "name": "tabac le longchamp",
-      "town": "SAINT-FONS",
-      "rep": "hilal KARKAB CDS VENISSIEUX",
-      "dec": 0,
-      "jan": 1,
-      "fev": 10,
-      "mars": 16,
-      "total": 27,
-      "portail": 6.4,
-      "actif": "Actif"
-    },
-    {
-      "code": "F12866",
-      "name": "tabac django",
-      "town": "SAINT ETIENNE",
-      "rep": "mickael PAGES CDS SAINT ETIENNE",
-      "dec": 3,
-      "jan": 4,
-      "fev": 2,
-      "mars": 16,
-      "total": 25,
-      "portail": 12.7,
-      "actif": "Actif"
-    },
     {
       "code": "F22818",
       "name": "planète com",
@@ -252,45 +35,6 @@
       "actif": "Actif"
     },
     {
-      "code": "F44300",
-      "name": "tabac le toulouse lautrec",
-      "town": "NICE",
-      "rep": "aravinth SUBRAMANIAM CDS NICE",
-      "dec": 1,
-      "jan": 1,
-      "fev": 4,
-      "mars": 15,
-      "total": 21,
-      "portail": 46.72,
-      "actif": "Actif"
-    },
-    {
-      "code": "F22050",
-      "name": "ac multimédia concept",
-      "town": "VILLEURBANNE",
-      "rep": "hilal KARKAB CDS VENISSIEUX",
-      "dec": 11,
-      "jan": 6,
-      "fev": 7,
-      "mars": 15,
-      "total": 39,
-      "portail": 45.1,
-      "actif": "Actif"
-    },
-    {
-      "code": "F35246",
-      "name": "yatoo / mobilhut",
-      "town": "LYON",
-      "rep": "nirojan RAVEENTHIRAN CDS LYON",
-      "dec": 1,
-      "jan": 5,
-      "fev": 4,
-      "mars": 15,
-      "total": 25,
-      "portail": 19.6,
-      "actif": "Actif"
-    },
-    {
       "code": "F45982",
       "name": "techphone 89",
       "town": "SENS",
@@ -301,32 +45,6 @@
       "mars": 15,
       "total": 58,
       "portail": 20.84,
-      "actif": "Actif"
-    },
-    {
-      "code": "F01146",
-      "name": "flamingo",
-      "town": "NICE",
-      "rep": "aravinth SUBRAMANIAM CDS NICE",
-      "dec": 0,
-      "jan": 4,
-      "fev": 0,
-      "mars": 14,
-      "total": 18,
-      "portail": 14.44,
-      "actif": "Actif"
-    },
-    {
-      "code": "F37757",
-      "name": "world store",
-      "town": "GRASSE",
-      "rep": "aravinth SUBRAMANIAM CDS NICE",
-      "dec": 3,
-      "jan": 10,
-      "fev": 7,
-      "mars": 14,
-      "total": 34,
-      "portail": 10.58,
       "actif": "Actif"
     },
     {
@@ -369,253 +87,6 @@
       "actif": "Actif"
     },
     {
-      "code": "F44781",
-      "name": "tabac le libe",
-      "town": "NICE",
-      "rep": "aravinth SUBRAMANIAM CDS NICE",
-      "dec": 3,
-      "jan": 16,
-      "fev": 5,
-      "mars": 13,
-      "total": 37,
-      "portail": 8.38,
-      "actif": "Actif"
-    },
-    {
-      "code": "F01617",
-      "name": "tabac le virginie",
-      "town": "NICE",
-      "rep": "aravinth SUBRAMANIAM CDS NICE",
-      "dec": 12,
-      "jan": 16,
-      "fev": 12,
-      "mars": 13,
-      "total": 53,
-      "portail": 3.36,
-      "actif": "Actif"
-    },
-    {
-      "code": "F44556",
-      "name": "kaffkey phone store",
-      "town": "VÉNISSIEUX",
-      "rep": "hilal KARKAB CDS VENISSIEUX",
-      "dec": 5,
-      "jan": 10,
-      "fev": 4,
-      "mars": 13,
-      "total": 32,
-      "portail": 35.84,
-      "actif": "Actif"
-    },
-    {
-      "code": "F21638",
-      "name": "bone phone",
-      "town": "LYON",
-      "rep": "nirojan RAVEENTHIRAN CDS LYON",
-      "dec": 1,
-      "jan": 12,
-      "fev": 21,
-      "mars": 13,
-      "total": 47,
-      "portail": 7.02,
-      "actif": "Actif"
-    },
-    {
-      "code": "F39089",
-      "name": "kaffkey",
-      "town": "LYON",
-      "rep": "nirojan RAVEENTHIRAN CDS LYON",
-      "dec": 9,
-      "jan": 3,
-      "fev": 8,
-      "mars": 13,
-      "total": 33,
-      "portail": 91.56,
-      "actif": "Actif"
-    },
-    {
-      "code": "F21959",
-      "name": "le relais tabac bar",
-      "town": "LYON",
-      "rep": "nirojan RAVEENTHIRAN CDS LYON",
-      "dec": 1,
-      "jan": 3,
-      "fev": 0,
-      "mars": 13,
-      "total": 17,
-      "portail": 7.2,
-      "actif": "Actif"
-    },
-    {
-      "code": "F01981",
-      "name": "tabac la civette cagnoise",
-      "town": "CAGNES SUR MER",
-      "rep": "aravinth SUBRAMANIAM CDS NICE",
-      "dec": 4,
-      "jan": 3,
-      "fev": 3,
-      "mars": 12,
-      "total": 22,
-      "portail": 16.35,
-      "actif": "Actif"
-    },
-    {
-      "code": "F47475",
-      "name": "mb communication taxiphone",
-      "town": "VILLEFONTAINE",
-      "rep": "hilal KARKAB CDS VENISSIEUX",
-      "dec": 0,
-      "jan": 0,
-      "fev": 0,
-      "mars": 12,
-      "total": 12,
-      "portail": 0,
-      "actif": "Actif"
-    },
-    {
-      "code": "F38773",
-      "name": "tabac ag5)",
-      "town": "LYON",
-      "rep": "nirojan RAVEENTHIRAN CDS LYON",
-      "dec": 0,
-      "jan": 0,
-      "fev": 0,
-      "mars": 12,
-      "total": 12,
-      "portail": 0,
-      "actif": "Actif"
-    },
-    {
-      "code": "F44798",
-      "name": "off on",
-      "town": "LYON",
-      "rep": "nirojan RAVEENTHIRAN CDS LYON",
-      "dec": 0,
-      "jan": 16,
-      "fev": 14,
-      "mars": 12,
-      "total": 42,
-      "portail": 12.7,
-      "actif": "Actif"
-    },
-    {
-      "code": "F01018",
-      "name": "azur phone",
-      "town": "NICE",
-      "rep": "aravinth SUBRAMANIAM CDS NICE",
-      "dec": 1,
-      "jan": 0,
-      "fev": 0,
-      "mars": 11,
-      "total": 12,
-      "portail": 11.73,
-      "actif": "Actif"
-    },
-    {
-      "code": "F01282",
-      "name": "tabac du terminus",
-      "town": "LE CANNET",
-      "rep": "aravinth SUBRAMANIAM CDS NICE",
-      "dec": 1,
-      "jan": 5,
-      "fev": 2,
-      "mars": 11,
-      "total": 19,
-      "portail": 5.29,
-      "actif": "Actif"
-    },
-    {
-      "code": "F01439",
-      "name": "bar tabac le saint claude",
-      "town": "NICE",
-      "rep": "aravinth SUBRAMANIAM CDS NICE",
-      "dec": 4,
-      "jan": 4,
-      "fev": 5,
-      "mars": 11,
-      "total": 24,
-      "portail": 13.8,
-      "actif": "Actif"
-    },
-    {
-      "code": "F35190",
-      "name": "phone store 06",
-      "town": "CANNES",
-      "rep": "aravinth SUBRAMANIAM CDS NICE",
-      "dec": 1,
-      "jan": 10,
-      "fev": 13,
-      "mars": 11,
-      "total": 35,
-      "portail": 26.56,
-      "actif": "Actif"
-    },
-    {
-      "code": "F22055",
-      "name": "b&a phone",
-      "town": "VILLEURBANNE",
-      "rep": "hilal KARKAB CDS VENISSIEUX",
-      "dec": 9,
-      "jan": 3,
-      "fev": 4,
-      "mars": 11,
-      "total": 27,
-      "portail": 129.55,
-      "actif": "Actif"
-    },
-    {
-      "code": "F12819",
-      "name": "tabac le long champ",
-      "town": "SAINT ETIENNE",
-      "rep": "mickael PAGES CDS SAINT ETIENNE",
-      "dec": 3,
-      "jan": 1,
-      "fev": 1,
-      "mars": 11,
-      "total": 16,
-      "portail": 28.56,
-      "actif": "Actif"
-    },
-    {
-      "code": "F43468",
-      "name": "propercase",
-      "town": "SAINT-ETIENNE",
-      "rep": "mickael PAGES CDS SAINT ETIENNE",
-      "dec": 5,
-      "jan": 6,
-      "fev": 7,
-      "mars": 11,
-      "total": 29,
-      "portail": 26.92,
-      "actif": "Actif"
-    },
-    {
-      "code": "F13085",
-      "name": "le bergerac 10",
-      "town": "SAINT-CHAMOND",
-      "rep": "mickael PAGES CDS SAINT ETIENNE",
-      "dec": 13,
-      "jan": 18,
-      "fev": 12,
-      "mars": 11,
-      "total": 54,
-      "portail": 24.79,
-      "actif": "Actif"
-    },
-    {
-      "code": "F36015",
-      "name": "st hitec",
-      "town": "LYON",
-      "rep": "nirojan RAVEENTHIRAN CDS LYON",
-      "dec": 0,
-      "jan": 0,
-      "fev": 9,
-      "mars": 11,
-      "total": 20,
-      "portail": 22,
-      "actif": "Actif"
-    },
-    {
       "code": "F46168",
       "name": "i solutions",
       "town": "DIJON",
@@ -629,76 +100,579 @@
       "actif": "Actif"
     },
     {
-      "code": "F45662",
-      "name": "europe phone aixpress",
-      "town": "AIX-EN-PROVENCE",
-      "rep": "sarah PICUR CDS AVIGNON",
+      "code": "F44322",
+      "name": "le renouveau",
+      "town": "DIJON",
+      "rep": "stéphane HOUEHOU CDS CHALONS SUR SAONE",
       "dec": 2,
-      "jan": 0,
-      "fev": 1,
-      "mars": 11,
-      "total": 14,
-      "portail": 2.92,
-      "actif": "Actif"
-    },
-    {
-      "code": "F38904",
-      "name": "fixe pc phone",
-      "town": "NICE",
-      "rep": "aravinth SUBRAMANIAM CDS NICE",
-      "dec": 7,
-      "jan": 9,
-      "fev": 14,
-      "mars": 10,
-      "total": 40,
-      "portail": 6.19,
-      "actif": "Actif"
-    },
-    {
-      "code": "F36555",
-      "name": "fone zone",
-      "town": "CANNES",
-      "rep": "aravinth SUBRAMANIAM CDS NICE",
-      "dec": 3,
-      "jan": 4,
-      "fev": 1,
+      "jan": 3,
+      "fev": 3,
       "mars": 10,
       "total": 18,
-      "portail": 96.88,
+      "portail": 4.88,
+      "actif": "Actif"
+    },
+    {
+      "code": "F22810",
+      "name": "solution phone",
+      "town": "MACON",
+      "rep": "stéphane HOUEHOU CDS CHALONS SUR SAONE",
+      "dec": 6,
+      "jan": 4,
+      "fev": 10,
+      "mars": 10,
+      "total": 30,
+      "portail": 8.3,
+      "actif": "Actif"
+    },
+    {
+      "code": "F06062",
+      "name": "tabac le miroir",
+      "town": "DIJON",
+      "rep": "stéphane HOUEHOU CDS CHALONS SUR SAONE",
+      "dec": 1,
+      "jan": 2,
+      "fev": 5,
+      "mars": 9,
+      "total": 17,
+      "portail": 5.6,
+      "actif": "Actif"
+    },
+    {
+      "code": "F46916",
+      "name": "tabac le foch",
+      "town": "LE CREUSOT",
+      "rep": "stéphane HOUEHOU CDS CHALONS SUR SAONE",
+      "dec": 0,
+      "jan": 1,
+      "fev": 2,
+      "mars": 9,
+      "total": 12,
+      "portail": 13.2,
+      "actif": "Actif"
+    },
+    {
+      "code": "F46717",
+      "name": "tabac su sedic",
+      "town": "AUXERRE",
+      "rep": "stéphane HOUEHOU CDS CHALONS SUR SAONE",
+      "dec": 2,
+      "jan": 2,
+      "fev": 7,
+      "mars": 8,
+      "total": 19,
+      "portail": 34.2,
+      "actif": "Actif"
+    },
+    {
+      "code": "F00025",
+      "name": "tabac presse du mail 1",
+      "town": "BOURG EN BRESSE",
+      "rep": "stéphane HOUEHOU CDS CHALONS SUR SAONE",
+      "dec": 3,
+      "jan": 2,
+      "fev": 0,
+      "mars": 7,
+      "total": 12,
+      "portail": 28.96,
+      "actif": "Actif"
+    },
+    {
+      "code": "F44533",
+      "name": "eden bar",
+      "town": "DIJON",
+      "rep": "stéphane HOUEHOU CDS CHALONS SUR SAONE",
+      "dec": 3,
+      "jan": 7,
+      "fev": 0,
+      "mars": 7,
+      "total": 17,
+      "portail": 18,
+      "actif": "Actif"
+    },
+    {
+      "code": "F22829",
+      "name": "sas promogros",
+      "town": "MACON",
+      "rep": "stéphane HOUEHOU CDS CHALONS SUR SAONE",
+      "dec": 4,
+      "jan": 4,
+      "fev": 1,
+      "mars": 7,
+      "total": 16,
+      "portail": 5.58,
+      "actif": "Actif"
+    },
+    {
+      "code": "F22863",
+      "name": "tabac le romane",
+      "town": "CHALON SUR SAONE",
+      "rep": "stéphane HOUEHOU CDS CHALONS SUR SAONE",
+      "dec": 6,
+      "jan": 2,
+      "fev": 4,
+      "mars": 7,
+      "total": 19,
+      "portail": 24.89,
+      "actif": "Actif"
+    },
+    {
+      "code": "F46937",
+      "name": "promogros chalon",
+      "town": "CHALON SUR SAONE",
+      "rep": "stéphane HOUEHOU CDS CHALONS SUR SAONE",
+      "dec": 0,
+      "jan": 1,
+      "fev": 1,
+      "mars": 7,
+      "total": 9,
+      "portail": 6.65,
+      "actif": "Actif"
+    },
+    {
+      "code": "F46130",
+      "name": "tfc alimentation",
+      "town": "SENS",
+      "rep": "stéphane HOUEHOU CDS CHALONS SUR SAONE",
+      "dec": 0,
+      "jan": 0,
+      "fev": 1,
+      "mars": 7,
+      "total": 8,
+      "portail": 1,
+      "actif": "Actif"
+    },
+    {
+      "code": "F00016",
+      "name": "tabac bar des halles",
+      "town": "BOURG EN BRESSE",
+      "rep": "stéphane HOUEHOU CDS CHALONS SUR SAONE",
+      "dec": 5,
+      "jan": 3,
+      "fev": 10,
+      "mars": 6,
+      "total": 24,
+      "portail": 302.54,
+      "actif": "Actif"
+    },
+    {
+      "code": "F00007",
+      "name": "sarl ain point phone",
+      "town": "BOURG EN BRESSE",
+      "rep": "stéphane HOUEHOU CDS CHALONS SUR SAONE",
+      "dec": 5,
+      "jan": 1,
+      "fev": 1,
+      "mars": 6,
+      "total": 13,
+      "portail": 131.31,
+      "actif": "Actif"
+    },
+    {
+      "code": "F39363",
+      "name": "est market",
+      "town": "DIJON",
+      "rep": "stéphane HOUEHOU CDS CHALONS SUR SAONE",
+      "dec": 0,
+      "jan": 1,
+      "fev": 2,
+      "mars": 6,
+      "total": 9,
+      "portail": 3,
+      "actif": "Actif"
+    },
+    {
+      "code": "F44289",
+      "name": "nanu exotique",
+      "town": "NEVERS",
+      "rep": "stéphane HOUEHOU CDS CHALONS SUR SAONE",
+      "dec": 0,
+      "jan": 5,
+      "fev": 2,
+      "mars": 6,
+      "total": 13,
+      "portail": 57,
+      "actif": "Actif"
+    },
+    {
+      "code": "F17089",
+      "name": "le chiquito 43",
+      "town": "NEVERS",
+      "rep": "stéphane HOUEHOU CDS CHALONS SUR SAONE",
+      "dec": 4,
+      "jan": 1,
+      "fev": 1,
+      "mars": 6,
+      "total": 12,
+      "portail": 45.52,
+      "actif": "Actif"
+    },
+    {
+      "code": "F44079",
+      "name": "courlis market",
+      "town": "NEVERS",
+      "rep": "stéphane HOUEHOU CDS CHALONS SUR SAONE",
+      "dec": 1,
+      "jan": 3,
+      "fev": 4,
+      "mars": 6,
+      "total": 14,
+      "portail": 10.36,
+      "actif": "Actif"
+    },
+    {
+      "code": "F36243",
+      "name": "tabac le saint clément",
+      "town": "MACON",
+      "rep": "stéphane HOUEHOU CDS CHALONS SUR SAONE",
+      "dec": 9,
+      "jan": 8,
+      "fev": 14,
+      "mars": 6,
+      "total": 37,
+      "portail": 38.69,
+      "actif": "Actif"
+    },
+    {
+      "code": "F22852",
+      "name": "global buisness",
+      "town": "CHALON SUR SAONE",
+      "rep": "stéphane HOUEHOU CDS CHALONS SUR SAONE",
+      "dec": 5,
+      "jan": 3,
+      "fev": 5,
+      "mars": 6,
+      "total": 19,
+      "portail": 23.73,
+      "actif": "Actif"
+    },
+    {
+      "code": "F40420",
+      "name": "high tech clinic auxerre",
+      "town": "AUXERRE",
+      "rep": "stéphane HOUEHOU CDS CHALONS SUR SAONE",
+      "dec": 3,
+      "jan": 1,
+      "fev": 3,
+      "mars": 6,
+      "total": 13,
+      "portail": 25.7,
+      "actif": "Actif"
+    },
+    {
+      "code": "F06030",
+      "name": "poincare presse",
+      "town": "DIJON",
+      "rep": "stéphane HOUEHOU CDS CHALONS SUR SAONE",
+      "dec": 1,
+      "jan": 1,
+      "fev": 2,
+      "mars": 5,
+      "total": 9,
+      "portail": 20.26,
+      "actif": "Actif"
+    },
+    {
+      "code": "F47550",
+      "name": "supérette de dijon",
+      "town": "DIJON",
+      "rep": "stéphane HOUEHOU CDS CHALONS SUR SAONE",
+      "dec": 0,
+      "jan": 0,
+      "fev": 0,
+      "mars": 5,
+      "total": 5,
+      "portail": 20,
+      "actif": "Actif"
+    },
+    {
+      "code": "F35807",
+      "name": "replayce",
+      "town": "DIJON",
+      "rep": "stéphane HOUEHOU CDS CHALONS SUR SAONE",
+      "dec": 0,
+      "jan": 1,
+      "fev": 1,
+      "mars": 5,
+      "total": 7,
+      "portail": 16.1,
+      "actif": "Actif"
+    },
+    {
+      "code": "F37809",
+      "name": "darcy phone",
+      "town": "DIJON",
+      "rep": "stéphane HOUEHOU CDS CHALONS SUR SAONE",
+      "dec": 6,
+      "jan": 8,
+      "fev": 1,
+      "mars": 5,
+      "total": 20,
+      "portail": 9.96,
+      "actif": "Actif"
+    },
+    {
+      "code": "F06199",
+      "name": "tabac presse loto",
+      "town": "LONGVIC",
+      "rep": "stéphane HOUEHOU CDS CHALONS SUR SAONE",
+      "dec": 0,
+      "jan": 0,
+      "fev": 3,
+      "mars": 5,
+      "total": 8,
+      "portail": 1,
+      "actif": "Actif"
+    },
+    {
+      "code": "F43872",
+      "name": "le petit marché",
+      "town": "COSNE COURS SUR LOIRE",
+      "rep": "stéphane HOUEHOU CDS CHALONS SUR SAONE",
+      "dec": 3,
+      "jan": 6,
+      "fev": 8,
+      "mars": 5,
+      "total": 22,
+      "portail": 202.51,
+      "actif": "Actif"
+    },
+    {
+      "code": "F17216",
+      "name": "la tabatiere 39",
+      "town": "PREMERY",
+      "rep": "stéphane HOUEHOU CDS CHALONS SUR SAONE",
+      "dec": 3,
+      "jan": 1,
+      "fev": 3,
+      "mars": 5,
+      "total": 12,
+      "portail": 421.41,
+      "actif": "Actif"
+    },
+    {
+      "code": "F43629",
+      "name": "tabac des perrières",
+      "town": "MACON",
+      "rep": "stéphane HOUEHOU CDS CHALONS SUR SAONE",
+      "dec": 1,
+      "jan": 1,
+      "fev": 1,
+      "mars": 5,
+      "total": 8,
+      "portail": 15.36,
+      "actif": "Actif"
+    },
+    {
+      "code": "F22859",
+      "name": "le pacha 12",
+      "town": "CHALON SUR SAONE",
+      "rep": "stéphane HOUEHOU CDS CHALONS SUR SAONE",
+      "dec": 0,
+      "jan": 1,
+      "fev": 4,
+      "mars": 5,
+      "total": 10,
+      "portail": 7.9,
+      "actif": "Actif"
+    },
+    {
+      "code": "F30184",
+      "name": "la tabatiere 67",
+      "town": "AUXERRE",
+      "rep": "stéphane HOUEHOU CDS CHALONS SUR SAONE",
+      "dec": 3,
+      "jan": 7,
+      "fev": 5,
+      "mars": 5,
+      "total": 20,
+      "portail": 45.45,
+      "actif": "Actif"
+    },
+    {
+      "code": "F46147",
+      "name": "heimes grocery",
+      "town": "SENS",
+      "rep": "stéphane HOUEHOU CDS CHALONS SUR SAONE",
+      "dec": 0,
+      "jan": 0,
+      "fev": 0,
+      "mars": 5,
+      "total": 5,
+      "portail": 38,
+      "actif": "Actif"
+    },
+    {
+      "code": "F30224",
+      "name": "high tech clinic",
+      "town": "SENS",
+      "rep": "stéphane HOUEHOU CDS CHALONS SUR SAONE",
+      "dec": 2,
+      "jan": 4,
+      "fev": 1,
+      "mars": 5,
+      "total": 12,
+      "portail": 4.2,
+      "actif": "Actif"
+    },
+    {
+      "code": "F00010",
+      "name": "chez theo",
+      "town": "BOURG EN BRESSE",
+      "rep": "stéphane HOUEHOU CDS CHALONS SUR SAONE",
+      "dec": 4,
+      "jan": 2,
+      "fev": 6,
+      "mars": 4,
+      "total": 16,
+      "portail": 20.8,
+      "actif": "Actif"
+    },
+    {
+      "code": "F46871",
+      "name": "soparm distribution",
+      "town": "DIJON",
+      "rep": "stéphane HOUEHOU CDS CHALONS SUR SAONE",
+      "dec": 0,
+      "jan": 0,
+      "fev": 0,
+      "mars": 4,
+      "total": 4,
+      "portail": 28,
+      "actif": "Actif"
+    },
+    {
+      "code": "F06035",
+      "name": "tabac suquet",
+      "town": "DIJON",
+      "rep": "stéphane HOUEHOU CDS CHALONS SUR SAONE",
+      "dec": 1,
+      "jan": 0,
+      "fev": 1,
+      "mars": 4,
+      "total": 6,
+      "portail": 24.88,
+      "actif": "Actif"
+    },
+    {
+      "code": "F43962",
+      "name": "repar phone",
+      "town": "DIJON",
+      "rep": "stéphane HOUEHOU CDS CHALONS SUR SAONE",
+      "dec": 2,
+      "jan": 3,
+      "fev": 0,
+      "mars": 4,
+      "total": 9,
+      "portail": 15.81,
+      "actif": "Actif"
+    },
+    {
+      "code": "F44351",
+      "name": "snc bel et pin",
+      "town": "DIJON",
+      "rep": "stéphane HOUEHOU CDS CHALONS SUR SAONE",
+      "dec": 2,
+      "jan": 0,
+      "fev": 0,
+      "mars": 4,
+      "total": 6,
+      "portail": 15.4,
+      "actif": "Actif"
+    },
+    {
+      "code": "F44386",
+      "name": "l'aurore",
+      "town": "DIJON",
+      "rep": "stéphane HOUEHOU CDS CHALONS SUR SAONE",
+      "dec": 8,
+      "jan": 1,
+      "fev": 10,
+      "mars": 4,
+      "total": 23,
+      "portail": 12.56,
+      "actif": "Actif"
+    },
+    {
+      "code": "F46208",
+      "name": "soudan exotique",
+      "town": "DIJON",
+      "rep": "stéphane HOUEHOU CDS CHALONS SUR SAONE",
+      "dec": 0,
+      "jan": 0,
+      "fev": 4,
+      "mars": 4,
+      "total": 8,
+      "portail": 3,
+      "actif": "Actif"
+    },
+    {
+      "code": "F06048",
+      "name": "tabac de l 'université",
+      "town": "DIJON",
+      "rep": "stéphane HOUEHOU CDS CHALONS SUR SAONE",
+      "dec": 0,
+      "jan": 0,
+      "fev": 1,
+      "mars": 4,
+      "total": 5,
+      "portail": 2.56,
+      "actif": "Actif"
+    },
+    {
+      "code": "F17099",
+      "name": "rym distribution",
+      "town": "NEVERS",
+      "rep": "stéphane HOUEHOU CDS CHALONS SUR SAONE",
+      "dec": 3,
+      "jan": 6,
+      "fev": 13,
+      "mars": 4,
+      "total": 26,
+      "portail": 37.09,
+      "actif": "Actif"
+    },
+    {
+      "code": "F17218",
+      "name": "le saint jean 5",
+      "town": "CORBIGNY",
+      "rep": "stéphane HOUEHOU CDS CHALONS SUR SAONE",
+      "dec": 2,
+      "jan": 1,
+      "fev": 2,
+      "mars": 4,
+      "total": 9,
+      "portail": 27.4,
+      "actif": "Actif"
+    },
+    {
+      "code": "F22819",
+      "name": "la civette tabac 6",
+      "town": "MACON",
+      "rep": "stéphane HOUEHOU CDS CHALONS SUR SAONE",
+      "dec": 3,
+      "jan": 1,
+      "fev": 0,
+      "mars": 4,
+      "total": 8,
+      "portail": 44.36,
+      "actif": "Actif"
+    },
+    {
+      "code": "F22815",
+      "name": "casa mobile",
+      "town": "MACON",
+      "rep": "stéphane HOUEHOU CDS CHALONS SUR SAONE",
+      "dec": 1,
+      "jan": 1,
+      "fev": 5,
+      "mars": 4,
+      "total": 11,
+      "portail": 1.81,
       "actif": "Actif"
     }
   ],
   "portailsPlus30": [
-    {
-      "code": "F01548",
-      "name": "futur net",
-      "town": "NICE",
-      "rep": "aravinth SUBRAMANIAM CDS NICE",
-      "portail": 512.5,
-      "gasMars": 9,
-      "actif": "Actif",
-      "portailActive": "Oui"
-    },
-    {
-      "code": "F22301",
-      "name": "vmultimedia",
-      "town": "VENISSIEUX",
-      "rep": "hilal KARKAB CDS VENISSIEUX",
-      "portail": 450.1,
-      "gasMars": 0,
-      "actif": "Inactif",
-      "portailActive": "Oui"
-    },
-    {
-      "code": "F01483",
-      "name": "ems",
-      "town": "BEAUSOLEIL",
-      "rep": "aravinth SUBRAMANIAM CDS NICE",
-      "portail": 450,
-      "gasMars": 0,
-      "actif": "Inactif",
-      "portailActive": "Oui"
-    },
     {
       "code": "F39418",
       "name": "allo...solutions - allopanasordi - apomobile",
@@ -710,102 +684,12 @@
       "portailActive": "Oui"
     },
     {
-      "code": "F44273",
-      "name": "phonever",
-      "town": "LYON",
-      "rep": "nirojan RAVEENTHIRAN CDS LYON",
-      "portail": 442.55,
-      "gasMars": 1,
-      "actif": "Actif",
-      "portailActive": "Oui"
-    },
-    {
-      "code": "F21924",
-      "name": "magique phone",
-      "town": "LYON",
-      "rep": "nirojan RAVEENTHIRAN CDS LYON",
-      "portail": 421.82,
-      "gasMars": 1,
-      "actif": "Actif",
-      "portailActive": "Oui"
-    },
-    {
       "code": "F17216",
       "name": "la tabatiere 39",
       "town": "PREMERY",
       "rep": "stéphane HOUEHOU CDS CHALONS SUR SAONE",
       "portail": 421.41,
       "gasMars": 5,
-      "actif": "Actif",
-      "portailActive": "Oui"
-    },
-    {
-      "code": "F13216",
-      "name": "tabac l'horloge",
-      "town": "RIVE DE GIER",
-      "rep": "mickael PAGES CDS SAINT ETIENNE",
-      "portail": 408.8,
-      "gasMars": 0,
-      "actif": "Inactif",
-      "portailActive": "Oui"
-    },
-    {
-      "code": "F43506",
-      "name": "tabac l'escalier",
-      "town": "VILLEFRANCHE SUR SAÔNE",
-      "rep": "hilal KARKAB CDS VENISSIEUX",
-      "portail": 403.4,
-      "gasMars": 9,
-      "actif": "Actif",
-      "portailActive": "Oui"
-    },
-    {
-      "code": "F43807",
-      "name": "ideofone",
-      "town": "VENISSIEUX",
-      "rep": "hilal KARKAB CDS VENISSIEUX",
-      "portail": 400,
-      "gasMars": 0,
-      "actif": "Inactif",
-      "portailActive": "Oui"
-    },
-    {
-      "code": "F22535",
-      "name": "tabac de brignais",
-      "town": "BRIGNAIS",
-      "rep": "hilal KARKAB CDS VENISSIEUX",
-      "portail": 395,
-      "gasMars": 1,
-      "actif": "Actif",
-      "portailActive": "Oui"
-    },
-    {
-      "code": "F22129",
-      "name": "dubai phone",
-      "town": "VILLEURBANNE",
-      "rep": "hilal KARKAB CDS VENISSIEUX",
-      "portail": 346.85,
-      "gasMars": 9,
-      "actif": "Actif",
-      "portailActive": "Oui"
-    },
-    {
-      "code": "F00805",
-      "name": "s phone muti service",
-      "town": "MANOSQUE",
-      "rep": "sarah PICUR CDS AVIGNON",
-      "portail": 340.2,
-      "gasMars": 4,
-      "actif": "Actif",
-      "portailActive": "Oui"
-    },
-    {
-      "code": "F45099",
-      "name": "service telecom",
-      "town": "SAINT ETIENNE",
-      "rep": "mickael PAGES CDS SAINT ETIENNE",
-      "portail": 325.9,
-      "gasMars": 10,
       "actif": "Actif",
       "portailActive": "Oui"
     },
@@ -820,112 +704,12 @@
       "portailActive": "Oui"
     },
     {
-      "code": "F38493",
-      "name": "call ade mobile villefranche",
-      "town": "VILLEFRANCHE-SUR-SAÔNE",
-      "rep": "hilal KARKAB CDS VENISSIEUX",
-      "portail": 310.4,
-      "gasMars": 2,
-      "actif": "Actif",
-      "portailActive": "Oui"
-    },
-    {
       "code": "F00016",
       "name": "tabac bar des halles",
       "town": "BOURG EN BRESSE",
       "rep": "stéphane HOUEHOU CDS CHALONS SUR SAONE",
       "portail": 302.54,
       "gasMars": 6,
-      "actif": "Actif",
-      "portailActive": "Oui"
-    },
-    {
-      "code": "F12926",
-      "name": "sr phone",
-      "town": "LA RICAMARIE",
-      "rep": "mickael PAGES CDS SAINT ETIENNE",
-      "portail": 295.1,
-      "gasMars": 7,
-      "actif": "Actif",
-      "portailActive": "Oui"
-    },
-    {
-      "code": "F43427",
-      "name": "mini multi marché ramous",
-      "town": "LE PONTET",
-      "rep": "sarah PICUR CDS AVIGNON",
-      "portail": 280.55,
-      "gasMars": 6,
-      "actif": "Actif",
-      "portailActive": "Oui"
-    },
-    {
-      "code": "F41786",
-      "name": "md discount.",
-      "town": "NICE",
-      "rep": "aravinth SUBRAMANIAM CDS NICE",
-      "portail": 279.55,
-      "gasMars": 5,
-      "actif": "Actif",
-      "portailActive": "Oui"
-    },
-    {
-      "code": "F45214",
-      "name": "pixou",
-      "town": "NICE",
-      "rep": "aravinth SUBRAMANIAM CDS NICE",
-      "portail": 274.3,
-      "gasMars": 5,
-      "actif": "Actif",
-      "portailActive": "Oui"
-    },
-    {
-      "code": "F22237",
-      "name": "rga informatique",
-      "town": "DECINES CHARPIEU",
-      "rep": "hilal KARKAB CDS VENISSIEUX",
-      "portail": 270.95,
-      "gasMars": 1,
-      "actif": "Actif",
-      "portailActive": "Oui"
-    },
-    {
-      "code": "F43477",
-      "name": "adel service",
-      "town": "SAINT ETIENNE",
-      "rep": "mickael PAGES CDS SAINT ETIENNE",
-      "portail": 268.84,
-      "gasMars": 0,
-      "actif": "Inactif",
-      "portailActive": "Oui"
-    },
-    {
-      "code": "F35582",
-      "name": "mms",
-      "town": "LYON",
-      "rep": "nirojan RAVEENTHIRAN CDS LYON",
-      "portail": 260.68,
-      "gasMars": 4,
-      "actif": "Actif",
-      "portailActive": "Oui"
-    },
-    {
-      "code": "F01132",
-      "name": "madeleine bazar sarl",
-      "town": "NICE",
-      "rep": "aravinth SUBRAMANIAM CDS NICE",
-      "portail": 256.85,
-      "gasMars": 1,
-      "actif": "Actif",
-      "portailActive": "Oui"
-    },
-    {
-      "code": "F43941",
-      "name": "tabac margerit",
-      "town": "MONTBRISON",
-      "rep": "mickael PAGES CDS SAINT ETIENNE",
-      "portail": 244.57,
-      "gasMars": 7,
       "actif": "Actif",
       "portailActive": "Oui"
     },
@@ -940,102 +724,12 @@
       "portailActive": "Oui"
     },
     {
-      "code": "F01419",
-      "name": "les colibris",
-      "town": "NICE",
-      "rep": "aravinth SUBRAMANIAM CDS NICE",
-      "portail": 229.39,
-      "gasMars": 9,
-      "actif": "Actif",
-      "portailActive": "Oui"
-    },
-    {
-      "code": "F43446",
-      "name": "sav solution",
-      "town": "LE PONTET",
-      "rep": "sarah PICUR CDS AVIGNON",
-      "portail": 214.86,
-      "gasMars": 4,
-      "actif": "Actif",
-      "portailActive": "Oui"
-    },
-    {
-      "code": "F37246",
-      "name": "hb fast repair",
-      "town": "LYON",
-      "rep": "nirojan RAVEENTHIRAN CDS LYON",
-      "portail": 207.9,
-      "gasMars": 3,
-      "actif": "Actif",
-      "portailActive": "Oui"
-    },
-    {
       "code": "F43872",
       "name": "le petit marché",
       "town": "COSNE COURS SUR LOIRE",
       "rep": "stéphane HOUEHOU CDS CHALONS SUR SAONE",
       "portail": 202.51,
       "gasMars": 5,
-      "actif": "Actif",
-      "portailActive": "Oui"
-    },
-    {
-      "code": "F01346",
-      "name": "ze smartphone",
-      "town": "VENCE",
-      "rep": "aravinth SUBRAMANIAM CDS NICE",
-      "portail": 193.9,
-      "gasMars": 1,
-      "actif": "Actif",
-      "portailActive": "Oui"
-    },
-    {
-      "code": "F22446",
-      "name": "2 a mobile",
-      "town": "VILLEFRANCHE SUR SAÔNE",
-      "rep": "hilal KARKAB CDS VENISSIEUX",
-      "portail": 169.44,
-      "gasMars": 0,
-      "actif": "Inactif",
-      "portailActive": "Oui"
-    },
-    {
-      "code": "F13065",
-      "name": "bba tabac",
-      "town": "SAINT-CHAMOND",
-      "rep": "mickael PAGES CDS SAINT ETIENNE",
-      "portail": 168.41,
-      "gasMars": 0,
-      "actif": "Inactif",
-      "portailActive": "Oui"
-    },
-    {
-      "code": "F28942",
-      "name": "sos smartphone",
-      "town": "AVIGNON",
-      "rep": "sarah PICUR CDS AVIGNON",
-      "portail": 166.8,
-      "gasMars": 2,
-      "actif": "Actif",
-      "portailActive": "Oui"
-    },
-    {
-      "code": "F46476",
-      "name": "tabac des charmettes",
-      "town": "VILLEURBANNE",
-      "rep": "hilal KARKAB CDS VENISSIEUX",
-      "portail": 166,
-      "gasMars": 17,
-      "actif": "Actif",
-      "portailActive": "Oui"
-    },
-    {
-      "code": "F22460",
-      "name": "le tabac des calades",
-      "town": "VILLEFRANCHE SUR SAÔNE",
-      "rep": "hilal KARKAB CDS VENISSIEUX",
-      "portail": 165.9,
-      "gasMars": 9,
       "actif": "Actif",
       "portailActive": "Oui"
     },
@@ -1050,112 +744,12 @@
       "portailActive": "Oui"
     },
     {
-      "code": "F01960",
-      "name": "snc tabac sud",
-      "town": "CAGNES SUR MER",
-      "rep": "aravinth SUBRAMANIAM CDS NICE",
-      "portail": 152.35,
-      "gasMars": 0,
-      "actif": "Inactif",
-      "portailActive": "Oui"
-    },
-    {
-      "code": "F01969",
-      "name": "mister net",
-      "town": "CAGNES SUR MER",
-      "rep": "aravinth SUBRAMANIAM CDS NICE",
-      "portail": 136.08,
-      "gasMars": 7,
-      "actif": "Actif",
-      "portailActive": "Oui"
-    },
-    {
-      "code": "F43210",
-      "name": "bar tabac le dabray les frerots",
-      "town": "NICE",
-      "rep": "aravinth SUBRAMANIAM CDS NICE",
-      "portail": 133.06,
-      "gasMars": 5,
-      "actif": "Actif",
-      "portailActive": "Oui"
-    },
-    {
       "code": "F00007",
       "name": "sarl ain point phone",
       "town": "BOURG EN BRESSE",
       "rep": "stéphane HOUEHOU CDS CHALONS SUR SAONE",
       "portail": 131.31,
       "gasMars": 6,
-      "actif": "Actif",
-      "portailActive": "Oui"
-    },
-    {
-      "code": "F22521",
-      "name": "tabac paul pic",
-      "town": "BRON",
-      "rep": "hilal KARKAB CDS VENISSIEUX",
-      "portail": 130.2,
-      "gasMars": 18,
-      "actif": "Actif",
-      "portailActive": "Oui"
-    },
-    {
-      "code": "F22055",
-      "name": "b&a phone",
-      "town": "VILLEURBANNE",
-      "rep": "hilal KARKAB CDS VENISSIEUX",
-      "portail": 129.55,
-      "gasMars": 11,
-      "actif": "Actif",
-      "portailActive": "Oui"
-    },
-    {
-      "code": "F21859",
-      "name": "enis exotique",
-      "town": "LYON",
-      "rep": "nirojan RAVEENTHIRAN CDS LYON",
-      "portail": 126.71,
-      "gasMars": 0,
-      "actif": "Inactif",
-      "portailActive": "Oui"
-    },
-    {
-      "code": "F00785",
-      "name": "mobile clinique",
-      "town": "DIGNE LES BAINS",
-      "rep": "sarah PICUR CDS AVIGNON",
-      "portail": 122.65,
-      "gasMars": 0,
-      "actif": "Inactif",
-      "portailActive": "Oui"
-    },
-    {
-      "code": "F22622",
-      "name": "snc tabac l'equipe givors",
-      "town": "GIVORS",
-      "rep": "hilal KARKAB CDS VENISSIEUX",
-      "portail": 117.25,
-      "gasMars": 1,
-      "actif": "Actif",
-      "portailActive": "Oui"
-    },
-    {
-      "code": "F36279",
-      "name": "panda phone",
-      "town": "AVIGNON",
-      "rep": "sarah PICUR CDS AVIGNON",
-      "portail": 109.85,
-      "gasMars": 1,
-      "actif": "Actif",
-      "portailActive": "Oui"
-    },
-    {
-      "code": "F29118",
-      "name": "centre multimedia",
-      "town": "CAVAILLON",
-      "rep": "sarah PICUR CDS AVIGNON",
-      "portail": 106.34,
-      "gasMars": 4,
       "actif": "Actif",
       "portailActive": "Oui"
     },
@@ -1180,26 +774,6 @@
       "portailActive": "Oui"
     },
     {
-      "code": "F13191",
-      "name": "taxiphone firminy",
-      "town": "FIRMINY",
-      "rep": "mickael PAGES CDS SAINT ETIENNE",
-      "portail": 100.4,
-      "gasMars": 2,
-      "actif": "Actif",
-      "portailActive": "Oui"
-    },
-    {
-      "code": "F01974",
-      "name": "repar smart",
-      "town": "CAGNES SUR MER",
-      "rep": "aravinth SUBRAMANIAM CDS NICE",
-      "portail": 100.04,
-      "gasMars": 2,
-      "actif": "Actif",
-      "portailActive": "Oui"
-    },
-    {
       "code": "F45741",
       "name": "mini prix",
       "town": "AUXERRE",
@@ -1210,152 +784,12 @@
       "portailActive": "Oui"
     },
     {
-      "code": "F44581",
-      "name": "my phone",
-      "town": "ANTIBES",
-      "rep": "aravinth SUBRAMANIAM CDS NICE",
-      "portail": 99.9,
-      "gasMars": 0,
-      "actif": "Inactif",
-      "portailActive": "Oui"
-    },
-    {
-      "code": "F44279",
-      "name": "tabac de l'yzeron",
-      "town": "OULLINS-PIERRE-BENITE",
-      "rep": "hilal KARKAB CDS VENISSIEUX",
-      "portail": 97.3,
-      "gasMars": 0,
-      "actif": "Inactif",
-      "portailActive": "Oui"
-    },
-    {
-      "code": "F47466",
-      "name": "38 verp phone",
-      "town": "LA VERPILLIÈRE",
-      "rep": "hilal KARKAB CDS VENISSIEUX",
-      "portail": 97.14,
-      "gasMars": 6,
-      "actif": "Actif",
-      "portailActive": "Oui"
-    },
-    {
-      "code": "F36555",
-      "name": "fone zone",
-      "town": "CANNES",
-      "rep": "aravinth SUBRAMANIAM CDS NICE",
-      "portail": 96.88,
-      "gasMars": 10,
-      "actif": "Actif",
-      "portailActive": "Oui"
-    },
-    {
-      "code": "F22453",
-      "name": "tabac des fayettes",
-      "town": "VILLEFRANCHE SUR SAÔNE",
-      "rep": "hilal KARKAB CDS VENISSIEUX",
-      "portail": 95.28,
-      "gasMars": 0,
-      "actif": "Inactif",
-      "portailActive": "Oui"
-    },
-    {
-      "code": "F35357",
-      "name": "cash solutions",
-      "town": "NICE",
-      "rep": "aravinth SUBRAMANIAM CDS NICE",
-      "portail": 95,
-      "gasMars": 2,
-      "actif": "Actif",
-      "portailActive": "Oui"
-    },
-    {
-      "code": "F35762",
-      "name": "mk'mobile",
-      "town": "VALLAURIS",
-      "rep": "aravinth SUBRAMANIAM CDS NICE",
-      "portail": 95,
-      "gasMars": 0,
-      "actif": "Inactif",
-      "portailActive": "Oui"
-    },
-    {
-      "code": "F22364",
-      "name": "easy phone media",
-      "town": "NEUVILLE SUR SAÔNE",
-      "rep": "hilal KARKAB CDS VENISSIEUX",
-      "portail": 94.11,
-      "gasMars": 4,
-      "actif": "Actif",
-      "portailActive": "Oui"
-    },
-    {
-      "code": "F39089",
-      "name": "kaffkey",
-      "town": "LYON",
-      "rep": "nirojan RAVEENTHIRAN CDS LYON",
-      "portail": 91.56,
-      "gasMars": 13,
-      "actif": "Actif",
-      "portailActive": "Oui"
-    },
-    {
-      "code": "F45241",
-      "name": "zzrepair",
-      "town": "RIVE DE GIER",
-      "rep": "mickael PAGES CDS SAINT ETIENNE",
-      "portail": 91.42,
-      "gasMars": 7,
-      "actif": "Actif",
-      "portailActive": "Oui"
-    },
-    {
-      "code": "F43984",
-      "name": "phone com",
-      "town": "NICE",
-      "rep": "aravinth SUBRAMANIAM CDS NICE",
-      "portail": 90,
-      "gasMars": 4,
-      "actif": "Actif",
-      "portailActive": "Oui"
-    },
-    {
       "code": "F22816",
       "name": "cash abou",
       "town": "MACON",
       "rep": "stéphane HOUEHOU CDS CHALONS SUR SAONE",
       "portail": 89.6,
       "gasMars": 3,
-      "actif": "Actif",
-      "portailActive": "Oui"
-    },
-    {
-      "code": "F35282",
-      "name": "hippone company",
-      "town": "LYON",
-      "rep": "nirojan RAVEENTHIRAN CDS LYON",
-      "portail": 89.27,
-      "gasMars": 4,
-      "actif": "Actif",
-      "portailActive": "Oui"
-    },
-    {
-      "code": "F01620",
-      "name": "tabac napoleone",
-      "town": "NICE",
-      "rep": "aravinth SUBRAMANIAM CDS NICE",
-      "portail": 88.6,
-      "gasMars": 31,
-      "actif": "Actif",
-      "portailActive": "Oui"
-    },
-    {
-      "code": "F42969",
-      "name": "epicerie athlas",
-      "town": "CARPENTRAS",
-      "rep": "sarah PICUR CDS AVIGNON",
-      "portail": 86.14,
-      "gasMars": 1,
       "actif": "Actif",
       "portailActive": "Oui"
     },
@@ -1370,36 +804,6 @@
       "portailActive": "Oui"
     },
     {
-      "code": "F01326",
-      "name": "le balto",
-      "town": "GRASSE",
-      "rep": "aravinth SUBRAMANIAM CDS NICE",
-      "portail": 82.42,
-      "gasMars": 4,
-      "actif": "Actif",
-      "portailActive": "Oui"
-    },
-    {
-      "code": "F22651",
-      "name": "espace com",
-      "town": "SAINT PRIEST",
-      "rep": "hilal KARKAB CDS VENISSIEUX",
-      "portail": 81.87,
-      "gasMars": 0,
-      "actif": "Inactif",
-      "portailActive": "Oui"
-    },
-    {
-      "code": "F01172",
-      "name": "sarl chelvi asian shop",
-      "town": "NICE",
-      "rep": "aravinth SUBRAMANIAM CDS NICE",
-      "portail": 81.82,
-      "gasMars": 0,
-      "actif": "Inactif",
-      "portailActive": "Oui"
-    },
-    {
       "code": "F00011",
       "name": "tabac presse loto chez nico",
       "town": "BOURG EN BRESSE",
@@ -1407,16 +811,6 @@
       "portail": 76.4,
       "gasMars": 0,
       "actif": "Inactif",
-      "portailActive": "Oui"
-    },
-    {
-      "code": "F12868",
-      "name": "tabac le 2006",
-      "town": "SAINT ETIENNE",
-      "rep": "mickael PAGES CDS SAINT ETIENNE",
-      "portail": 74.35,
-      "gasMars": 2,
-      "actif": "Actif",
       "portailActive": "Oui"
     },
     {
@@ -1450,56 +844,6 @@
       "portailActive": "Oui"
     },
     {
-      "code": "F47053",
-      "name": "phone express",
-      "town": "CANNES",
-      "rep": "aravinth SUBRAMANIAM CDS NICE",
-      "portail": 69.87,
-      "gasMars": 3,
-      "actif": "Actif",
-      "portailActive": "Oui"
-    },
-    {
-      "code": "F45112",
-      "name": "216 market",
-      "town": "GRASSE",
-      "rep": "aravinth SUBRAMANIAM CDS NICE",
-      "portail": 69.06,
-      "gasMars": 5,
-      "actif": "Actif",
-      "portailActive": "Oui"
-    },
-    {
-      "code": "F29112",
-      "name": "bar le marigny",
-      "town": "CAVAILLON",
-      "rep": "sarah PICUR CDS AVIGNON",
-      "portail": 68.84,
-      "gasMars": 3,
-      "actif": "Actif",
-      "portailActive": "Oui"
-    },
-    {
-      "code": "F22205",
-      "name": "new media",
-      "town": "RILLIEUX LA PAPE",
-      "rep": "hilal KARKAB CDS VENISSIEUX",
-      "portail": 68.5,
-      "gasMars": 2,
-      "actif": "Actif",
-      "portailActive": "Oui"
-    },
-    {
-      "code": "F04177",
-      "name": "tabac kaa st roch",
-      "town": "MARTIGUES",
-      "rep": "sarah PICUR CDS AVIGNON",
-      "portail": 68.5,
-      "gasMars": 4,
-      "actif": "Actif",
-      "portailActive": "Oui"
-    },
-    {
       "code": "F40788",
       "name": "coccimarket",
       "town": "SAINT-LAURENT-SUR-SAONE",
@@ -1520,16 +864,6 @@
       "portailActive": "Oui"
     },
     {
-      "code": "F01314",
-      "name": "belec reparation",
-      "town": "GRASSE",
-      "rep": "aravinth SUBRAMANIAM CDS NICE",
-      "portail": 66.87,
-      "gasMars": 3,
-      "actif": "Actif",
-      "portailActive": "Oui"
-    },
-    {
       "code": "F46215",
       "name": "doctor phone expert",
       "town": "DIJON",
@@ -1540,82 +874,12 @@
       "portailActive": "Oui"
     },
     {
-      "code": "F28896",
-      "name": "cyber phone com",
-      "town": "AVIGNON",
-      "rep": "sarah PICUR CDS AVIGNON",
-      "portail": 63.88,
-      "gasMars": 1,
-      "actif": "Actif",
-      "portailActive": "Oui"
-    },
-    {
       "code": "F44268",
       "name": "infotech 21",
       "town": "DIJON",
       "rep": "stéphane HOUEHOU CDS CHALONS SUR SAONE",
       "portail": 63.57,
       "gasMars": 3,
-      "actif": "Actif",
-      "portailActive": "Oui"
-    },
-    {
-      "code": "F39681",
-      "name": "market phone villeurbanne",
-      "town": "VILLEURBANNE",
-      "rep": "hilal KARKAB CDS VENISSIEUX",
-      "portail": 60.9,
-      "gasMars": 2,
-      "actif": "Actif",
-      "portailActive": "Oui"
-    },
-    {
-      "code": "F46895",
-      "name": "proxy abirami",
-      "town": "BEAUSOLEIL",
-      "rep": "aravinth SUBRAMANIAM CDS NICE",
-      "portail": 60,
-      "gasMars": 0,
-      "actif": "Inactif",
-      "portailActive": "Oui"
-    },
-    {
-      "code": "F42182",
-      "name": "tabac le marigny",
-      "town": "SALON DE PROVENCE",
-      "rep": "sarah PICUR CDS AVIGNON",
-      "portail": 59.64,
-      "gasMars": 4,
-      "actif": "Actif",
-      "portailActive": "Non"
-    },
-    {
-      "code": "F21699",
-      "name": "cafe vendome",
-      "town": "LYON",
-      "rep": "nirojan RAVEENTHIRAN CDS LYON",
-      "portail": 59.15,
-      "gasMars": 3,
-      "actif": "Actif",
-      "portailActive": "Oui"
-    },
-    {
-      "code": "F36746",
-      "name": "alheri phone",
-      "town": "VIENNE",
-      "rep": "hilal KARKAB CDS VENISSIEUX",
-      "portail": 59.02,
-      "gasMars": 0,
-      "actif": "Inactif",
-      "portailActive": "Oui"
-    },
-    {
-      "code": "F39934",
-      "name": "vybes",
-      "town": "LYON",
-      "rep": "nirojan RAVEENTHIRAN CDS LYON",
-      "portail": 57.99,
-      "gasMars": 6,
       "actif": "Actif",
       "portailActive": "Oui"
     },
@@ -1650,96 +914,6 @@
       "portailActive": "Oui"
     },
     {
-      "code": "F36839",
-      "name": "69 phonelab",
-      "town": "VILLEURBANNE",
-      "rep": "hilal KARKAB CDS VENISSIEUX",
-      "portail": 55.24,
-      "gasMars": 2,
-      "actif": "Actif",
-      "portailActive": "Oui"
-    },
-    {
-      "code": "F39577",
-      "name": "le peuple vert",
-      "town": "SORGUES",
-      "rep": "sarah PICUR CDS AVIGNON",
-      "portail": 54.65,
-      "gasMars": 0,
-      "actif": "Inactif",
-      "portailActive": "Oui"
-    },
-    {
-      "code": "F28925",
-      "name": "le monde est a vous",
-      "town": "AVIGNON",
-      "rep": "sarah PICUR CDS AVIGNON",
-      "portail": 54.55,
-      "gasMars": 0,
-      "actif": "Inactif",
-      "portailActive": "Oui"
-    },
-    {
-      "code": "F01228",
-      "name": "tabac presse de l'étoile",
-      "town": "NICE",
-      "rep": "aravinth SUBRAMANIAM CDS NICE",
-      "portail": 53.45,
-      "gasMars": 7,
-      "actif": "Actif",
-      "portailActive": "Oui"
-    },
-    {
-      "code": "F40288",
-      "name": "vigatlonne",
-      "town": "PERTUIS",
-      "rep": "sarah PICUR CDS AVIGNON",
-      "portail": 53.4,
-      "gasMars": 0,
-      "actif": "Inactif",
-      "portailActive": "Oui"
-    },
-    {
-      "code": "F21994",
-      "name": "tabac du moulin à vent",
-      "town": "LYON",
-      "rep": "nirojan RAVEENTHIRAN CDS LYON",
-      "portail": 52.65,
-      "gasMars": 7,
-      "actif": "Actif",
-      "portailActive": "Non"
-    },
-    {
-      "code": "F41969",
-      "name": "tabac presse cap canourgues",
-      "town": "SALON DE PROVENCE",
-      "rep": "sarah PICUR CDS AVIGNON",
-      "portail": 52.28,
-      "gasMars": 5,
-      "actif": "Actif",
-      "portailActive": "Oui"
-    },
-    {
-      "code": "F03800",
-      "name": "tabac le thermal",
-      "town": "AIX EN PROVENCE",
-      "rep": "sarah PICUR CDS AVIGNON",
-      "portail": 52.12,
-      "gasMars": 2,
-      "actif": "Actif",
-      "portailActive": "Non"
-    },
-    {
-      "code": "F22220",
-      "name": "chrono tech",
-      "town": "DECINES CHARPIEU",
-      "rep": "hilal KARKAB CDS VENISSIEUX",
-      "portail": 50,
-      "gasMars": 2,
-      "actif": "Actif",
-      "portailActive": "Oui"
-    },
-    {
       "code": "F36245",
       "name": "proximarche",
       "town": "CHALON-SUR-SAÔNE",
@@ -1757,126 +931,6 @@
       "portail": 49.21,
       "gasMars": 0,
       "actif": "Inactif",
-      "portailActive": "Oui"
-    },
-    {
-      "code": "F45863",
-      "name": "tabac le defens",
-      "town": "AIX-EN-PROVENCE",
-      "rep": "sarah PICUR CDS AVIGNON",
-      "portail": 48.82,
-      "gasMars": 6,
-      "actif": "Actif",
-      "portailActive": "Oui"
-    },
-    {
-      "code": "F40730",
-      "name": "mediatech nice",
-      "town": "NICE",
-      "rep": "aravinth SUBRAMANIAM CDS NICE",
-      "portail": 48.68,
-      "gasMars": 7,
-      "actif": "Actif",
-      "portailActive": "Oui"
-    },
-    {
-      "code": "F44037",
-      "name": "cocci market",
-      "town": "OULLINS-PIERRE-BENITE",
-      "rep": "hilal KARKAB CDS VENISSIEUX",
-      "portail": 48.6,
-      "gasMars": 0,
-      "actif": "Inactif",
-      "portailActive": "Oui"
-    },
-    {
-      "code": "F03878",
-      "name": "brasserie de rond point",
-      "town": "VITROLLES",
-      "rep": "sarah PICUR CDS AVIGNON",
-      "portail": 48.57,
-      "gasMars": 0,
-      "actif": "Inactif",
-      "portailActive": "Oui"
-    },
-    {
-      "code": "F01860",
-      "name": "la civette de l'etoile",
-      "town": "ANTIBES",
-      "rep": "aravinth SUBRAMANIAM CDS NICE",
-      "portail": 48.4,
-      "gasMars": 8,
-      "actif": "Actif",
-      "portailActive": "Oui"
-    },
-    {
-      "code": "F34458",
-      "name": "phone ordi services",
-      "town": "NICE",
-      "rep": "aravinth SUBRAMANIAM CDS NICE",
-      "portail": 47.9,
-      "gasMars": 7,
-      "actif": "Actif",
-      "portailActive": "Oui"
-    },
-    {
-      "code": "F40954",
-      "name": "phone service informatique",
-      "town": "NICE",
-      "rep": "aravinth SUBRAMANIAM CDS NICE",
-      "portail": 47.65,
-      "gasMars": 6,
-      "actif": "Actif",
-      "portailActive": "Oui"
-    },
-    {
-      "code": "F01349",
-      "name": "le moulin de la gaite",
-      "town": "CANNES",
-      "rep": "aravinth SUBRAMANIAM CDS NICE",
-      "portail": 47.4,
-      "gasMars": 2,
-      "actif": "Actif",
-      "portailActive": "Oui"
-    },
-    {
-      "code": "F35298",
-      "name": "wellphone",
-      "town": "LYON",
-      "rep": "nirojan RAVEENTHIRAN CDS LYON",
-      "portail": 47.17,
-      "gasMars": 2,
-      "actif": "Actif",
-      "portailActive": "Oui"
-    },
-    {
-      "code": "F44300",
-      "name": "tabac le toulouse lautrec",
-      "town": "NICE",
-      "rep": "aravinth SUBRAMANIAM CDS NICE",
-      "portail": 46.72,
-      "gasMars": 15,
-      "actif": "Actif",
-      "portailActive": "Oui"
-    },
-    {
-      "code": "F45357",
-      "name": "deciphone",
-      "town": "DÉCINES-CHARPIEU",
-      "rep": "hilal KARKAB CDS VENISSIEUX",
-      "portail": 46.35,
-      "gasMars": 0,
-      "actif": "Inactif",
-      "portailActive": "Oui"
-    },
-    {
-      "code": "F44983",
-      "name": "tabac le montecristo",
-      "town": "LA VERPILLIERE",
-      "rep": "hilal KARKAB CDS VENISSIEUX",
-      "portail": 45.79,
-      "gasMars": 8,
-      "actif": "Actif",
       "portailActive": "Oui"
     },
     {
@@ -1910,42 +964,12 @@
       "portailActive": "Non"
     },
     {
-      "code": "F12776",
-      "name": "cyber café fourneyron",
-      "town": "SAINT ETIENNE",
-      "rep": "mickael PAGES CDS SAINT ETIENNE",
-      "portail": 45.2,
-      "gasMars": 6,
-      "actif": "Actif",
-      "portailActive": "Oui"
-    },
-    {
-      "code": "F22050",
-      "name": "ac multimédia concept",
-      "town": "VILLEURBANNE",
-      "rep": "hilal KARKAB CDS VENISSIEUX",
-      "portail": 45.1,
-      "gasMars": 15,
-      "actif": "Actif",
-      "portailActive": "Oui"
-    },
-    {
       "code": "F06026",
       "name": "le stea",
       "town": "DIJON",
       "rep": "stéphane HOUEHOU CDS CHALONS SUR SAONE",
       "portail": 44.96,
       "gasMars": 1,
-      "actif": "Actif",
-      "portailActive": "Oui"
-    },
-    {
-      "code": "F38008",
-      "name": "chihi karim ak tech",
-      "town": "NICE",
-      "rep": "aravinth SUBRAMANIAM CDS NICE",
-      "portail": 44.89,
-      "gasMars": 6,
       "actif": "Actif",
       "portailActive": "Oui"
     },
@@ -1970,196 +994,6 @@
       "portailActive": "Oui"
     },
     {
-      "code": "F35321",
-      "name": "aie phone",
-      "town": "CANNES",
-      "rep": "aravinth SUBRAMANIAM CDS NICE",
-      "portail": 44.1,
-      "gasMars": 3,
-      "actif": "Actif",
-      "portailActive": "Oui"
-    },
-    {
-      "code": "F01153",
-      "name": "phone ordi",
-      "town": "NICE",
-      "rep": "aravinth SUBRAMANIAM CDS NICE",
-      "portail": 43.89,
-      "gasMars": 9,
-      "actif": "Actif",
-      "portailActive": "Oui"
-    },
-    {
-      "code": "F21914",
-      "name": "sarl imy",
-      "town": "LYON",
-      "rep": "nirojan RAVEENTHIRAN CDS LYON",
-      "portail": 43.56,
-      "gasMars": 7,
-      "actif": "Actif",
-      "portailActive": "Oui"
-    },
-    {
-      "code": "F44596",
-      "name": "n&h phone",
-      "town": "OULLINS-PIERRE-BÉNITE",
-      "rep": "hilal KARKAB CDS VENISSIEUX",
-      "portail": 43.54,
-      "gasMars": 8,
-      "actif": "Actif",
-      "portailActive": "Oui"
-    },
-    {
-      "code": "F45638",
-      "name": "oxyservices",
-      "town": "NICE",
-      "rep": "aravinth SUBRAMANIAM CDS NICE",
-      "portail": 43,
-      "gasMars": 0,
-      "actif": "Inactif",
-      "portailActive": "Oui"
-    },
-    {
-      "code": "F47557",
-      "name": "ile-phone 38",
-      "town": "L'ISLE-D'ABEAU",
-      "rep": "hilal KARKAB CDS VENISSIEUX",
-      "portail": 42.7,
-      "gasMars": 3,
-      "actif": "Actif",
-      "portailActive": "Oui"
-    },
-    {
-      "code": "F29072",
-      "name": "services com",
-      "town": "CARPENTRAS",
-      "rep": "sarah PICUR CDS AVIGNON",
-      "portail": 42.7,
-      "gasMars": 9,
-      "actif": "Actif",
-      "portailActive": "Oui"
-    },
-    {
-      "code": "F03790",
-      "name": "sarl services plus",
-      "town": "AIX EN PROVENCE",
-      "rep": "sarah PICUR CDS AVIGNON",
-      "portail": 42,
-      "gasMars": 1,
-      "actif": "Actif",
-      "portailActive": "Oui"
-    },
-    {
-      "code": "F11785",
-      "name": "le brazza domeny",
-      "town": "GRENOBLE",
-      "rep": "hilal KARKAB CDS VENISSIEUX",
-      "portail": 41.8,
-      "gasMars": 2,
-      "actif": "Actif",
-      "portailActive": "Oui"
-    },
-    {
-      "code": "F13189",
-      "name": "tabac le chiquito 8",
-      "town": "FIRMINY",
-      "rep": "mickael PAGES CDS SAINT ETIENNE",
-      "portail": 41.76,
-      "gasMars": 3,
-      "actif": "Actif",
-      "portailActive": "Non"
-    },
-    {
-      "code": "F35552",
-      "name": "repartonphone",
-      "town": "LYON",
-      "rep": "nirojan RAVEENTHIRAN CDS LYON",
-      "portail": 41.66,
-      "gasMars": 1,
-      "actif": "Actif",
-      "portailActive": "Oui"
-    },
-    {
-      "code": "F46438",
-      "name": "tabac nuova famiglia",
-      "town": "SAINT LAURENT DU VAR",
-      "rep": "aravinth SUBRAMANIAM CDS NICE",
-      "portail": 40,
-      "gasMars": 6,
-      "actif": "Actif",
-      "portailActive": "Oui"
-    },
-    {
-      "code": "F41890",
-      "name": "cash express",
-      "town": "MIRAMAS",
-      "rep": "sarah PICUR CDS AVIGNON",
-      "portail": 40,
-      "gasMars": 10,
-      "actif": "Actif",
-      "portailActive": "Oui"
-    },
-    {
-      "code": "F35784",
-      "name": "golfe phone",
-      "town": "VALLAURIS",
-      "rep": "aravinth SUBRAMANIAM CDS NICE",
-      "portail": 39.8,
-      "gasMars": 3,
-      "actif": "Actif",
-      "portailActive": "Oui"
-    },
-    {
-      "code": "F40155",
-      "name": "telephone store psm",
-      "town": "ISTRES",
-      "rep": "sarah PICUR CDS AVIGNON",
-      "portail": 39.75,
-      "gasMars": 2,
-      "actif": "Actif",
-      "portailActive": "Oui"
-    },
-    {
-      "code": "F35997",
-      "name": "zaki telecom",
-      "town": "AVIGNON",
-      "rep": "sarah PICUR CDS AVIGNON",
-      "portail": 39.05,
-      "gasMars": 5,
-      "actif": "Actif",
-      "portailActive": "Oui"
-    },
-    {
-      "code": "F01666",
-      "name": "aie phone s",
-      "town": "CANNES",
-      "rep": "aravinth SUBRAMANIAM CDS NICE",
-      "portail": 39,
-      "gasMars": 7,
-      "actif": "Actif",
-      "portailActive": "Oui"
-    },
-    {
-      "code": "F45279",
-      "name": "tabac du village",
-      "town": "VÉNISSIEUX",
-      "rep": "hilal KARKAB CDS VENISSIEUX",
-      "portail": 39,
-      "gasMars": 19,
-      "actif": "Actif",
-      "portailActive": "Oui"
-    },
-    {
-      "code": "F43946",
-      "name": "o'mega service",
-      "town": "VILLEFRANCHE-SUR-SAONE",
-      "rep": "hilal KARKAB CDS VENISSIEUX",
-      "portail": 39,
-      "gasMars": 1,
-      "actif": "Actif",
-      "portailActive": "Oui"
-    },
-    {
       "code": "F23022",
       "name": "tabac de la gare",
       "town": "AUTUN",
@@ -2170,72 +1004,12 @@
       "portailActive": "Non"
     },
     {
-      "code": "F46189",
-      "name": "simophone",
-      "town": "ORANGE",
-      "rep": "sarah PICUR CDS AVIGNON",
-      "portail": 38.75,
-      "gasMars": 0,
-      "actif": "Inactif",
-      "portailActive": "Oui"
-    },
-    {
       "code": "F36243",
       "name": "tabac le saint clément",
       "town": "MACON",
       "rep": "stéphane HOUEHOU CDS CHALONS SUR SAONE",
       "portail": 38.69,
       "gasMars": 6,
-      "actif": "Actif",
-      "portailActive": "Oui"
-    },
-    {
-      "code": "F37857",
-      "name": "the phone world",
-      "town": "AVIGNON",
-      "rep": "sarah PICUR CDS AVIGNON",
-      "portail": 38.55,
-      "gasMars": 2,
-      "actif": "Actif",
-      "portailActive": "Oui"
-    },
-    {
-      "code": "F44181",
-      "name": "hall de la presse",
-      "town": "LE CANNET",
-      "rep": "aravinth SUBRAMANIAM CDS NICE",
-      "portail": 38.51,
-      "gasMars": 1,
-      "actif": "Actif",
-      "portailActive": "Oui"
-    },
-    {
-      "code": "F45346",
-      "name": "artidom",
-      "town": "VILLEURBANNE",
-      "rep": "hilal KARKAB CDS VENISSIEUX",
-      "portail": 38.45,
-      "gasMars": 1,
-      "actif": "Actif",
-      "portailActive": "Oui"
-    },
-    {
-      "code": "F22625",
-      "name": "tabac portes sud",
-      "town": "GIVORS",
-      "rep": "hilal KARKAB CDS VENISSIEUX",
-      "portail": 38.39,
-      "gasMars": 2,
-      "actif": "Actif",
-      "portailActive": "Non"
-    },
-    {
-      "code": "F12806",
-      "name": "bar tabac du soleil",
-      "town": "SAINT ETIENNE",
-      "rep": "mickael PAGES CDS SAINT ETIENNE",
-      "portail": 38.2,
-      "gasMars": 4,
       "actif": "Actif",
       "portailActive": "Oui"
     },
@@ -2250,26 +1024,6 @@
       "portailActive": "Oui"
     },
     {
-      "code": "F22230",
-      "name": "tabac point plus",
-      "town": "DECINES CHARPIEU",
-      "rep": "hilal KARKAB CDS VENISSIEUX",
-      "portail": 37.8,
-      "gasMars": 2,
-      "actif": "Actif",
-      "portailActive": "Oui"
-    },
-    {
-      "code": "F12991",
-      "name": "azzzo tech",
-      "town": "ROANNE",
-      "rep": "mickael PAGES CDS SAINT ETIENNE",
-      "portail": 37.27,
-      "gasMars": 0,
-      "actif": "Inactif",
-      "portailActive": "Oui"
-    },
-    {
       "code": "F17099",
       "name": "rym distribution",
       "town": "NEVERS",
@@ -2278,56 +1032,6 @@
       "gasMars": 4,
       "actif": "Actif",
       "portailActive": "Oui"
-    },
-    {
-      "code": "F44161",
-      "name": "bar tabac saint hélène",
-      "town": "NICE",
-      "rep": "aravinth SUBRAMANIAM CDS NICE",
-      "portail": 37,
-      "gasMars": 1,
-      "actif": "Actif",
-      "portailActive": "Oui"
-    },
-    {
-      "code": "F01343",
-      "name": "tabac grand jardin",
-      "town": "VENCE",
-      "rep": "aravinth SUBRAMANIAM CDS NICE",
-      "portail": 36.9,
-      "gasMars": 5,
-      "actif": "Actif",
-      "portailActive": "Non"
-    },
-    {
-      "code": "F29057",
-      "name": "tabac billoin",
-      "town": "MONTEUX",
-      "rep": "sarah PICUR CDS AVIGNON",
-      "portail": 36.89,
-      "gasMars": 7,
-      "actif": "Actif",
-      "portailActive": "Oui"
-    },
-    {
-      "code": "F01469",
-      "name": "tabac de la gare golf juan",
-      "town": "VALLAURIS",
-      "rep": "aravinth SUBRAMANIAM CDS NICE",
-      "portail": 36.88,
-      "gasMars": 3,
-      "actif": "Actif",
-      "portailActive": "Oui"
-    },
-    {
-      "code": "F01436",
-      "name": "tabac bar la mascotte",
-      "town": "NICE",
-      "rep": "aravinth SUBRAMANIAM CDS NICE",
-      "portail": 36.79,
-      "gasMars": 3,
-      "actif": "Actif",
-      "portailActive": "Non"
     },
     {
       "code": "F22979",
@@ -2350,66 +1054,6 @@
       "portailActive": "Non"
     },
     {
-      "code": "F12845",
-      "name": "le reinitas",
-      "town": "SAINT-ETIENNE",
-      "rep": "mickael PAGES CDS SAINT ETIENNE",
-      "portail": 36.28,
-      "gasMars": 2,
-      "actif": "Actif",
-      "portailActive": "Oui"
-    },
-    {
-      "code": "F22523",
-      "name": "tabac presse papais",
-      "town": "BRON",
-      "rep": "hilal KARKAB CDS VENISSIEUX",
-      "portail": 35.92,
-      "gasMars": 0,
-      "actif": "Inactif",
-      "portailActive": "Oui"
-    },
-    {
-      "code": "F44556",
-      "name": "kaffkey phone store",
-      "town": "VÉNISSIEUX",
-      "rep": "hilal KARKAB CDS VENISSIEUX",
-      "portail": 35.84,
-      "gasMars": 13,
-      "actif": "Actif",
-      "portailActive": "Oui"
-    },
-    {
-      "code": "F45320",
-      "name": "lola de la grâce",
-      "town": "GRENOBLE",
-      "rep": "hilal KARKAB CDS VENISSIEUX",
-      "portail": 35.4,
-      "gasMars": 2,
-      "actif": "Actif",
-      "portailActive": "Oui"
-    },
-    {
-      "code": "F35413",
-      "name": "le diplomate",
-      "town": "DIGNE LES BAINS",
-      "rep": "sarah PICUR CDS AVIGNON",
-      "portail": 35.3,
-      "gasMars": 3,
-      "actif": "Actif",
-      "portailActive": "Oui"
-    },
-    {
-      "code": "F45163",
-      "name": "le fontenoy",
-      "town": "LE CANNET",
-      "rep": "aravinth SUBRAMANIAM CDS NICE",
-      "portail": 35.17,
-      "gasMars": 2,
-      "actif": "Actif",
-      "portailActive": "Oui"
-    },
-    {
       "code": "F06060",
       "name": "tabac le celtique 1",
       "town": "DIJON",
@@ -2417,36 +1061,6 @@
       "portail": 35.16,
       "gasMars": 3,
       "actif": "Actif",
-      "portailActive": "Oui"
-    },
-    {
-      "code": "F12772",
-      "name": "marwa phone",
-      "town": "SAINT ETIENNE",
-      "rep": "mickael PAGES CDS SAINT ETIENNE",
-      "portail": 34.7,
-      "gasMars": 5,
-      "actif": "Actif",
-      "portailActive": "Oui"
-    },
-    {
-      "code": "F45802",
-      "name": "bar tabac le royal",
-      "town": "SAINT-PRIEST",
-      "rep": "hilal KARKAB CDS VENISSIEUX",
-      "portail": 34.52,
-      "gasMars": 5,
-      "actif": "Actif",
-      "portailActive": "Non"
-    },
-    {
-      "code": "F34148",
-      "name": "gambetta telecom",
-      "town": "NICE",
-      "rep": "aravinth SUBRAMANIAM CDS NICE",
-      "portail": 34.35,
-      "gasMars": 0,
-      "actif": "Inactif",
       "portailActive": "Oui"
     },
     {
@@ -2466,16 +1080,6 @@
       "rep": "stéphane HOUEHOU CDS CHALONS SUR SAONE",
       "portail": 34.2,
       "gasMars": 8,
-      "actif": "Actif",
-      "portailActive": "Oui"
-    },
-    {
-      "code": "F04040",
-      "name": "tabac presse de l'hotel de ville",
-      "town": "FOS-SUR-MER",
-      "rep": "sarah PICUR CDS AVIGNON",
-      "portail": 34.16,
-      "gasMars": 2,
       "actif": "Actif",
       "portailActive": "Oui"
     },
@@ -2500,106 +1104,6 @@
       "portailActive": "Oui"
     },
     {
-      "code": "F04275",
-      "name": "tabac press le boulingrin",
-      "town": "ISTRES",
-      "rep": "sarah PICUR CDS AVIGNON",
-      "portail": 33.96,
-      "gasMars": 3,
-      "actif": "Actif",
-      "portailActive": "Oui"
-    },
-    {
-      "code": "F01209",
-      "name": "tabac civette du passage",
-      "town": "NICE",
-      "rep": "aravinth SUBRAMANIAM CDS NICE",
-      "portail": 33.88,
-      "gasMars": 1,
-      "actif": "Actif",
-      "portailActive": "Oui"
-    },
-    {
-      "code": "F29015",
-      "name": "bar tabac bleu",
-      "town": "PERTUIS",
-      "rep": "sarah PICUR CDS AVIGNON",
-      "portail": 33.8,
-      "gasMars": 4,
-      "actif": "Actif",
-      "portailActive": "Oui"
-    },
-    {
-      "code": "F36909",
-      "name": "nimba market & services",
-      "town": "SAINT-ETIENNE",
-      "rep": "mickael PAGES CDS SAINT ETIENNE",
-      "portail": 33.79,
-      "gasMars": 0,
-      "actif": "Inactif",
-      "portailActive": "Oui"
-    },
-    {
-      "code": "F40695",
-      "name": "tabac des frères lumière",
-      "town": "LYON",
-      "rep": "nirojan RAVEENTHIRAN CDS LYON",
-      "portail": 33.69,
-      "gasMars": 5,
-      "actif": "Actif",
-      "portailActive": "Non"
-    },
-    {
-      "code": "F01227",
-      "name": "tabac parc imperial",
-      "town": "NICE",
-      "rep": "aravinth SUBRAMANIAM CDS NICE",
-      "portail": 33.6,
-      "gasMars": 2,
-      "actif": "Actif",
-      "portailActive": "Oui"
-    },
-    {
-      "code": "F28995",
-      "name": "le maryland",
-      "town": "ORANGE",
-      "rep": "sarah PICUR CDS AVIGNON",
-      "portail": 33.6,
-      "gasMars": 1,
-      "actif": "Actif",
-      "portailActive": "Oui"
-    },
-    {
-      "code": "F39152",
-      "name": "oxysat",
-      "town": "NICE",
-      "rep": "aravinth SUBRAMANIAM CDS NICE",
-      "portail": 33.56,
-      "gasMars": 2,
-      "actif": "Actif",
-      "portailActive": "Oui"
-    },
-    {
-      "code": "F01404",
-      "name": "tabac arenas tabac presse",
-      "town": "NICE",
-      "rep": "aravinth SUBRAMANIAM CDS NICE",
-      "portail": 33.46,
-      "gasMars": 5,
-      "actif": "Actif",
-      "portailActive": "Oui"
-    },
-    {
-      "code": "F22333",
-      "name": "tabac du commerce",
-      "town": "BELLEVILLE",
-      "rep": "hilal KARKAB CDS VENISSIEUX",
-      "portail": 33.4,
-      "gasMars": 0,
-      "actif": "Inactif",
-      "portailActive": "Oui"
-    },
-    {
       "code": "F35965",
       "name": "tabac presse le briand",
       "town": "DIJON",
@@ -2607,36 +1111,6 @@
       "portail": 33.38,
       "gasMars": 2,
       "actif": "Actif",
-      "portailActive": "Oui"
-    },
-    {
-      "code": "F22459",
-      "name": "tabac de la gare",
-      "town": "VILLEFRANCHE SUR SAÔNE",
-      "rep": "hilal KARKAB CDS VENISSIEUX",
-      "portail": 33.16,
-      "gasMars": 0,
-      "actif": "Inactif",
-      "portailActive": "Oui"
-    },
-    {
-      "code": "F12792",
-      "name": "mobitel",
-      "town": "SAINT ETIENNE",
-      "rep": "mickael PAGES CDS SAINT ETIENNE",
-      "portail": 33,
-      "gasMars": 0,
-      "actif": "Inactif",
-      "portailActive": "Oui"
-    },
-    {
-      "code": "F46197",
-      "name": "trust phone",
-      "town": "SAINT ETIENNE",
-      "rep": "mickael PAGES CDS SAINT ETIENNE",
-      "portail": 33,
-      "gasMars": 0,
-      "actif": "Inactif",
       "portailActive": "Oui"
     },
     {
@@ -2660,16 +1134,6 @@
       "portailActive": "Oui"
     },
     {
-      "code": "F43901",
-      "name": "tabac havana croisette",
-      "town": "CANNES",
-      "rep": "aravinth SUBRAMANIAM CDS NICE",
-      "portail": 32.9,
-      "gasMars": 2,
-      "actif": "Actif",
-      "portailActive": "Oui"
-    },
-    {
       "code": "F23014",
       "name": "le sot l'y laisse",
       "town": "MESSEY-SUR-GROSNE",
@@ -2680,92 +1144,12 @@
       "portailActive": "Oui"
     },
     {
-      "code": "F46112",
-      "name": "webcom",
-      "town": "SAINT CHAMOND",
-      "rep": "mickael PAGES CDS SAINT ETIENNE",
-      "portail": 32.71,
-      "gasMars": 6,
-      "actif": "Actif",
-      "portailActive": "Oui"
-    },
-    {
-      "code": "F11983",
-      "name": "tabac le republi'k",
-      "town": "LA-VERPILLIERE",
-      "rep": "hilal KARKAB CDS VENISSIEUX",
-      "portail": 32.6,
-      "gasMars": 4,
-      "actif": "Actif",
-      "portailActive": "Oui"
-    },
-    {
       "code": "F22870",
       "name": "tabac de la fierete",
       "town": "CHALON SUR SAONE",
       "rep": "stéphane HOUEHOU CDS CHALONS SUR SAONE",
       "portail": 32.6,
       "gasMars": 2,
-      "actif": "Actif",
-      "portailActive": "Oui"
-    },
-    {
-      "code": "F01471",
-      "name": "tabac des horizons",
-      "town": "VALLAURIS",
-      "rep": "aravinth SUBRAMANIAM CDS NICE",
-      "portail": 32.15,
-      "gasMars": 6,
-      "actif": "Actif",
-      "portailActive": "Oui"
-    },
-    {
-      "code": "F03811",
-      "name": "tabac de la duranne",
-      "town": "AIX-EN-PROVENCE",
-      "rep": "sarah PICUR CDS AVIGNON",
-      "portail": 31.96,
-      "gasMars": 2,
-      "actif": "Actif",
-      "portailActive": "Non"
-    },
-    {
-      "code": "F01646",
-      "name": "civette trinité",
-      "town": "LA-TRINITE",
-      "rep": "aravinth SUBRAMANIAM CDS NICE",
-      "portail": 31.82,
-      "gasMars": 3,
-      "actif": "Actif",
-      "portailActive": "Oui"
-    },
-    {
-      "code": "F21824",
-      "name": "7he new phone",
-      "town": "LYON",
-      "rep": "nirojan RAVEENTHIRAN CDS LYON",
-      "portail": 31.78,
-      "gasMars": 10,
-      "actif": "Actif",
-      "portailActive": "Oui"
-    },
-    {
-      "code": "F22465",
-      "name": "tabac touihri",
-      "town": "VILLEFRANCHE SUR SAÔNE",
-      "rep": "hilal KARKAB CDS VENISSIEUX",
-      "portail": 31.57,
-      "gasMars": 1,
-      "actif": "Actif",
-      "portailActive": "Oui"
-    },
-    {
-      "code": "F11808",
-      "name": "tabac presse le championnet",
-      "town": "GRENOBLE",
-      "rep": "hilal KARKAB CDS VENISSIEUX",
-      "portail": 31.36,
-      "gasMars": 3,
       "actif": "Actif",
       "portailActive": "Oui"
     },
@@ -2780,26 +1164,6 @@
       "portailActive": "Oui"
     },
     {
-      "code": "F29044",
-      "name": "tabac le mistral",
-      "town": "AVIGNON",
-      "rep": "sarah PICUR CDS AVIGNON",
-      "portail": 31.04,
-      "gasMars": 0,
-      "actif": "Inactif",
-      "portailActive": "Oui"
-    },
-    {
-      "code": "F46067",
-      "name": "tabac la toscana",
-      "town": "ANTIBES",
-      "rep": "aravinth SUBRAMANIAM CDS NICE",
-      "portail": 31,
-      "gasMars": 8,
-      "actif": "Actif",
-      "portailActive": "Oui"
-    },
-    {
       "code": "F06045",
       "name": "tabac montchapet",
       "town": "DIJON",
@@ -2808,40 +1172,9 @@
       "gasMars": 1,
       "actif": "Actif",
       "portailActive": "Oui"
-    },
-    {
-      "code": "F43656",
-      "name": "bar tabac les arcades",
-      "town": "LE CANNET",
-      "rep": "aravinth SUBRAMANIAM CDS NICE",
-      "portail": 30.6,
-      "gasMars": 0,
-      "actif": "Inactif",
-      "portailActive": "Oui"
-    },
-    {
-      "code": "F29071",
-      "name": "phone 84",
-      "town": "CARPENTRAS",
-      "rep": "sarah PICUR CDS AVIGNON",
-      "portail": 30.05,
-      "gasMars": 6,
-      "actif": "Actif",
-      "portailActive": "Oui"
     }
   ],
   "stockFaible": [
-    {
-      "code": "F22049",
-      "name": "stop and shop",
-      "town": "VILLEURBANNE",
-      "rep": "hilal KARKAB CDS VENISSIEUX",
-      "sim0": 0,
-      "sim9": 1,
-      "sim14": 0,
-      "sim19": 0,
-      "total": 1
-    },
     {
       "code": "F00025",
       "name": "tabac presse du mail 1",
@@ -2863,127 +1196,6 @@
       "sim14": 0,
       "sim19": 0,
       "total": 1
-    },
-    {
-      "code": "F04219",
-      "name": "tabac faure",
-      "town": "MEYRARGUES",
-      "rep": "sarah PICUR CDS AVIGNON",
-      "sim0": 1,
-      "sim9": 0,
-      "sim14": 0,
-      "sim19": 0,
-      "total": 1
-    },
-    {
-      "code": "F37058",
-      "name": "tabac presse loto loucap",
-      "town": "MARIGNANE",
-      "rep": "sarah PICUR CDS AVIGNON",
-      "sim0": 1,
-      "sim9": 0,
-      "sim14": 0,
-      "sim19": 0,
-      "total": 1
-    },
-    {
-      "code": "F47159",
-      "name": "pixel repair",
-      "town": "VILLEURBANNE",
-      "rep": "hilal KARKAB CDS VENISSIEUX",
-      "sim0": 0,
-      "sim9": 2,
-      "sim14": 0,
-      "sim19": 0,
-      "total": 2
-    },
-    {
-      "code": "F22369",
-      "name": "tabac presse couzondor",
-      "town": "COUZON-AU-MONT-DOR",
-      "rep": "hilal KARKAB CDS VENISSIEUX",
-      "sim0": 2,
-      "sim9": 0,
-      "sim14": 0,
-      "sim19": 0,
-      "total": 2
-    },
-    {
-      "code": "F45634",
-      "name": "tmb",
-      "town": "LYON",
-      "rep": "nirojan RAVEENTHIRAN CDS LYON",
-      "sim0": 0,
-      "sim9": 2,
-      "sim14": 0,
-      "sim19": 0,
-      "total": 2
-    },
-    {
-      "code": "F00792",
-      "name": "le totem",
-      "town": "DIGNE-LES-BAINS",
-      "rep": "sarah PICUR CDS AVIGNON",
-      "sim0": 2,
-      "sim9": 0,
-      "sim14": 0,
-      "sim19": 0,
-      "total": 2
-    },
-    {
-      "code": "F46576",
-      "name": "tabac presse du village",
-      "town": "LAMBESC",
-      "rep": "sarah PICUR CDS AVIGNON",
-      "sim0": 2,
-      "sim9": 0,
-      "sim14": 0,
-      "sim19": 0,
-      "total": 2
-    },
-    {
-      "code": "F01029",
-      "name": "best buy phone",
-      "town": "NICE",
-      "rep": "aravinth SUBRAMANIAM CDS NICE",
-      "sim0": 3,
-      "sim9": 0,
-      "sim14": 0,
-      "sim19": 0,
-      "total": 3
-    },
-    {
-      "code": "F11928",
-      "name": "tabac nicocotine",
-      "town": "VIENNE",
-      "rep": "hilal KARKAB CDS VENISSIEUX",
-      "sim0": 3,
-      "sim9": 0,
-      "sim14": 0,
-      "sim19": 0,
-      "total": 3
-    },
-    {
-      "code": "F22137",
-      "name": "tabac le tolstoï",
-      "town": "VILLEURBANNE",
-      "rep": "hilal KARKAB CDS VENISSIEUX",
-      "sim0": 3,
-      "sim9": 0,
-      "sim14": 0,
-      "sim19": 0,
-      "total": 3
-    },
-    {
-      "code": "F22366",
-      "name": "tabac presse les freres padom",
-      "town": "NEUVILLE-SUR-SAONE",
-      "rep": "hilal KARKAB CDS VENISSIEUX",
-      "sim0": 3,
-      "sim9": 0,
-      "sim14": 0,
-      "sim19": 0,
-      "total": 3
     },
     {
       "code": "F00184",
@@ -3028,83 +1240,6 @@
       "sim14": 0,
       "sim19": 0,
       "total": 3
-    },
-    {
-      "code": "F04276",
-      "name": "tabac presse la predina",
-      "town": "ISTRES",
-      "rep": "sarah PICUR CDS AVIGNON",
-      "sim0": 3,
-      "sim9": 0,
-      "sim14": 0,
-      "sim19": 0,
-      "total": 3
-    },
-    {
-      "code": "F12172",
-      "name": "tabac presse",
-      "town": "PONT-EVEQUE",
-      "rep": "hilal KARKAB CDS VENISSIEUX",
-      "sim0": 4,
-      "sim9": 0,
-      "sim14": 0,
-      "sim19": 0,
-      "total": 4
-    },
-    {
-      "code": "F46676",
-      "name": "quickphone",
-      "town": "VILLEURBANNE",
-      "rep": "hilal KARKAB CDS VENISSIEUX",
-      "sim0": 0,
-      "sim9": 4,
-      "sim14": 0,
-      "sim19": 0,
-      "total": 4
-    },
-    {
-      "code": "F22256",
-      "name": "tabac egee",
-      "town": "TARARE",
-      "rep": "hilal KARKAB CDS VENISSIEUX",
-      "sim0": 4,
-      "sim9": 0,
-      "sim14": 0,
-      "sim19": 0,
-      "total": 4
-    },
-    {
-      "code": "F47083",
-      "name": "le babylone",
-      "town": "VOURLES",
-      "rep": "hilal KARKAB CDS VENISSIEUX",
-      "sim0": 4,
-      "sim9": 0,
-      "sim14": 0,
-      "sim19": 0,
-      "total": 4
-    },
-    {
-      "code": "F22619",
-      "name": "amattak tabac",
-      "town": "GIVORS",
-      "rep": "hilal KARKAB CDS VENISSIEUX",
-      "sim0": 4,
-      "sim9": 0,
-      "sim14": 0,
-      "sim19": 0,
-      "total": 4
-    },
-    {
-      "code": "F21591",
-      "name": "mobile s",
-      "town": "LYON",
-      "rep": "nirojan RAVEENTHIRAN CDS LYON",
-      "sim0": 0,
-      "sim9": 4,
-      "sim14": 0,
-      "sim19": 0,
-      "total": 4
     },
     {
       "code": "F00161",
@@ -3171,82 +1306,6 @@
       "sim14": 0,
       "sim19": 0,
       "total": 4
-    },
-    {
-      "code": "F29146",
-      "name": "tabac presse le ventoux",
-      "town": "MALAUCENE",
-      "rep": "sarah PICUR CDS AVIGNON",
-      "sim0": 4,
-      "sim9": 0,
-      "sim14": 0,
-      "sim19": 0,
-      "total": 4
     }
-  ],
-  "byRep": {
-    "aravinth SUBRAMANIAM CDS NICE": {
-      "totalPDV": 463,
-      "actifs": 173,
-      "gasMars": 868,
-      "gasFev": 494,
-      "portailDispoTotal": 6815.0500000000075,
-      "portailsPlus30": 53,
-      "qrCode": 7
-    },
-    "hilal KARKAB CDS VENISSIEUX": {
-      "totalPDV": 682,
-      "actifs": 164,
-      "gasMars": 658,
-      "gasFev": 425,
-      "portailDispoTotal": 6877.76,
-      "portailsPlus30": 44,
-      "qrCode": 25
-    },
-    "mahinthan JEGANATHAN COMMERCIAL": {
-      "totalPDV": 1,
-      "actifs": 0,
-      "gasMars": 0,
-      "gasFev": 0,
-      "portailDispoTotal": 2.8,
-      "portailsPlus30": 0,
-      "qrCode": 0
-    },
-    "mickael PAGES CDS SAINT ETIENNE": {
-      "totalPDV": 465,
-      "actifs": 67,
-      "gasMars": 234,
-      "gasFev": 193,
-      "portailDispoTotal": 3345.190000000001,
-      "portailsPlus30": 19,
-      "qrCode": 4
-    },
-    "nirojan RAVEENTHIRAN CDS LYON": {
-      "totalPDV": 345,
-      "actifs": 89,
-      "gasMars": 347,
-      "gasFev": 647,
-      "portailDispoTotal": 2644.4100000000017,
-      "portailsPlus30": 15,
-      "qrCode": 7
-    },
-    "stéphane HOUEHOU CDS CHALONS SUR SAONE": {
-      "totalPDV": 690,
-      "actifs": 190,
-      "gasMars": 593,
-      "gasFev": 509,
-      "portailDispoTotal": 6891.610000000007,
-      "portailsPlus30": 50,
-      "qrCode": 10
-    },
-    "sarah PICUR CDS AVIGNON": {
-      "totalPDV": 529,
-      "actifs": 139,
-      "gasMars": 332,
-      "gasFev": 227,
-      "portailDispoTotal": 4513.510000000002,
-      "portailsPlus30": 35,
-      "qrCode": 11
-    }
-  }
+  ]
 }
