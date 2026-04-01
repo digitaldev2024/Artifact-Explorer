@@ -303,6 +303,17 @@ export default function Dashboard() {
   const [portailSearch, setPortailSearch] = useState("");
   const [top50Search, setTop50Search] = useState("");
   const [tourneeDay, setTourneeDay] = useState(0);
+  const [planSem, setPlanSem] = useState(0);
+  const [checked, setChecked] = useState<Record<string, boolean>>(() => {
+    try { return JSON.parse(localStorage.getItem("plan_checklist") ?? "{}"); } catch { return {}; }
+  });
+  const toggleCheck = (key: string) => {
+    setChecked(prev => {
+      const next = { ...prev, [key]: !prev[key] };
+      localStorage.setItem("plan_checklist", JSON.stringify(next));
+      return next;
+    });
+  };
   const [tourneeSearch, setTourneeSearch] = useState("");
   const fileRef = useRef<HTMLInputElement>(null);
 
@@ -337,6 +348,61 @@ export default function Dashboard() {
   const gasParJour = Math.ceil(OBJ.gas.target / JOURS_OUVRABLES_AVRIL);
   const pdvParSemaine = Math.ceil(OBJ.pdv.target / 4);
   const simParSemaine = Math.ceil(OBJ.sim.target / 4);
+
+  // ── Plan d'action — données semainier ────────────────────────────────────
+  const planSemaines = [
+    { label: "S1 · 1–7 avr",   jours: 5 },
+    { label: "S2 · 8–14 avr",  jours: 5 },
+    { label: "S3 · 15–25 avr", jours: 4 },
+    { label: "S4 · 22–30 avr", jours: 7 },
+  ];
+  const planCibles = planSemaines.reduce<{ gas: number; pdv: number; sim: number; plv: number }[]>((acc, s) => {
+    const prev = acc[acc.length - 1] ?? { gas: 0, pdv: 0, sim: 0, plv: 0 };
+    acc.push({
+      gas: Math.round(prev.gas + OBJ.gas.target * s.jours / JOURS_OUVRABLES_AVRIL),
+      pdv: Math.round(prev.pdv + OBJ.pdv.target * s.jours / JOURS_OUVRABLES_AVRIL),
+      sim: Math.round(prev.sim + OBJ.sim.target * s.jours / JOURS_OUVRABLES_AVRIL),
+      plv: Math.round(prev.plv + OBJ.plv.target * s.jours / JOURS_OUVRABLES_AVRIL),
+    });
+    return acc;
+  }, []);
+  const planChecklist: { key: string; label: string; icon: string }[][] = [
+    [
+      { key: "s1_stock",       icon: "📦", label: `Réassortir les ${g.stockFaibleCount} PDV avec stock SIM < 5` },
+      { key: "s1_sim_elig",   icon: "📶", label: `Contacter les ${portailEligibles35} PDV éligibles SIM (portail ≥ ${PORTAIL_MIN_SIM}€)` },
+      { key: "s1_top10",      icon: "🏆", label: "Visiter les 10 meilleurs PDV GA's de mars — maintenir leur cadence" },
+      { key: "s1_recharge",   icon: "⚡", label: `Proposer +${RECHARGE_DEMANDEE}€ aux ${portailProche35} PDV proches de ${PORTAIL_MIN_SIM}€` },
+      { key: "s1_inactifs",   icon: "🔄", label: `Identifier et relancer ${g.inactifsAvecPortail} PDV inactifs ayant un portail actif` },
+      { key: "s1_plv",        icon: "🧩", label: "Déployer PLV dans les PDV visités dès la première visite" },
+      { key: "s1_bilan",      icon: "📋", label: "Bilan S1 vendredi : GA's atteints ? PDV actifs ? SIM vendues ?" },
+    ],
+    [
+      { key: "s2_suivi_sim",  icon: "📦", label: "Relancer les PDV éligibles SIM pas encore convertis en S1" },
+      { key: "s2_top50",      icon: "🏆", label: "Couvrir les 50 meilleurs PDV mars — 1 visite chacun minimum" },
+      { key: "s2_recharge",   icon: "⚡", label: "Finaliser les recharges portail → rendre max de PDV éligibles SIM" },
+      { key: "s2_nouveaux",   icon: "🆕", label: "Activer 20 nouveaux PDV (minimum 1 GA chacun)" },
+      { key: "s2_plv_zone",   icon: "🧩", label: "Focus PLV Zone Dijon + Zone Chalon (plus denses)" },
+      { key: "s2_ga_rythme",  icon: "📶", label: `Maintenir ≥ ${gasParJour} GA's/jour — point quotidien chiffres` },
+      { key: "s2_bilan",      icon: "📋", label: `Bilan S2 : vérifier cumul ≥ ${planCibles[1]?.gas ?? 0} GA's · ${planCibles[1]?.pdv ?? 0} PDV` },
+    ],
+    [
+      { key: "s3_pdv_inter",  icon: "🏪", label: "Visites PDV intermédiaires (portail 15-30€) — booster GA's" },
+      { key: "s3_sim_relance",icon: "📦", label: "Relance SIM Pass sur tous les PDV éligibles non encore acheteurs" },
+      { key: "s3_plv",        icon: "🧩", label: `Accélérer PLV → cap ${planCibles[2]?.plv ?? 127} PLV cumulés fin S3 (objectif ${OBJ.plv.target})` },
+      { key: "s3_zones",      icon: "🌊", label: "Couvrir Zone Nevers/Cosne + Zone Auxerre/Sens cette semaine" },
+      { key: "s3_actifs",     icon: "✅", label: `Valider ≥ ${planCibles[2]?.pdv ?? 0} PDV actifs cumul — pointer la liste` },
+      { key: "s3_bilan",      icon: "📋", label: `Bilan S3 : cumul GA's ≥ ${planCibles[2]?.gas ?? 0} · SIM ≥ ${planCibles[2]?.sim ?? 0}` },
+    ],
+    [
+      { key: "s4_sprint_gas", icon: "🚀", label: `Sprint GA's : combler l'écart vers 850 (${gasParJour}/jour minimum)` },
+      { key: "s4_sim_final",  icon: "📦", label: "Fermer les 50 SIM Pass — relancer tout PDV éligible non converti" },
+      { key: "s4_pdv_160",    icon: "🏪", label: "Confirmer 160 PDV actifs — appel téléphonique si non visité" },
+      { key: "s4_plv_close",  icon: "🧩", label: "Compléter 190 PLV avant le 28 avril" },
+      { key: "s4_zone_macon", icon: "🌾", label: "Zone Mâcon/Bresse — dernière tournée de la semaine" },
+      { key: "s4_verif_data", icon: "📊", label: "Importer fichier Excel final — vérifier tous les indicateurs" },
+      { key: "s4_bilan",      icon: "🎯", label: "Bilan final : score /100 · préparer rapport mai" },
+    ],
+  ];
 
   // Evolution chart (Mars reference + April target)
   const evolutionGAs = [
@@ -776,20 +842,22 @@ export default function Dashboard() {
         {/* ═══ PLAN D'ACTION ══════════════════════════════════════════════════════ */}
         {tab === "plan" && (
           <div className="space-y-5">
+
+            {/* Header */}
             <div className="bg-white rounded-xl border border-gray-100 shadow-sm p-5">
-              <h2 className="text-lg font-bold text-gray-900">Plan d'action — 0 → Objectifs Avril</h2>
+              <h2 className="text-lg font-bold text-gray-900">Plan d'action — 0 → Objectifs Avril 2025</h2>
               <p className="text-sm text-gray-500 mt-1">
-                Point de départ : 0 réalisé au 1er avril · {JOURS_OUVRABLES_AVRIL} jours ouvrables · Condition SIM : portail ≥ {PORTAIL_MIN_SIM}€
+                {JOURS_OUVRABLES_AVRIL} jours ouvrables · 4 semaines · Condition SIM : portail ≥ {PORTAIL_MIN_SIM}€
               </p>
             </div>
 
             {/* Cadence journalière */}
             <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
               {[
-                { label: "GA's / jour",        value: gasParJour,    sub: `pour 850 en ${JOURS_OUVRABLES_AVRIL}j`, color: "text-blue-600",   bg: "bg-blue-50",   border: "border-blue-200" },
-                { label: "PDV à activer / sem.", value: pdvParSemaine, sub: "pour 160 PDV en 4 sem.",               color: "text-green-600",  bg: "bg-green-50",  border: "border-green-200" },
-                { label: "SIM Pass / sem.",      value: simParSemaine, sub: "pour 50 SIM en 4 sem.",                color: "text-purple-600", bg: "bg-purple-50", border: "border-purple-200" },
-                { label: "PLV / sem.",           value: Math.ceil(OBJ.plv.target / 4), sub: "pour 190 PLV en 4 sem.", color: "text-amber-600", bg: "bg-amber-50",  border: "border-amber-200" },
+                { label: "GA's / jour",         value: gasParJour,                    sub: `pour 850 en ${JOURS_OUVRABLES_AVRIL}j`, color: "text-blue-600",   bg: "bg-blue-50",   border: "border-blue-200" },
+                { label: "PDV actifs / sem.",    value: pdvParSemaine,                 sub: "pour 160 PDV en 4 sem.",               color: "text-green-600",  bg: "bg-green-50",  border: "border-green-200" },
+                { label: "SIM Pass / sem.",      value: simParSemaine,                 sub: "pour 50 SIM en 4 sem.",                color: "text-purple-600", bg: "bg-purple-50", border: "border-purple-200" },
+                { label: "PLV / sem.",           value: Math.ceil(OBJ.plv.target / 4), sub: "pour 190 PLV en 4 sem.",              color: "text-amber-600",  bg: "bg-amber-50",  border: "border-amber-200" },
               ].map(x => (
                 <div key={x.label} className={`${x.bg} border ${x.border} rounded-xl p-4 text-center`}>
                   <div className={`text-3xl font-black ${x.color}`}>{x.value}</div>
@@ -797,6 +865,149 @@ export default function Dashboard() {
                   <div className="text-xs text-gray-500 mt-1">{x.sub}</div>
                 </div>
               ))}
+            </div>
+
+            {/* Baromètre de pace semainier */}
+            <div className="bg-white rounded-xl border border-gray-100 shadow-sm p-5">
+              <h3 className="font-bold text-gray-900 mb-4">📈 Baromètre de pace — Cibles cumulatives par semaine</h3>
+              <div className="overflow-x-auto">
+                <table className="w-full text-sm">
+                  <thead>
+                    <tr className="border-b border-gray-100">
+                      <th className="py-2 px-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wide">Semaine</th>
+                      <th className="py-2 px-3 text-center text-xs font-semibold text-blue-600 uppercase tracking-wide">GA's</th>
+                      <th className="py-2 px-3 text-center text-xs font-semibold text-green-600 uppercase tracking-wide">PDV actifs</th>
+                      <th className="py-2 px-3 text-center text-xs font-semibold text-purple-600 uppercase tracking-wide">SIM Pass</th>
+                      <th className="py-2 px-3 text-center text-xs font-semibold text-amber-600 uppercase tracking-wide">PLV</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {planSemaines.map((s, i) => {
+                      const c = planCibles[i];
+                      const isLast = i === planSemaines.length - 1;
+                      return (
+                        <tr key={s.label} className={`border-b border-gray-50 ${isLast ? "bg-gray-50 font-semibold" : ""}`}>
+                          <td className="py-3 px-3">
+                            <div className="font-semibold text-gray-800 text-sm">{s.label}</div>
+                            <div className="text-xs text-gray-400">{s.jours} j ouvrables</div>
+                          </td>
+                          {[
+                            { val: c.gas,  obj: OBJ.gas.target,  color: "bg-blue-100 text-blue-700" },
+                            { val: c.pdv,  obj: OBJ.pdv.target,  color: "bg-green-100 text-green-700" },
+                            { val: c.sim,  obj: OBJ.sim.target,  color: "bg-purple-100 text-purple-700" },
+                            { val: c.plv,  obj: OBJ.plv.target,  color: "bg-amber-100 text-amber-700" },
+                          ].map((k, ki) => (
+                            <td key={ki} className="py-3 px-3 text-center">
+                              <span className={`inline-block px-2.5 py-1 rounded-lg text-sm font-bold ${k.color}`}>
+                                {k.val}
+                              </span>
+                              {isLast && <div className="text-xs text-gray-400 mt-1">/{k.obj}</div>}
+                            </td>
+                          ))}
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            {/* Top 5 actions immédiates */}
+            <div className="bg-white rounded-xl border border-gray-100 shadow-sm p-5">
+              <h3 className="font-bold text-gray-900 mb-4">🎯 Top 5 — Actions à faire en priorité absolue</h3>
+              <div className="space-y-3">
+                {[
+                  {
+                    rank: 1, color: "bg-red-500", badgeColor: "bg-red-50 border-red-200",
+                    title: `Réassortir ${g.stockFaibleCount} PDV en rupture imminente (stock < 5 SIM)`,
+                    detail: "Sans stock, aucune vente SIM possible. C'est le prérequis à tout le reste.",
+                    icon: "📦",
+                  },
+                  {
+                    rank: 2, color: "bg-green-500", badgeColor: "bg-green-50 border-green-200",
+                    title: `Contacter immédiatement les ${portailEligibles35} PDV éligibles SIM (portail ≥ ${PORTAIL_MIN_SIM}€)`,
+                    detail: `50 SIM sur ${portailEligibles35} éligibles = taux de conversion de ${Math.ceil(50/Math.max(portailEligibles35,1)*100)}% seulement. Objectif atteignable dès S1-S2.`,
+                    icon: "📶",
+                  },
+                  {
+                    rank: 3, color: "bg-blue-500", badgeColor: "bg-blue-50 border-blue-200",
+                    title: `Maintenir les ${refData.top50GAs.length} meilleurs PDV GA's de mars en activité`,
+                    detail: `Ils ont généré ${refData.top50GAs.reduce((s,r)=>s+r.mars,0)} GA's en mars. Maintenir cette base = 70%+ de l'objectif GA's.`,
+                    icon: "🏆",
+                  },
+                  {
+                    rank: 4, color: "bg-orange-500", badgeColor: "bg-orange-50 border-orange-200",
+                    title: `Demander +${RECHARGE_DEMANDEE}€ aux ${portailProche35} PDV proches de ${PORTAIL_MIN_SIM}€`,
+                    detail: `Convertir ces PDV en éligibles SIM = +${portailProche35} PDV supplémentaires pour vendre des SIM Pass.`,
+                    icon: "⚡",
+                  },
+                  {
+                    rank: 5, color: "bg-amber-400", badgeColor: "bg-amber-50 border-amber-200",
+                    title: `Réactiver ${g.inactifsAvecPortail} PDV inactifs ayant un portail actif`,
+                    detail: `Chaque PDV réactivé = +1 PDV actif ET des GA's supplémentaires. Double impact sur le score.`,
+                    icon: "🔄",
+                  },
+                ].map(a => (
+                  <div key={a.rank} className={`border rounded-xl p-4 flex items-start gap-4 ${a.badgeColor}`}>
+                    <div className={`${a.color} text-white rounded-full w-8 h-8 flex items-center justify-center flex-shrink-0 font-black text-sm`}>{a.rank}</div>
+                    <div className="text-2xl flex-shrink-0">{a.icon}</div>
+                    <div>
+                      <div className="font-semibold text-gray-900 text-sm">{a.title}</div>
+                      <div className="text-xs text-gray-600 mt-1">{a.detail}</div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* Checklist interactive 4 semaines */}
+            <div className="bg-white rounded-xl border border-gray-100 shadow-sm p-5">
+              <div className="flex items-center justify-between flex-wrap gap-3 mb-4">
+                <h3 className="font-bold text-gray-900">✅ Checklist hebdomadaire</h3>
+                <div className="flex items-center gap-2">
+                  <div className="text-sm text-gray-500">{planChecklist[planSem].filter(x => checked[x.key]).length}/{planChecklist[planSem].length} actions</div>
+                  <div className="w-24 h-2.5 bg-gray-100 rounded-full overflow-hidden">
+                    <div className="h-full bg-green-500 rounded-full transition-all" style={{ width: `${planChecklist[planSem].length > 0 ? Math.round(planChecklist[planSem].filter(x => checked[x.key]).length / planChecklist[planSem].length * 100) : 0}%` }} />
+                  </div>
+                  <span className="text-sm font-bold text-green-600">{planChecklist[planSem].length > 0 ? Math.round(planChecklist[planSem].filter(x => checked[x.key]).length / planChecklist[planSem].length * 100) : 0}%</span>
+                </div>
+              </div>
+              {/* Sélecteur semaine */}
+              <div className="flex flex-wrap gap-2 mb-5">
+                {planSemaines.map((s, i) => {
+                  const done = planChecklist[i].filter(x => checked[x.key]).length;
+                  const tot = planChecklist[i].length;
+                  return (
+                    <button key={i} onClick={() => setPlanSem(i)}
+                      className={`flex flex-col items-start px-4 py-2.5 rounded-xl border-2 transition-all ${planSem === i ? "border-blue-600 bg-blue-50" : "border-gray-200 bg-gray-50 hover:border-blue-300"}`}>
+                      <span className={`font-bold text-sm ${planSem === i ? "text-blue-700" : "text-gray-700"}`}>{s.label}</span>
+                      <span className={`text-xs ${done === tot ? "text-green-600 font-semibold" : "text-gray-400"}`}>{done}/{tot} ✓</span>
+                    </button>
+                  );
+                })}
+              </div>
+              {/* Items checklist */}
+              <div className="space-y-2">
+                {planChecklist[planSem].map(item => (
+                  <label key={item.key} className={`flex items-start gap-3 p-3 rounded-xl cursor-pointer transition-colors ${checked[item.key] ? "bg-green-50 border border-green-200" : "bg-gray-50 border border-gray-100 hover:bg-blue-50 hover:border-blue-200"}`}>
+                    <input type="checkbox" checked={!!checked[item.key]} onChange={() => toggleCheck(item.key)}
+                      className="w-5 h-5 rounded accent-green-500 flex-shrink-0 mt-0.5 cursor-pointer" />
+                    <span className="text-lg flex-shrink-0">{item.icon}</span>
+                    <span className={`text-sm font-medium ${checked[item.key] ? "line-through text-gray-400" : "text-gray-800"}`}>{item.label}</span>
+                  </label>
+                ))}
+                {/* Reset bouton */}
+                {planChecklist[planSem].some(x => checked[x.key]) && (
+                  <button onClick={() => {
+                    const next = { ...checked };
+                    planChecklist[planSem].forEach(x => { delete next[x.key]; });
+                    setChecked(next);
+                    localStorage.setItem("plan_checklist", JSON.stringify(next));
+                  }} className="text-xs text-gray-400 hover:text-red-500 mt-2 underline">
+                    Réinitialiser cette semaine
+                  </button>
+                )}
+              </div>
             </div>
 
             {/* Axe 1 — GA's */}
