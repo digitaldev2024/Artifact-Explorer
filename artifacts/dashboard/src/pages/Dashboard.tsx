@@ -1,62 +1,159 @@
-import { useState, useMemo } from "react";
-import data from "@/data.json";
+import { useState, useMemo, useCallback, useRef } from "react";
+import * as XLSX from "xlsx";
+import defaultData from "@/data.json";
 import {
-  BarChart,
-  Bar,
-  XAxis,
-  YAxis,
-  CartesianGrid,
-  Tooltip,
-  ResponsiveContainer,
-  LineChart,
-  Line,
-  ReferenceLine,
-  Legend,
-  RadialBarChart,
-  RadialBar,
+  BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip,
+  ResponsiveContainer, LineChart, Line, ReferenceLine, Legend,
 } from "recharts";
 
 // ── Objectifs Avril ──────────────────────────────────────────────────────────
 const OBJ = {
-  gas:    { target: 850,  weight: 40, label: "GA's",              icon: "📶", color: "#3b82f6" },
-  pdv:    { target: 160,  weight: 25, label: "PDV actifs",         icon: "🏪", color: "#10b981" },
-  sim:    { target: 50,   weight: 25, label: "SIM Pass vendues",   icon: "📦", color: "#8b5cf6" },
-  plv:    { target: 190,  weight: 10, label: "PLV déployés",       icon: "🧩", color: "#f59e0b" },
+  gas: { target: 850,  weight: 40, label: "GA's",            icon: "📶", color: "#3b82f6" },
+  pdv: { target: 160,  weight: 25, label: "PDV actifs",       icon: "🏪", color: "#10b981" },
+  sim: { target: 50,   weight: 25, label: "SIM Pass vendues", icon: "📦", color: "#8b5cf6" },
+  plv: { target: 190,  weight: 10, label: "PLV déployés",     icon: "🧩", color: "#f59e0b" },
 };
 
-// Seuil portail pour vendre les SIM
 const PORTAIL_MIN_SIM = 35;
 const RECHARGE_DEMANDEE = 10;
+const JOURS_OUVRABLES_AVRIL = 22;
 
+// ── Types ────────────────────────────────────────────────────────────────────
+interface GlobalStats {
+  totalPDV: number; actifsMars: number; portailActive: number; portailRecharge: number;
+  totalGAsDec: number; totalGAsJan: number; totalGAsFev: number; totalGAsMars: number;
+  totalSimPass999: number; totalSim0: number; portailsPlus30Count: number;
+  portailsPlus35Count: number; portailProche35Count: number;
+  stockFaibleCount: number; qrCode: number; inactifsAvecPortail: number;
+}
+interface PDVRow {
+  code: string; name: string; town: string; rep: string;
+  dec: number; jan: number; fev: number; mars: number; total: number;
+  portail: number; actif: string;
+}
+interface PortailRow {
+  code: string; name: string; town: string; rep: string;
+  portail: number; gasMars: number; actif: string; portailActive: string;
+}
+interface StockRow {
+  code: string; name: string; town: string; rep: string;
+  sim0: number; sim9: number; sim14: number; sim19: number; total: number;
+}
+interface DashboardData {
+  rep: string; label: string;
+  globalStats: GlobalStats;
+  top50GAs: PDVRow[];
+  portailsPlus30: PortailRow[];
+  stockFaible: StockRow[];
+}
+
+// ── Helpers ──────────────────────────────────────────────────────────────────
 function clamp(v: number) { return Math.min(v, 100); }
-function pct(v: number, t: number) { return Math.round((v / t) * 100); }
+function pct(v: number, t: number) { return t === 0 ? 0 : Math.round((v / t) * 100); }
 function formatEur(n: number) {
   return n.toLocaleString("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " €";
 }
+function capName(s: string) { return s.length > 0 ? s.charAt(0).toUpperCase() + s.slice(1).toLowerCase() : s; }
 
-function Badge({ children, color }: { children: React.ReactNode; color: string }) {
-  return (
-    <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold ${color}`}>
-      {children}
-    </span>
+function parseExcelData(rawRows: any[]): DashboardData {
+  const stef = rawRows.filter((r: any) =>
+    (r.current_region_sales_representatives || "").toLowerCase().includes("houehou")
   );
+  if (stef.length === 0) throw new Error("Aucun PDV trouvé pour Stéphane HOUEHOU dans ce fichier.");
+
+  const sum = (col: string) => stef.reduce((s: number, r: any) => s + Number(r[col] || 0), 0);
+  const count = (pred: (r: any) => boolean) => stef.filter(pred).length;
+
+  // Try both GA's column names (Mars or the last month column available)
+  const gasCol = stef[0]["Ga's Mars"] !== undefined ? "Ga's Mars"
+    : stef[0]["Ga's Avril"] !== undefined ? "Ga's Avril"
+    : "Ga's Mars";
+  const gasFevCol = "Ga's Février";
+  const gasJanCol = "Ga's Janvier";
+  const gasDecCol = "GA's décembre 2025";
+
+  const globalStats: GlobalStats = {
+    totalPDV: stef.length,
+    actifsMars: count(r => r["Actif / Inactif Mars"] === "Actif"),
+    portailActive: count(r => r["Portail activé Oui/Non"] === "Oui"),
+    portailRecharge: count(r => r["Portail Rechargé Oui/Non"] === "Oui"),
+    totalGAsDec: sum(gasDecCol),
+    totalGAsJan: sum(gasJanCol),
+    totalGAsFev: sum(gasFevCol),
+    totalGAsMars: sum(gasCol),
+    totalSimPass999: sum("Stock Théorique SIM PASS 9,99€"),
+    totalSim0: sum("Stock Théorique SIM 0€"),
+    portailsPlus30Count: count(r => Number(r["Dispo portail €"]) > 30),
+    portailsPlus35Count: count(r => Number(r["Dispo portail €"]) >= PORTAIL_MIN_SIM),
+    portailProche35Count: count(r => Number(r["Dispo portail €"]) >= PORTAIL_MIN_SIM - RECHARGE_DEMANDEE && Number(r["Dispo portail €"]) < PORTAIL_MIN_SIM),
+    stockFaibleCount: count(r => {
+      const t = Number(r["Stock Théorique SIM 0€"]) + Number(r["Stock Théorique SIM PASS 9,99€"]) + Number(r["Stock SIM PASS 14,99€"]) + Number(r["Stock Théorique SIM PASS 19,99€"]);
+      return t > 0 && t < 5;
+    }),
+    qrCode: count(r => r["Transaction QR code Mars"] === "Oui"),
+    inactifsAvecPortail: count(r => Number(r[gasCol]) === 0 && r["Portail activé Oui/Non"] === "Oui"),
+  };
+
+  const top50GAs = stef
+    .filter((r: any) => Number(r[gasCol]) > 0)
+    .sort((a: any, b: any) => Number(b[gasCol]) - Number(a[gasCol]))
+    .slice(0, 50)
+    .map((r: any) => ({
+      code: r.current_shop_code, name: r.current_shop_name, town: r.current_shop_town,
+      rep: r.current_region_sales_representatives,
+      dec: Number(r[gasDecCol] || 0), jan: Number(r[gasJanCol] || 0),
+      fev: Number(r[gasFevCol] || 0), mars: Number(r[gasCol] || 0),
+      total: Number(r["Total GA's M-4"] || 0), portail: Number(r["Dispo portail €"] || 0),
+      actif: r["Actif / Inactif Mars"] || "",
+    }));
+
+  const portailsPlus30 = stef
+    .filter((r: any) => Number(r["Dispo portail €"]) > 30)
+    .sort((a: any, b: any) => Number(b["Dispo portail €"]) - Number(a["Dispo portail €"]))
+    .map((r: any) => ({
+      code: r.current_shop_code, name: r.current_shop_name, town: r.current_shop_town,
+      rep: r.current_region_sales_representatives,
+      portail: Number(r["Dispo portail €"]), gasMars: Number(r[gasCol] || 0),
+      actif: r["Actif / Inactif Mars"] || "", portailActive: r["Portail activé Oui/Non"] || "",
+    }));
+
+  const stockFaible = stef
+    .filter((r: any) => {
+      const t = Number(r["Stock Théorique SIM 0€"]) + Number(r["Stock Théorique SIM PASS 9,99€"]) + Number(r["Stock SIM PASS 14,99€"]) + Number(r["Stock Théorique SIM PASS 19,99€"]);
+      return t > 0 && t < 5;
+    })
+    .map((r: any) => ({
+      code: r.current_shop_code, name: r.current_shop_name, town: r.current_shop_town,
+      rep: r.current_region_sales_representatives,
+      sim0: Number(r["Stock Théorique SIM 0€"]), sim9: Number(r["Stock Théorique SIM PASS 9,99€"]),
+      sim14: Number(r["Stock SIM PASS 14,99€"]), sim19: Number(r["Stock Théorique SIM PASS 19,99€"]),
+      total: Number(r["Stock Théorique SIM 0€"]) + Number(r["Stock Théorique SIM PASS 9,99€"]) + Number(r["Stock SIM PASS 14,99€"]) + Number(r["Stock Théorique SIM PASS 19,99€"]),
+    }))
+    .sort((a: any, b: any) => a.total - b.total);
+
+  return { rep: "Stéphane HOUEHOU — CDS Châlons-sur-Saône", label: gasCol.includes("Avril") ? "Avril 2025" : "Mars 2025", globalStats, top50GAs, portailsPlus30, stockFaible };
 }
 
+// ── Load from localStorage or default ────────────────────────────────────────
+function loadStoredData(): DashboardData | null {
+  try {
+    const raw = localStorage.getItem("dashboard_imported_data");
+    return raw ? JSON.parse(raw) : null;
+  } catch { return null; }
+}
+
+// ── Small UI components ───────────────────────────────────────────────────────
+function Badge({ children, color }: { children: React.ReactNode; color: string }) {
+  return <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold ${color}`}>{children}</span>;
+}
 function ProgressBar({ value, max, color }: { value: number; max: number; color: string }) {
-  const p = clamp(pct(value, max));
   return (
     <div className="bg-gray-100 rounded-full h-2.5 w-full">
-      <div
-        className="h-2.5 rounded-full transition-all"
-        style={{ width: `${p}%`, backgroundColor: color }}
-      />
+      <div className="h-2.5 rounded-full transition-all" style={{ width: `${clamp(pct(value, max))}%`, backgroundColor: color }} />
     </div>
   );
 }
-
-function KpiCard({
-  label, value, sub, color, icon, alert,
-}: { label: string; value: string | number; sub?: string; color: string; icon: string; alert?: boolean }) {
+function KpiCard({ label, value, sub, icon, alert }: { label: string; value: string | number; sub?: string; icon: string; alert?: boolean }) {
   return (
     <div className={`bg-white rounded-xl border shadow-sm p-4 flex flex-col gap-2 ${alert ? "border-red-300 bg-red-50" : "border-gray-100"}`}>
       <div className="flex items-center justify-between">
@@ -69,166 +166,169 @@ function KpiCard({
   );
 }
 
-function ObjectifCard({
-  obj, current, note,
-}: { obj: typeof OBJ[keyof typeof OBJ]; current: number; note?: string }) {
-  const p = clamp(pct(current, obj.target));
-  const manque = Math.max(0, obj.target - current);
-  return (
-    <div className="bg-white rounded-xl border border-gray-100 shadow-sm p-5">
-      <div className="flex items-center justify-between mb-3">
-        <div className="flex items-center gap-2">
-          <span className="text-2xl">{obj.icon}</span>
-          <div>
-            <div className="font-semibold text-gray-900 text-sm">{obj.label}</div>
-            <div className="text-xs text-gray-400">Poids : {obj.weight}%</div>
-          </div>
-        </div>
-        <div className="text-right">
-          <div className="text-2xl font-black" style={{ color: obj.color }}>{p}%</div>
-          <div className="text-xs text-gray-400">atteint</div>
-        </div>
-      </div>
-      <ProgressBar value={current} max={obj.target} color={obj.color} />
-      <div className="flex justify-between mt-2 text-xs">
-        <span className="text-gray-500">
-          <span className="font-bold text-gray-800">{current.toLocaleString("fr-FR")}</span> / {obj.target.toLocaleString("fr-FR")}
-        </span>
-        {manque > 0 ? (
-          <span className="text-orange-500 font-medium">−{manque.toLocaleString("fr-FR")} à faire</span>
-        ) : (
-          <span className="text-green-600 font-bold">Objectif atteint ✓</span>
-        )}
-      </div>
-      {note && <div className="mt-2 text-xs text-gray-400 italic">{note}</div>}
-    </div>
-  );
-}
-
-type Tab = "apercu" | "objectifs" | "plan" | "portails" | "top50" | "stock";
+// ── Main component ─────────────────────────────────────────────────────────────
+type Tab = "apercu" | "objectifs" | "plan" | "portails" | "top50" | "stock" | "import";
 
 export default function Dashboard() {
   const [tab, setTab] = useState<Tab>("apercu");
+  const [importedData, setImportedData] = useState<DashboardData | null>(() => loadStoredData());
+  const [importing, setImporting] = useState(false);
+  const [importError, setImportError] = useState<string | null>(null);
+  const [importPreview, setImportPreview] = useState<DashboardData | null>(null);
   const [portailSearch, setPortailSearch] = useState("");
   const [top50Search, setTop50Search] = useState("");
+  const fileRef = useRef<HTMLInputElement>(null);
 
-  const { globalStats, top50GAs, portailsPlus30, stockFaible } = data as typeof data;
+  // Active data: imported > default (March)
+  const refData = (importedData ?? defaultData) as unknown as DashboardData;
+  const marchData = defaultData as unknown as DashboardData;
 
-  // Métriques actuelles Mars (baseline Avril — données Stéphane HOUEHOU)
-  const current = {
-    gas: globalStats.totalGAsMars,            // 593
-    pdv: globalStats.actifsMars,              // 190
-    sim: globalStats.totalSimPass999,         // stock SIM Pass (proxy)
-    plv: globalStats.portailRecharge,         // 96 portails rechargés = PLV actifs
+  // April realized = 0 for now (updated from imported April file)
+  // March data is reference only
+  const avrilRealise = {
+    gas: 0,
+    pdv: 0,
+    sim: 0,
+    plv: 0,
   };
 
-  // Score pondéré (plafonné à 100% par objectif)
-  const scoreGas = clamp(pct(current.gas, OBJ.gas.target)) * OBJ.gas.weight / 100;
-  const scorePdv = clamp(pct(current.pdv, OBJ.pdv.target)) * OBJ.pdv.weight / 100;
-  const scoreSim = clamp(pct(current.sim, OBJ.sim.target)) * OBJ.sim.weight / 100;
-  const scorePlv = clamp(pct(current.plv, OBJ.plv.target)) * OBJ.plv.weight / 100;
+  // Weighted score based on April realized (all 0 for now)
+  const scoreGas = clamp(pct(avrilRealise.gas, OBJ.gas.target)) * OBJ.gas.weight / 100;
+  const scorePdv = clamp(pct(avrilRealise.pdv, OBJ.pdv.target)) * OBJ.pdv.weight / 100;
+  const scoreSim = clamp(pct(avrilRealise.sim, OBJ.sim.target)) * OBJ.sim.weight / 100;
+  const scorePlv = clamp(pct(avrilRealise.plv, OBJ.plv.target)) * OBJ.plv.weight / 100;
   const scoreTotal = Math.round(scoreGas + scorePdv + scoreSim + scorePlv);
+  const scoreBg = scoreTotal >= 80 ? "from-green-600 to-green-700" : scoreTotal >= 60 ? "from-blue-600 to-blue-700" : scoreTotal >= 40 ? "from-orange-500 to-orange-600" : "from-slate-700 to-slate-800";
+  const scoreColor = scoreTotal >= 80 ? "text-green-600" : scoreTotal >= 60 ? "text-blue-600" : scoreTotal >= 40 ? "text-orange-500" : "text-slate-700";
 
-  // Plan d'action — calcul portail (données Stéphane)
-  const portailEligibles35 = globalStats.portailsPlus35Count;
-  const portailProche35 = globalStats.portailProche35Count;
-  const inactifsAvecPortail = globalStats.inactifsAvecPortail;
+  // Plan calculations based on March data (potential assets for April)
+  const g = refData.globalStats;
+  const portailEligibles35 = g.portailsPlus35Count;
+  const portailProche35 = g.portailProche35Count;
 
+  // Daily targets for April
+  const gasParJour = Math.ceil(OBJ.gas.target / JOURS_OUVRABLES_AVRIL);
+  const pdvParSemaine = Math.ceil(OBJ.pdv.target / 4);
+  const simParSemaine = Math.ceil(OBJ.sim.target / 4);
+
+  // Evolution chart (Mars reference + April target)
   const evolutionGAs = [
-    { mois: "Déc", gas: globalStats.totalGAsDec },
-    { mois: "Jan", gas: globalStats.totalGAsJan },
-    { mois: "Fév", gas: globalStats.totalGAsFev },
-    { mois: "Mars", gas: globalStats.totalGAsMars },
-    { mois: "Avr (obj)", gas: OBJ.gas.target },
+    { mois: "Déc", gas: marchData.globalStats.totalGAsDec, type: "historique" },
+    { mois: "Jan", gas: marchData.globalStats.totalGAsJan, type: "historique" },
+    { mois: "Fév", gas: marchData.globalStats.totalGAsFev, type: "historique" },
+    { mois: "Mars", gas: marchData.globalStats.totalGAsMars, type: "historique" },
+    { mois: "Avr réalisé", gas: avrilRealise.gas, type: "realise" },
+    { mois: "Avr objectif", gas: OBJ.gas.target, type: "objectif" },
   ];
 
-  const topGasChart = useMemo(
-    () =>
-      top50GAs.slice(0, 15).map((r) => ({
-        name: r.name.length > 18 ? r.name.slice(0, 16) + "…" : r.name,
-        fullName: r.name,
-        mars: r.mars,
-        fev: r.fev,
-      })),
-    [top50GAs]
-  );
+  const topGasChart = useMemo(() =>
+    refData.top50GAs.slice(0, 15).map((r) => ({
+      name: r.name.length > 18 ? r.name.slice(0, 16) + "…" : r.name,
+      fullName: r.name,
+      mars: r.mars, fev: r.fev,
+    })), [refData.top50GAs]);
 
-  const filteredPortails = useMemo(
-    () =>
-      portailsPlus30.filter(
-        (r) =>
-          r.name.toLowerCase().includes(portailSearch.toLowerCase()) ||
-          r.town.toLowerCase().includes(portailSearch.toLowerCase()) ||
-          r.rep.toLowerCase().includes(portailSearch.toLowerCase())
-      ),
-    [portailsPlus30, portailSearch]
-  );
+  const filteredPortails = useMemo(() =>
+    refData.portailsPlus30.filter(r =>
+      r.name.toLowerCase().includes(portailSearch.toLowerCase()) ||
+      r.town.toLowerCase().includes(portailSearch.toLowerCase())
+    ), [refData.portailsPlus30, portailSearch]);
 
-  const filteredTop50 = useMemo(
-    () =>
-      top50GAs.filter(
-        (r) =>
-          r.name.toLowerCase().includes(top50Search.toLowerCase()) ||
-          r.town.toLowerCase().includes(top50Search.toLowerCase()) ||
-          r.rep.toLowerCase().includes(top50Search.toLowerCase())
-      ),
-    [top50GAs, top50Search]
-  );
+  const filteredTop50 = useMemo(() =>
+    refData.top50GAs.filter(r =>
+      r.name.toLowerCase().includes(top50Search.toLowerCase()) ||
+      r.town.toLowerCase().includes(top50Search.toLowerCase())
+    ), [refData.top50GAs, top50Search]);
 
-  const deltaMarsVsFev = globalStats.totalGAsMars - globalStats.totalGAsFev;
-  const deltaPct = Math.round((deltaMarsVsFev / globalStats.totalGAsFev) * 100);
+  // ── Import handlers ──────────────────────────────────────────────────────
+  const handleFile = useCallback(async (file: File) => {
+    if (!file.name.endsWith(".xlsx") && !file.name.endsWith(".xls")) {
+      setImportError("Format non supporté. Veuillez importer un fichier .xlsx ou .xls");
+      return;
+    }
+    setImporting(true);
+    setImportError(null);
+    setImportPreview(null);
+    try {
+      const buffer = await file.arrayBuffer();
+      const wb = XLSX.read(new Uint8Array(buffer), { type: "array" });
+      const sheetName = wb.SheetNames.find(n => n === "DATA") ?? wb.SheetNames[0];
+      if (!sheetName) throw new Error("Aucune feuille trouvée dans le fichier.");
+      const ws = wb.Sheets[sheetName];
+      const rows = XLSX.utils.sheet_to_json(ws, { defval: "" }) as any[];
+      const parsed = parseExcelData(rows);
+      setImportPreview(parsed);
+    } catch (e: any) {
+      setImportError(e.message ?? "Erreur lors de la lecture du fichier.");
+    } finally {
+      setImporting(false);
+    }
+  }, []);
 
-  const scoreColor =
-    scoreTotal >= 80 ? "text-green-600" : scoreTotal >= 60 ? "text-blue-600" : scoreTotal >= 40 ? "text-orange-500" : "text-red-500";
-  const scoreBg =
-    scoreTotal >= 80 ? "from-green-600 to-green-700" : scoreTotal >= 60 ? "from-blue-600 to-blue-700" : scoreTotal >= 40 ? "from-orange-500 to-orange-600" : "from-red-500 to-red-600";
+  const handleDrop = useCallback((e: React.DragEvent) => {
+    e.preventDefault();
+    const file = e.dataTransfer.files[0];
+    if (file) handleFile(file);
+  }, [handleFile]);
 
-  const tabs: { id: Tab; label: string; count?: number; highlight?: boolean }[] = [
+  const handleFileInput = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) handleFile(file);
+  }, [handleFile]);
+
+  const confirmImport = useCallback(() => {
+    if (!importPreview) return;
+    localStorage.setItem("dashboard_imported_data", JSON.stringify(importPreview));
+    setImportedData(importPreview);
+    setImportPreview(null);
+    setTab("apercu");
+  }, [importPreview]);
+
+  const clearImport = useCallback(() => {
+    localStorage.removeItem("dashboard_imported_data");
+    setImportedData(null);
+    setImportPreview(null);
+  }, []);
+
+  const tabs: { id: Tab; label: string; count?: number; dot?: boolean }[] = [
     { id: "apercu",    label: "Aperçu" },
-    { id: "objectifs", label: "Objectifs Avril", highlight: true },
-    { id: "plan",      label: "Plan d'action", highlight: true },
-    { id: "portails",  label: "Portails > 30€", count: portailsPlus30.length },
-    { id: "top50",     label: "Top 50 GA's",    count: 50 },
-    { id: "stock",     label: "Stock SIM < 5",  count: stockFaible.length },
+    { id: "objectifs", label: "Objectifs Avril", dot: true },
+    { id: "plan",      label: "Plan d'action",   dot: true },
+    { id: "portails",  label: "Portails > 30€",  count: refData.portailsPlus30.length },
+    { id: "top50",     label: "Top 50 GA's",      count: refData.top50GAs.length },
+    { id: "stock",     label: "Stock SIM < 5",    count: refData.globalStats.stockFaibleCount },
+    { id: "import",    label: "Importer fichier", dot: importedData !== null },
   ];
 
   return (
     <div className="min-h-screen bg-gray-50">
       {/* Header */}
       <div className="bg-white border-b border-gray-200 px-6 py-4">
-        <div className="max-w-7xl mx-auto flex items-center justify-between">
+        <div className="max-w-7xl mx-auto flex items-center justify-between gap-4">
           <div>
-            <h1 className="text-xl font-bold text-gray-900">Dashboard Commercial</h1>
+            <h1 className="text-xl font-bold text-gray-900">Dashboard Commercial — Avril 2025</h1>
             <p className="text-sm text-gray-500 mt-0.5">
-              {(data as any).rep} · Données Mars 2025 · Objectifs Avril démarrent le 1er avril
+              {refData.rep} · Référence : {importedData ? importedData.label : "Mars 2025 (données de référence)"}
             </p>
           </div>
-          <div className="flex items-center gap-3">
-            <div className={`flex items-center gap-2 bg-gradient-to-r ${scoreBg} text-white px-4 py-2 rounded-lg`}>
-              <span className="text-xs font-medium opacity-80">Score Global</span>
-              <span className="text-xl font-black">{scoreTotal}/100</span>
-            </div>
-            <span className="text-xs text-gray-400">Export : 31/03/2025</span>
+          <div className={`flex items-center gap-2 bg-gradient-to-r ${scoreBg} text-white px-4 py-2 rounded-lg flex-shrink-0`}>
+            <span className="text-xs font-medium opacity-80">Score Avril</span>
+            <span className="text-xl font-black">{scoreTotal}/100</span>
           </div>
         </div>
       </div>
 
       {/* Tabs */}
       <div className="bg-white border-b border-gray-200 px-6">
-        <div className="max-w-7xl mx-auto flex gap-0 overflow-x-auto">
+        <div className="max-w-7xl mx-auto flex overflow-x-auto">
           {tabs.map((t) => (
-            <button
-              key={t.id}
-              onClick={() => setTab(t.id)}
+            <button key={t.id} onClick={() => setTab(t.id)}
               className={`flex items-center gap-1.5 px-4 py-3 text-sm font-medium border-b-2 whitespace-nowrap transition-colors ${
-                tab === t.id
-                  ? "border-blue-600 text-blue-600"
-                  : t.highlight
-                  ? "border-transparent text-orange-600 hover:text-orange-700"
+                tab === t.id ? "border-blue-600 text-blue-600"
+                  : t.dot ? "border-transparent text-orange-600 hover:text-orange-700"
                   : "border-transparent text-gray-500 hover:text-gray-700"
-              }`}
-            >
-              {t.highlight && tab !== t.id && <span className="w-1.5 h-1.5 rounded-full bg-orange-400 flex-shrink-0" />}
+              }`}>
+              {t.dot && tab !== t.id && <span className="w-1.5 h-1.5 rounded-full bg-orange-400 flex-shrink-0" />}
               {t.label}
               {t.count !== undefined && (
                 <span className={`text-xs px-1.5 py-0.5 rounded-full ${tab === t.id ? "bg-blue-100 text-blue-700" : "bg-gray-100 text-gray-600"}`}>
@@ -242,39 +342,63 @@ export default function Dashboard() {
 
       <div className="max-w-7xl mx-auto px-6 py-6">
 
-        {/* ── APERÇU ── */}
+        {/* ═══ APERÇU ════════════════════════════════════════════════════════════ */}
         {tab === "apercu" && (
           <div className="space-y-6">
-            {/* Score banner */}
-            <div className={`bg-gradient-to-r ${scoreBg} rounded-xl p-5 text-white`}>
-              <div className="flex items-start justify-between">
+            {/* Avril réalisé banner */}
+            <div className="bg-gradient-to-r from-slate-700 to-slate-800 rounded-xl p-5 text-white">
+              <div className="flex items-start justify-between mb-4">
                 <div>
-                  <p className="text-white/80 text-sm font-medium">Score pondéré Avril — Performance Mars</p>
-                  <p className="text-4xl font-black mt-1">{scoreTotal}<span className="text-2xl text-white/70">/100</span></p>
-                  <p className="text-white/80 text-sm mt-2">
-                    Basé sur Mars : GA's ({Math.round(scoreGas)}/40 pts) · PDV actifs ({Math.round(scorePdv)}/25 pts) · SIM Pass ({Math.round(scoreSim)}/25 pts) · PLV ({Math.round(scorePlv)}/10 pts)
+                  <p className="text-slate-300 text-sm font-medium">Score Avril — Réalisé vs Objectifs</p>
+                  <p className="text-5xl font-black mt-1">{scoreTotal}<span className="text-slate-400 text-2xl">/100</span></p>
+                  <p className="text-slate-300 text-sm mt-2">
+                    Objectifs démarrés le 1er avril — réalisé actuel : <span className="text-white font-bold">0 GA's · 0 PDV · 0 SIM · 0 PLV</span>
                   </p>
                 </div>
-                <div className="text-right hidden md:block">
-                  <div className="text-white/60 text-xs mb-1">Tendance GA's vs Fév.</div>
-                  <div className="text-3xl font-black">+{deltaPct}%</div>
-                  <div className="text-white/70 text-sm">+{deltaMarsVsFev} GA's</div>
+                <div className="hidden md:block text-right">
+                  <div className="text-slate-400 text-xs mb-1">Référence Mars</div>
+                  <div className="text-3xl font-black">{marchData.globalStats.totalGAsMars}</div>
+                  <div className="text-slate-400 text-sm">GA's réalisés</div>
                 </div>
               </div>
-              <div className="mt-4 grid grid-cols-4 gap-3">
+              <div className="grid grid-cols-4 gap-3">
                 {[
-                  { label: "GA's",    pts: Math.round(scoreGas),  max: 40, v: current.gas,  t: OBJ.gas.target },
-                  { label: "PDV",     pts: Math.round(scorePdv),  max: 25, v: current.pdv,  t: OBJ.pdv.target },
-                  { label: "SIM",     pts: Math.round(scoreSim),  max: 25, v: current.sim,  t: OBJ.sim.target },
-                  { label: "PLV",     pts: Math.round(scorePlv),  max: 10, v: current.plv,  t: OBJ.plv.target },
-                ].map((x) => (
+                  { label: "GA's",  v: avrilRealise.gas, t: OBJ.gas.target, pts: 40, color: "#3b82f6" },
+                  { label: "PDV",   v: avrilRealise.pdv, t: OBJ.pdv.target, pts: 25, color: "#10b981" },
+                  { label: "SIM",   v: avrilRealise.sim, t: OBJ.sim.target, pts: 25, color: "#8b5cf6" },
+                  { label: "PLV",   v: avrilRealise.plv, t: OBJ.plv.target, pts: 10, color: "#f59e0b" },
+                ].map(x => (
                   <div key={x.label} className="bg-white/10 rounded-lg p-3">
                     <div className="text-white/70 text-xs">{x.label}</div>
-                    <div className="text-white font-bold text-lg">{x.pts}<span className="text-white/50 text-xs">/{x.max}pts</span></div>
+                    <div className="text-white font-bold text-lg">{x.v}<span className="text-white/40 text-xs">/{x.t}</span></div>
                     <div className="bg-white/20 rounded-full h-1.5 mt-1">
                       <div className="bg-white rounded-full h-1.5" style={{ width: `${clamp(pct(x.v, x.t))}%` }} />
                     </div>
-                    <div className="text-white/60 text-xs mt-1">{x.v.toLocaleString("fr-FR")} / {x.t}</div>
+                    <div className="text-white/50 text-xs mt-1">0/{x.pts} pts</div>
+                  </div>
+                ))}
+              </div>
+              <p className="text-slate-400 text-xs mt-3">
+                Importez votre fichier Excel pour mettre à jour les réalisés →{" "}
+                <button onClick={() => setTab("import")} className="text-white underline">Onglet Import</button>
+              </p>
+            </div>
+
+            {/* Référence Mars */}
+            <div className="bg-blue-50 border border-blue-200 rounded-xl p-4">
+              <p className="text-blue-800 font-semibold text-sm">Référence Mars 2025 — Base de travail pour Avril</p>
+              <div className="grid grid-cols-3 md:grid-cols-6 gap-3 mt-3">
+                {[
+                  { label: "GA's Mars",     v: marchData.globalStats.totalGAsMars },
+                  { label: "PDV actifs",    v: marchData.globalStats.actifsMars },
+                  { label: "Portail actif", v: marchData.globalStats.portailActive },
+                  { label: "PLV (recharge)",v: marchData.globalStats.portailRecharge },
+                  { label: "Portail > 30€", v: marchData.globalStats.portailsPlus30Count },
+                  { label: "Stock SIM < 5", v: marchData.globalStats.stockFaibleCount },
+                ].map(x => (
+                  <div key={x.label} className="bg-white rounded-lg border border-blue-100 p-3 text-center">
+                    <div className="text-blue-900 font-bold text-xl">{x.v}</div>
+                    <div className="text-blue-600 text-xs mt-1">{x.label}</div>
                   </div>
                 ))}
               </div>
@@ -282,28 +406,28 @@ export default function Dashboard() {
 
             {/* KPI Grid */}
             <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
-              <KpiCard label="Total PDV"       value={globalStats.totalPDV.toLocaleString("fr-FR")} sub="Points de vente"          color="" icon="🏪" />
-              <KpiCard label="Actifs Mars"     value={globalStats.actifsMars}        sub={`${Math.round((globalStats.actifsMars / globalStats.totalPDV) * 100)}% du parc`} color="" icon="✅" />
-              <KpiCard label="GA's Mars"       value={globalStats.totalGAsMars.toLocaleString("fr-FR")} sub={`+${deltaPct}% vs Février`}   color="" icon="📶" />
-              <KpiCard label="Portail Activé"  value={globalStats.portailActive.toLocaleString("fr-FR")} sub="PDV avec portail actif"      color="" icon="🌐" />
-              <KpiCard label="Portail Rechargé" value={globalStats.portailRecharge.toLocaleString("fr-FR")} sub="= PLV déployés"              color="" icon="💳" />
-              <KpiCard label="QR Code Mars"    value={globalStats.qrCode}            sub="Transactions QR"              color="" icon="📱" />
-              <KpiCard label="Portails > 30€"  value={globalStats.portailsPlus30Count} sub="Solde dispo > 30€"           color="" icon="💰" />
-              <KpiCard label="SIM 0€ (stock)"  value={globalStats.totalSim0.toLocaleString("fr-FR")} sub="Stock théorique"             color="" icon="📦" />
-              <KpiCard label="SIM Pass 9,99€"  value={globalStats.totalSimPass999.toLocaleString("fr-FR")} sub="Stock théorique"             color="" icon="📦" />
-              <KpiCard label="Stock SIM < 5"   value={globalStats.stockFaibleCount}  sub="PDV en alerte stock"          color="" icon="⚠️" alert={globalStats.stockFaibleCount > 0} />
+              <KpiCard label="Total PDV"        value={g.totalPDV.toLocaleString("fr-FR")} sub="Points de vente"         icon="🏪" />
+              <KpiCard label="Actifs Mars"      value={g.actifsMars}                       sub={`${pct(g.actifsMars,g.totalPDV)}% du parc`} icon="✅" />
+              <KpiCard label="GA's Mars"        value={g.totalGAsMars.toLocaleString("fr-FR")} sub="+17% vs Février"      icon="📶" />
+              <KpiCard label="Portail Activé"   value={g.portailActive.toLocaleString("fr-FR")} sub="PDV avec portail actif" icon="🌐" />
+              <KpiCard label="PLV déployés"     value={g.portailRecharge.toLocaleString("fr-FR")} sub="Portails rechargés"  icon="🧩" />
+              <KpiCard label="QR Code Mars"     value={g.qrCode}                           sub="Transactions QR"          icon="📱" />
+              <KpiCard label="Portails > 30€"   value={g.portailsPlus30Count}              sub="Solde disponible > 30€"   icon="💰" />
+              <KpiCard label="SIM 0€ (stock)"   value={g.totalSim0.toLocaleString("fr-FR")} sub="Stock théorique"         icon="📦" />
+              <KpiCard label="SIM Pass 9,99€"   value={g.totalSimPass999.toLocaleString("fr-FR")} sub="Stock théorique"   icon="📦" />
+              <KpiCard label="Stock SIM < 5"    value={g.stockFaibleCount}                 sub="PDV en alerte"            icon="⚠️" alert={g.stockFaibleCount > 0} />
             </div>
 
             {/* Charts */}
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
               <div className="bg-white rounded-xl border border-gray-100 shadow-sm p-5">
-                <h2 className="font-semibold text-gray-800 mb-1">Evolution GA's — Déc → Avr (objectif)</h2>
-                <p className="text-xs text-gray-400 mb-4">Objectif avril : <span className="font-bold text-blue-600">{OBJ.gas.target}</span></p>
+                <h2 className="font-semibold text-gray-800 mb-1">Evolution GA's — Déc à Avr</h2>
+                <p className="text-xs text-gray-400 mb-4">Historique + réalisé avril (0) + objectif</p>
                 <ResponsiveContainer width="100%" height={220}>
                   <LineChart data={evolutionGAs}>
                     <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
-                    <XAxis dataKey="mois" tick={{ fontSize: 12 }} />
-                    <YAxis tick={{ fontSize: 12 }} />
+                    <XAxis dataKey="mois" tick={{ fontSize: 11 }} />
+                    <YAxis tick={{ fontSize: 11 }} />
                     <Tooltip />
                     <ReferenceLine y={OBJ.gas.target} stroke="#3b82f6" strokeDasharray="4 4" label={{ value: "Obj. Avril", fill: "#3b82f6", fontSize: 11 }} />
                     <Line type="monotone" dataKey="gas" stroke="#3b82f6" strokeWidth={2.5} dot={{ fill: "#3b82f6", r: 5 }} name="GA's" />
@@ -311,17 +435,17 @@ export default function Dashboard() {
                 </ResponsiveContainer>
               </div>
               <div className="bg-white rounded-xl border border-gray-100 shadow-sm p-5">
-                <h2 className="font-semibold text-gray-800 mb-1">Top 15 PDV — GA's Mars vs Février</h2>
-                <p className="text-xs text-gray-400 mb-4">Comparaison mensuelle des meilleurs performers</p>
+                <h2 className="font-semibold text-gray-800 mb-1">Top 15 PDV — Mars vs Février</h2>
+                <p className="text-xs text-gray-400 mb-4">Meilleurs performers de référence</p>
                 <ResponsiveContainer width="100%" height={220}>
                   <BarChart data={topGasChart} layout="vertical">
                     <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" horizontal={false} />
                     <XAxis type="number" tick={{ fontSize: 11 }} />
                     <YAxis dataKey="name" type="category" tick={{ fontSize: 10 }} width={100} />
-                    <Tooltip formatter={(v, n) => [v, n === "mars" ? "Mars" : "Février"]} labelFormatter={(l) => topGasChart.find((r) => r.name === l)?.fullName ?? l} />
-                    <Legend formatter={(v) => (v === "mars" ? "Mars" : "Février")} />
-                    <Bar dataKey="fev"  fill="#bfdbfe" radius={[0, 3, 3, 0]} name="fev" />
-                    <Bar dataKey="mars" fill="#3b82f6" radius={[0, 3, 3, 0]} name="mars" />
+                    <Tooltip formatter={(v, n) => [v, n === "mars" ? "Mars" : "Février"]} labelFormatter={(l) => topGasChart.find(r => r.name === l)?.fullName ?? l} />
+                    <Legend formatter={(v) => v === "mars" ? "Mars" : "Février"} />
+                    <Bar dataKey="fev"  fill="#bfdbfe" radius={[0,3,3,0]} name="fev" />
+                    <Bar dataKey="mars" fill="#3b82f6" radius={[0,3,3,0]} name="mars" />
                   </BarChart>
                 </ResponsiveContainer>
               </div>
@@ -329,74 +453,75 @@ export default function Dashboard() {
           </div>
         )}
 
-        {/* ── OBJECTIFS AVRIL ── */}
+        {/* ═══ OBJECTIFS AVRIL ═══════════════════════════════════════════════════ */}
         {tab === "objectifs" && (
           <div className="space-y-6">
-            {/* Score global */}
             <div className={`bg-gradient-to-r ${scoreBg} rounded-xl p-6 text-white flex items-center justify-between`}>
               <div>
-                <p className="text-white/80 text-sm font-medium">Score de performance pondéré — Base Mars 2025</p>
+                <p className="text-white/80 text-sm">Score pondéré — Avril 2025 (réalisé actuel : 0)</p>
                 <p className="text-6xl font-black mt-1">{scoreTotal}<span className="text-3xl text-white/60">/100</span></p>
-                <p className="text-white/70 text-sm mt-2">
-                  {scoreTotal >= 80 ? "Excellente performance — objectifs très bien engagés !" :
-                   scoreTotal >= 60 ? "Bonne dynamique — des actions ciblées permettront d'atteindre 100/100" :
-                   scoreTotal >= 40 ? "Des efforts nécessaires sur plusieurs axes" :
-                   "Mobilisation urgente requise sur tous les objectifs"}
-                </p>
+                <p className="text-white/70 text-sm mt-2">Importez un fichier Excel pour mettre à jour les réalisés.</p>
               </div>
-              <div className="hidden md:block">
-                <div className="w-32 h-32 rounded-full border-4 border-white/20 flex items-center justify-center bg-white/10">
-                  <span className="text-4xl font-black">{scoreTotal}%</span>
-                </div>
+              <div className="hidden md:block w-32 h-32 rounded-full border-4 border-white/20 flex items-center justify-center bg-white/10">
+                <span className="text-4xl font-black">{scoreTotal}%</span>
               </div>
             </div>
 
-            {/* 4 objectifs */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <ObjectifCard
-                obj={OBJ.gas}
-                current={current.gas}
-                note="Nombre de GA's réalisés en mars — objectif pour avril : 850"
-              />
-              <ObjectifCard
-                obj={OBJ.pdv}
-                current={current.pdv}
-                note="Points de vente ayant fait au moins 1 GA — objectif : 160 PDV actifs en avril"
-              />
-              <ObjectifCard
-                obj={OBJ.sim}
-                current={current.sim}
-                note="Stock SIM Pass 9,99€ (proxy) — objectif : 50 SIM Pass vendues en avril. Condition : portail ≥ 35€"
-              />
-              <ObjectifCard
-                obj={OBJ.plv}
-                current={current.plv}
-                note="Portails rechargés = PLV actifs — objectif : 190 PLV déployés en avril"
-              />
+              {[
+                { obj: OBJ.gas, v: avrilRealise.gas, note: "GA's réalisés en avril — objectif : 850. Poids le plus élevé (40%)." },
+                { obj: OBJ.pdv, v: avrilRealise.pdv, note: "Points de vente ayant réalisé au moins 1 GA en avril — objectif : 160." },
+                { obj: OBJ.sim, v: avrilRealise.sim, note: "SIM Pass vendues en avril — objectif : 50. Condition portail ≥ 35€." },
+                { obj: OBJ.plv, v: avrilRealise.plv, note: "PLV déployés en avril — objectif : 190 portails rechargés." },
+              ].map(({ obj, v, note }) => {
+                const p = clamp(pct(v, obj.target));
+                const manque = Math.max(0, obj.target - v);
+                return (
+                  <div key={obj.label} className="bg-white rounded-xl border border-gray-100 shadow-sm p-5">
+                    <div className="flex items-center justify-between mb-3">
+                      <div className="flex items-center gap-2">
+                        <span className="text-2xl">{obj.icon}</span>
+                        <div>
+                          <div className="font-semibold text-gray-900 text-sm">{obj.label}</div>
+                          <div className="text-xs text-gray-400">Poids : {obj.weight}%</div>
+                        </div>
+                      </div>
+                      <div className="text-right">
+                        <div className="text-2xl font-black" style={{ color: obj.color }}>{p}%</div>
+                        <div className="text-xs text-gray-400">atteint</div>
+                      </div>
+                    </div>
+                    <ProgressBar value={v} max={obj.target} color={obj.color} />
+                    <div className="flex justify-between mt-2 text-xs">
+                      <span className="text-gray-500"><span className="font-bold text-gray-800">{v}</span> / {obj.target}</span>
+                      {manque > 0 ? <span className="text-orange-500 font-medium">−{manque} à réaliser</span>
+                        : <span className="text-green-600 font-bold">Objectif atteint ✓</span>}
+                    </div>
+                    <p className="text-xs text-gray-400 italic mt-2">{note}</p>
+                  </div>
+                );
+              })}
             </div>
 
-            {/* Détail poids */}
             <div className="bg-white rounded-xl border border-gray-100 shadow-sm p-5">
               <h2 className="font-semibold text-gray-800 mb-4">Décomposition du score (weightage)</h2>
               <div className="space-y-4">
                 {[
-                  { ...OBJ.gas, pts: Math.round(scoreGas),  v: current.gas },
-                  { ...OBJ.pdv, pts: Math.round(scorePdv),  v: current.pdv },
-                  { ...OBJ.sim, pts: Math.round(scoreSim),  v: current.sim },
-                  { ...OBJ.plv, pts: Math.round(scorePlv),  v: current.plv },
-                ].map((o) => (
+                  { ...OBJ.gas, pts: Math.round(scoreGas), v: avrilRealise.gas },
+                  { ...OBJ.pdv, pts: Math.round(scorePdv), v: avrilRealise.pdv },
+                  { ...OBJ.sim, pts: Math.round(scoreSim), v: avrilRealise.sim },
+                  { ...OBJ.plv, pts: Math.round(scorePlv), v: avrilRealise.plv },
+                ].map(o => (
                   <div key={o.label} className="flex items-center gap-4">
                     <span className="text-xl w-8">{o.icon}</span>
                     <div className="flex-1">
                       <div className="flex justify-between mb-1">
                         <span className="text-sm font-medium text-gray-700">{o.label}</span>
-                        <span className="text-sm font-bold" style={{ color: o.color }}>
-                          {o.pts}/{o.weight} pts
-                        </span>
+                        <span className="text-sm font-bold" style={{ color: o.color }}>{o.pts}/{o.weight} pts</span>
                       </div>
                       <ProgressBar value={o.v} max={o.target} color={o.color} />
                       <div className="flex justify-between mt-1 text-xs text-gray-400">
-                        <span>Actuel : {o.v.toLocaleString("fr-FR")}</span>
+                        <span>Réalisé : {o.v}</span>
                         <span>Objectif : {o.target} (poids {o.weight}%)</span>
                       </div>
                     </div>
@@ -411,177 +536,183 @@ export default function Dashboard() {
           </div>
         )}
 
-        {/* ── PLAN D'ACTION ── */}
+        {/* ═══ PLAN D'ACTION ══════════════════════════════════════════════════════ */}
         {tab === "plan" && (
-          <div className="space-y-6">
+          <div className="space-y-5">
             <div className="bg-white rounded-xl border border-gray-100 shadow-sm p-5">
-              <h2 className="text-lg font-bold text-gray-900">Plan d'action — Atteindre les objectifs Avril</h2>
+              <h2 className="text-lg font-bold text-gray-900">Plan d'action — 0 → Objectifs Avril</h2>
               <p className="text-sm text-gray-500 mt-1">
-                Basé sur les données Mars 2025 · Condition SIM : portail ≥ {PORTAIL_MIN_SIM}€ · Recharge demandée : {RECHARGE_DEMANDEE}€
+                Point de départ : 0 réalisé au 1er avril · {JOURS_OUVRABLES_AVRIL} jours ouvrables · Condition SIM : portail ≥ {PORTAIL_MIN_SIM}€
               </p>
             </div>
 
-            {/* Action 1 — GA's */}
+            {/* Cadence journalière */}
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+              {[
+                { label: "GA's / jour",        value: gasParJour,    sub: `pour 850 en ${JOURS_OUVRABLES_AVRIL}j`, color: "text-blue-600",   bg: "bg-blue-50",   border: "border-blue-200" },
+                { label: "PDV à activer / sem.", value: pdvParSemaine, sub: "pour 160 PDV en 4 sem.",               color: "text-green-600",  bg: "bg-green-50",  border: "border-green-200" },
+                { label: "SIM Pass / sem.",      value: simParSemaine, sub: "pour 50 SIM en 4 sem.",                color: "text-purple-600", bg: "bg-purple-50", border: "border-purple-200" },
+                { label: "PLV / sem.",           value: Math.ceil(OBJ.plv.target / 4), sub: "pour 190 PLV en 4 sem.", color: "text-amber-600", bg: "bg-amber-50",  border: "border-amber-200" },
+              ].map(x => (
+                <div key={x.label} className={`${x.bg} border ${x.border} rounded-xl p-4 text-center`}>
+                  <div className={`text-3xl font-black ${x.color}`}>{x.value}</div>
+                  <div className={`text-sm font-semibold ${x.color} mt-1`}>{x.label}</div>
+                  <div className="text-xs text-gray-500 mt-1">{x.sub}</div>
+                </div>
+              ))}
+            </div>
+
+            {/* Axe 1 — GA's */}
             <div className="bg-white rounded-xl border-l-4 border-blue-500 shadow-sm p-5">
               <div className="flex items-start gap-4">
                 <div className="bg-blue-100 rounded-lg p-3 text-2xl flex-shrink-0">📶</div>
                 <div className="flex-1">
-                  <div className="flex items-center justify-between">
-                    <h3 className="font-bold text-gray-900">Objectif GA's — 850 (40% du score)</h3>
-                    <Badge color="bg-green-100 text-green-700">
-                      {current.gas.toLocaleString("fr-FR")}/{OBJ.gas.target} — {clamp(pct(current.gas, OBJ.gas.target))}%
-                    </Badge>
+                  <div className="flex items-center justify-between flex-wrap gap-2">
+                    <h3 className="font-bold text-gray-900">GA's — 0 → 850 (40% du score)</h3>
+                    <Badge color="bg-blue-100 text-blue-700">{gasParJour} GA's / jour ouvré</Badge>
                   </div>
                   <div className="mt-3 space-y-2 text-sm">
                     <div className="flex items-start gap-2">
-                      <span className="text-green-500 font-bold flex-shrink-0">✓</span>
-                      <span className="text-gray-700"><strong>Maintenir la dynamique</strong> : +22% de croissance Mars vs Fév. Continuer les visites terrain sur les {current.pdv} PDV actifs.</span>
+                      <span className="text-blue-500 font-bold flex-shrink-0 mt-0.5">1.</span>
+                      <span className="text-gray-700"><strong>Top 50 PDV performants</strong> (référence Mars) : visiter en priorité les {refData.top50GAs.length} meilleurs PDV de mars. Ils représentent le volume le plus concentré. En maintenant leur cadence de mars, ils peuvent générer ~{refData.top50GAs.reduce((s,r)=>s+r.mars,0)} GA's.</span>
                     </div>
                     <div className="flex items-start gap-2">
-                      <span className="text-blue-500 font-bold flex-shrink-0">→</span>
-                      <span className="text-gray-700"><strong>Réactiver {inactifsAvecPortail} PDV inactifs</strong> qui ont un portail actif mais n'ont fait aucun GA en mars. Même 1 GA par PDV = +630 GA's potentiels.</span>
+                      <span className="text-blue-500 font-bold flex-shrink-0 mt-0.5">2.</span>
+                      <span className="text-gray-700"><strong>Réactiver {g.inactifsAvecPortail} PDV inactifs</strong> qui ont un portail actif. Même 1 GA par PDV = +{g.inactifsAvecPortail} GA's potentiels, soit {Math.round(g.inactifsAvecPortail / OBJ.gas.target * 100)}% de l'objectif.</span>
                     </div>
                     <div className="flex items-start gap-2">
-                      <span className="text-blue-500 font-bold flex-shrink-0">→</span>
-                      <span className="text-gray-700"><strong>Top 50 PDV</strong> : concentrer les visites sur les meilleurs performers pour maximiser le volume. Voir onglet "Top 50 GA's".</span>
+                      <span className="text-blue-500 font-bold flex-shrink-0 mt-0.5">3.</span>
+                      <span className="text-gray-700"><strong>Portails &gt; 30€</strong> : {g.portailsPlus30Count} PDV ont du crédit disponible non utilisé — levier direct pour déclencher des GA's.</span>
                     </div>
                   </div>
                 </div>
               </div>
             </div>
 
-            {/* Action 2 — PDV actifs */}
+            {/* Axe 2 — PDV actifs */}
             <div className="bg-white rounded-xl border-l-4 border-green-500 shadow-sm p-5">
               <div className="flex items-start gap-4">
                 <div className="bg-green-100 rounded-lg p-3 text-2xl flex-shrink-0">🏪</div>
                 <div className="flex-1">
-                  <div className="flex items-center justify-between">
-                    <h3 className="font-bold text-gray-900">Objectif PDV actifs — 160 (25% du score)</h3>
-                    <Badge color="bg-green-100 text-green-700">
-                      {current.pdv}/{OBJ.pdv.target} — {clamp(pct(current.pdv, OBJ.pdv.target))}%
-                    </Badge>
+                  <div className="flex items-center justify-between flex-wrap gap-2">
+                    <h3 className="font-bold text-gray-900">PDV actifs — 0 → 160 (25% du score)</h3>
+                    <Badge color="bg-green-100 text-green-700">{pdvParSemaine} PDV à activer / semaine</Badge>
                   </div>
                   <div className="mt-3 space-y-2 text-sm">
                     <div className="flex items-start gap-2">
-                      <span className="text-green-500 font-bold flex-shrink-0">✓</span>
-                      <span className="text-gray-700"><strong>Objectif déjà dépassé</strong> : {current.pdv} PDV actifs en mars vs objectif 160. Score plein (25/25 pts).</span>
+                      <span className="text-green-500 font-bold flex-shrink-0 mt-0.5">1.</span>
+                      <span className="text-gray-700"><strong>Base solide de mars</strong> : 190 PDV étaient actifs en mars. Maintenir cette base = objectif dépassé dès la 1ère semaine si les PDV reproduisent leur comportement.</span>
                     </div>
                     <div className="flex items-start gap-2">
-                      <span className="text-blue-500 font-bold flex-shrink-0">→</span>
-                      <span className="text-gray-700"><strong>Maintenir les actifs</strong> : S'assurer que les PDV actifs de mars continuent en avril. Préserver la base de {current.pdv} PDV.</span>
+                      <span className="text-green-500 font-bold flex-shrink-0 mt-0.5">2.</span>
+                      <span className="text-gray-700"><strong>Objectif 40 PDV / semaine</strong> à confirmer actifs (au moins 1 GA). Répartir les visites terrain sur 4 semaines : semaine 1 focus Top 50, semaine 2-3 PDV intermédiaires, semaine 4 nouveaux PDV.</span>
                     </div>
                     <div className="flex items-start gap-2">
-                      <span className="text-blue-500 font-bold flex-shrink-0">→</span>
-                      <span className="text-gray-700"><strong>Portail rechargé</strong> : {globalStats.portailActive} PDV ont le portail actif — seuls {current.pdv} ont été actifs. Stimuler les {globalStats.portailActive - current.pdv} PDV avec portail mais sans GA.</span>
+                      <span className="text-green-500 font-bold flex-shrink-0 mt-0.5">3.</span>
+                      <span className="text-gray-700"><strong>263 PDV ont un portail activé</strong> — cibler ceux qui n'ont pas fait de GA en mars pour les convertir en actifs avril.</span>
                     </div>
                   </div>
                 </div>
               </div>
             </div>
 
-            {/* Action 3 — SIM Pass */}
+            {/* Axe 3 — SIM Pass */}
             <div className="bg-white rounded-xl border-l-4 border-purple-500 shadow-sm p-5">
               <div className="flex items-start gap-4">
                 <div className="bg-purple-100 rounded-lg p-3 text-2xl flex-shrink-0">📦</div>
                 <div className="flex-1">
-                  <div className="flex items-center justify-between">
-                    <h3 className="font-bold text-gray-900">Objectif SIM Pass vendues — 50 (25% du score)</h3>
-                    <Badge color="bg-orange-100 text-orange-700">
-                      Objectif : 50 SIM Pass
-                    </Badge>
+                  <div className="flex items-center justify-between flex-wrap gap-2">
+                    <h3 className="font-bold text-gray-900">SIM Pass — 0 → 50 vendues (25% du score)</h3>
+                    <Badge color="bg-purple-100 text-purple-700">{simParSemaine} SIM / semaine</Badge>
                   </div>
                   <div className="mt-3 space-y-2 text-sm">
-                    <div className="flex items-start gap-2">
-                      <span className="text-orange-500 font-bold flex-shrink-0">!</span>
+                    <div className="flex items-start gap-2 p-3 bg-amber-50 border border-amber-200 rounded-lg">
+                      <span className="text-amber-500 font-bold flex-shrink-0">⚡</span>
                       <span className="text-gray-700">
-                        <strong>Condition portail ≥ {PORTAIL_MIN_SIM}€</strong> pour vendre des SIM Pass. Actuellement :
+                        <strong>Condition obligatoire : portail ≥ {PORTAIL_MIN_SIM}€</strong> pour vendre une SIM Pass.
                       </span>
                     </div>
-                    <div className="ml-6 grid grid-cols-1 md:grid-cols-3 gap-3">
-                      <div className="bg-green-50 border border-green-200 rounded-lg p-3">
-                        <div className="text-green-700 font-bold text-xl">{portailEligibles35}</div>
-                        <div className="text-green-700 text-xs font-medium">PDV éligibles aujourd'hui</div>
-                        <div className="text-green-600 text-xs mt-1">Portail ≥ {PORTAIL_MIN_SIM}€ ✓</div>
+                    <div className="grid grid-cols-3 gap-3 my-2">
+                      <div className="bg-green-50 border border-green-200 rounded-lg p-3 text-center">
+                        <div className="text-green-700 font-black text-2xl">{portailEligibles35}</div>
+                        <div className="text-green-700 text-xs font-medium mt-1">PDV éligibles maintenant</div>
+                        <div className="text-green-600 text-xs">Portail ≥ {PORTAIL_MIN_SIM}€</div>
                       </div>
-                      <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-3">
-                        <div className="text-yellow-700 font-bold text-xl">{portailProche35}</div>
-                        <div className="text-yellow-700 text-xs font-medium">PDV à +{RECHARGE_DEMANDEE}€ de recharge</div>
-                        <div className="text-yellow-600 text-xs mt-1">Portail entre {PORTAIL_MIN_SIM - RECHARGE_DEMANDEE}€ et {PORTAIL_MIN_SIM}€</div>
+                      <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-3 text-center">
+                        <div className="text-yellow-700 font-black text-2xl">{portailProche35}</div>
+                        <div className="text-yellow-700 text-xs font-medium mt-1">PDV à +{RECHARGE_DEMANDEE}€</div>
+                        <div className="text-yellow-600 text-xs">Entre {PORTAIL_MIN_SIM - RECHARGE_DEMANDEE}€ et {PORTAIL_MIN_SIM}€</div>
                       </div>
-                      <div className="bg-blue-50 border border-blue-200 rounded-lg p-3">
-                        <div className="text-blue-700 font-bold text-xl">{portailEligibles35 + portailProche35}</div>
-                        <div className="text-blue-700 text-xs font-medium">PDV total mobilisables</div>
-                        <div className="text-blue-600 text-xs mt-1">En demandant {RECHARGE_DEMANDEE}€ de recharge</div>
+                      <div className="bg-blue-50 border border-blue-200 rounded-lg p-3 text-center">
+                        <div className="text-blue-700 font-black text-2xl">{portailEligibles35 + portailProche35}</div>
+                        <div className="text-blue-700 text-xs font-medium mt-1">Total mobilisables</div>
+                        <div className="text-blue-600 text-xs">Dont {portailProche35} avec recharge {RECHARGE_DEMANDEE}€</div>
                       </div>
                     </div>
                     <div className="flex items-start gap-2">
-                      <span className="text-blue-500 font-bold flex-shrink-0">→</span>
-                      <span className="text-gray-700">
-                        <strong>Stratégie SIM</strong> : Cibler en priorité les {portailEligibles35} PDV avec portail ≥ {PORTAIL_MIN_SIM}€ pour les SIM. Demander {RECHARGE_DEMANDEE}€ aux {portailProche35} PDV proches pour les rendre éligibles. Voir onglet "Portails &gt; 30€".
-                      </span>
+                      <span className="text-purple-500 font-bold flex-shrink-0 mt-0.5">1.</span>
+                      <span className="text-gray-700"><strong>Contacter immédiatement les {portailEligibles35} PDV éligibles</strong> pour proposer les SIM Pass. 50 ventes sur {portailEligibles35} PDV = taux de conversion de seulement {Math.ceil(50/portailEligibles35 * 100)}%.</span>
                     </div>
                     <div className="flex items-start gap-2">
-                      <span className="text-blue-500 font-bold flex-shrink-0">→</span>
-                      <span className="text-gray-700">
-                        <strong>Stock SIM Pass disponible</strong> : {globalStats.totalSimPass999.toLocaleString("fr-FR")} unités SIM Pass 9,99€ en stock théorique — largement suffisant pour l'objectif de 50 ventes.
-                      </span>
+                      <span className="text-purple-500 font-bold flex-shrink-0 mt-0.5">2.</span>
+                      <span className="text-gray-700"><strong>Demander {RECHARGE_DEMANDEE}€ aux {portailProche35} PDV proches</strong> pour les rendre éligibles rapidement. Argument : crédit supplémentaire = plus de ventes SIM = plus de revenus.</span>
                     </div>
                     <div className="flex items-start gap-2">
-                      <span className="text-red-500 font-bold flex-shrink-0">⚠</span>
-                      <span className="text-gray-700">
-                        <strong>{globalStats.stockFaibleCount} PDV en rupture imminente</strong> (stock &lt; 5 unités) — réassortir avant les visites. Voir onglet "Stock SIM &lt; 5".
-                      </span>
+                      <span className="text-red-500 font-bold flex-shrink-0 mt-0.5">⚠</span>
+                      <span className="text-gray-700"><strong>{g.stockFaibleCount} PDV en rupture imminente</strong> (stock &lt; 5 SIM) — réassortir avant toute visite commerciale SIM.</span>
                     </div>
                   </div>
                 </div>
               </div>
             </div>
 
-            {/* Action 4 — PLV */}
+            {/* Axe 4 — PLV */}
             <div className="bg-white rounded-xl border-l-4 border-amber-500 shadow-sm p-5">
               <div className="flex items-start gap-4">
                 <div className="bg-amber-100 rounded-lg p-3 text-2xl flex-shrink-0">🧩</div>
                 <div className="flex-1">
-                  <div className="flex items-center justify-between">
-                    <h3 className="font-bold text-gray-900">Objectif PLV déployés — 190 (10% du score)</h3>
-                    <Badge color="bg-green-100 text-green-700">
-                      {current.plv}/{OBJ.plv.target} — {clamp(pct(current.plv, OBJ.plv.target))}%
-                    </Badge>
+                  <div className="flex items-center justify-between flex-wrap gap-2">
+                    <h3 className="font-bold text-gray-900">PLV déployés — 0 → 190 (10% du score)</h3>
+                    <Badge color="bg-amber-100 text-amber-700">{Math.ceil(OBJ.plv.target / 4)} PLV / semaine</Badge>
                   </div>
                   <div className="mt-3 space-y-2 text-sm">
                     <div className="flex items-start gap-2">
-                      <span className="text-green-500 font-bold flex-shrink-0">✓</span>
-                      <span className="text-gray-700">
-                        <strong>Objectif déjà atteint</strong> : {current.plv} portails rechargés (= PLV actifs) en mars vs objectif 190. Score plein (10/10 pts).
-                      </span>
+                      <span className="text-amber-500 font-bold flex-shrink-0 mt-0.5">1.</span>
+                      <span className="text-gray-700"><strong>En mars : 96 portails rechargés</strong> (référence PLV). L'objectif est 190 — il faut doubler. Objectif : 48 PLV déployés par semaine.</span>
                     </div>
                     <div className="flex items-start gap-2">
-                      <span className="text-blue-500 font-bold flex-shrink-0">→</span>
-                      <span className="text-gray-700">
-                        <strong>Maintenir les recharges</strong> : S'assurer que les PDV continuent à recharger leurs portails en avril. {globalStats.portailActive - current.plv} PDV ont le portail activé mais n'ont pas rechargé — potentiel additionnel.
-                      </span>
+                      <span className="text-amber-500 font-bold flex-shrink-0 mt-0.5">2.</span>
+                      <span className="text-gray-700"><strong>{g.portailActive - g.portailRecharge} PDV ont le portail activé mais n'ont jamais rechargé</strong> — potentiel direct pour faire monter le compteur PLV en les incitant à recharger.</span>
+                    </div>
+                    <div className="flex items-start gap-2">
+                      <span className="text-amber-500 font-bold flex-shrink-0 mt-0.5">3.</span>
+                      <span className="text-gray-700"><strong>Lier PLV et SIM</strong> : un PDV avec portail rechargé ≥ 35€ cumule PLV + éligibilité SIM. Prioriser ces cibles pour un double effet sur le score.</span>
                     </div>
                   </div>
                 </div>
               </div>
             </div>
 
-            {/* Récapitulatif priorités */}
+            {/* Planning 4 semaines */}
             <div className="bg-white rounded-xl border border-gray-100 shadow-sm p-5">
-              <h3 className="font-bold text-gray-900 mb-4">Priorités de la semaine</h3>
-              <div className="space-y-2">
+              <h3 className="font-bold text-gray-900 mb-4">Planning type — 4 semaines Avril</h3>
+              <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
                 {[
-                  { prio: 1, color: "bg-red-500",    text: `Réassortir les ${globalStats.stockFaibleCount} PDV avec stock SIM < 5 unités avant toute visite commerciale` },
-                  { prio: 2, color: "bg-orange-500", text: `Contacter les ${portailEligibles35} PDV avec portail ≥ ${PORTAIL_MIN_SIM}€ pour proposer les SIM Pass (éligibles immédiatement)` },
-                  { prio: 3, color: "bg-yellow-500", text: `Demander ${RECHARGE_DEMANDEE}€ de recharge aux ${portailProche35} PDV entre ${PORTAIL_MIN_SIM - RECHARGE_DEMANDEE}€ et ${PORTAIL_MIN_SIM}€ pour les rendre éligibles SIM` },
-                  { prio: 4, color: "bg-blue-500",   text: `Relancer les ${inactifsAvecPortail} PDV inactifs qui ont un portail actif — même 1 GA par PDV génère un impact fort sur le score` },
-                  { prio: 5, color: "bg-indigo-500", text: `Maintenir la fréquence de visites sur le Top 50 GA's pour préserver la dynamique +22% observée en mars` },
-                ].map((a) => (
-                  <div key={a.prio} className="flex items-start gap-3">
-                    <span className={`${a.color} text-white text-xs font-bold w-6 h-6 rounded-full flex items-center justify-center flex-shrink-0 mt-0.5`}>
-                      {a.prio}
-                    </span>
-                    <span className="text-sm text-gray-700">{a.text}</span>
+                  { sem: "S1 — 1-7 Avr",   focus: "Réassortiment SIM + Top 50 GA's",  actions: [`Réassortir ${g.stockFaibleCount} PDV en rupture`, `Visiter les ${portailEligibles35} PDV éligibles SIM`, "Confirmer les 50 meilleurs PDV Mars"], color: "border-red-300 bg-red-50" },
+                  { sem: "S2 — 8-14 Avr",  focus: "Recharges portail + SIM Pass",      actions: [`Demander ${RECHARGE_DEMANDEE}€ aux ${portailProche35} PDV proches 35€`, "Vente SIM Pass sur éligibles", "Réactiver 40 PDV inactifs"], color: "border-orange-300 bg-orange-50" },
+                  { sem: "S3 — 15-21 Avr", focus: "Montée en puissance GA's + PLV",    actions: ["Visites PDV intermédiaires", "Booster portails rechargés → 190 PLV", "Suivi et relance des actifs"], color: "border-blue-300 bg-blue-50" },
+                  { sem: "S4 — 22-30 Avr", focus: "Sprint final — fermeture mois",     actions: ["Relance des PDV proches d'une vente SIM", "Consolidation GA's pour atteindre 850", "Bilan et prép. données mai"], color: "border-green-300 bg-green-50" },
+                ].map(s => (
+                  <div key={s.sem} className={`border rounded-xl p-4 ${s.color}`}>
+                    <div className="font-bold text-gray-800 text-sm">{s.sem}</div>
+                    <div className="text-xs text-gray-600 font-medium mt-1 mb-2">{s.focus}</div>
+                    <ul className="space-y-1">
+                      {s.actions.map((a, i) => (
+                        <li key={i} className="flex items-start gap-1.5 text-xs text-gray-700">
+                          <span className="text-gray-400 flex-shrink-0">•</span>{a}
+                        </li>
+                      ))}
+                    </ul>
                   </div>
                 ))}
               </div>
@@ -589,15 +720,116 @@ export default function Dashboard() {
           </div>
         )}
 
-        {/* ── PORTAILS > 30€ ── */}
+        {/* ═══ IMPORT ════════════════════════════════════════════════════════════ */}
+        {tab === "import" && (
+          <div className="space-y-6 max-w-2xl mx-auto">
+            <div className="bg-white rounded-xl border border-gray-100 shadow-sm p-5">
+              <h2 className="text-lg font-bold text-gray-900">Importer un fichier Excel</h2>
+              <p className="text-sm text-gray-500 mt-1">
+                Importer votre fichier de données mensuel (.xlsx). Le dashboard filtrera automatiquement les données de Stéphane HOUEHOU et mettra à jour toutes les métriques.
+              </p>
+            </div>
+
+            {/* Drop zone */}
+            {!importPreview && (
+              <div
+                onDrop={handleDrop}
+                onDragOver={e => e.preventDefault()}
+                onClick={() => fileRef.current?.click()}
+                className="border-2 border-dashed border-blue-300 rounded-xl p-10 text-center cursor-pointer hover:border-blue-500 hover:bg-blue-50 transition-colors"
+              >
+                <div className="text-4xl mb-3">📂</div>
+                <p className="text-gray-700 font-medium">Glisser-déposer votre fichier Excel ici</p>
+                <p className="text-gray-400 text-sm mt-1">ou cliquer pour sélectionner</p>
+                <p className="text-gray-300 text-xs mt-3">Formats acceptés : .xlsx · .xls</p>
+                <input ref={fileRef} type="file" accept=".xlsx,.xls" className="hidden" onChange={handleFileInput} />
+              </div>
+            )}
+
+            {importing && (
+              <div className="bg-blue-50 border border-blue-200 rounded-xl p-6 text-center">
+                <div className="text-2xl mb-2 animate-pulse">⏳</div>
+                <p className="text-blue-700 font-medium">Lecture du fichier en cours…</p>
+              </div>
+            )}
+
+            {importError && (
+              <div className="bg-red-50 border border-red-200 rounded-xl p-5">
+                <p className="text-red-700 font-semibold">Erreur d'import</p>
+                <p className="text-red-600 text-sm mt-1">{importError}</p>
+                <button onClick={() => { setImportError(null); fileRef.current?.click(); }}
+                  className="mt-3 text-sm text-blue-600 underline">Réessayer</button>
+              </div>
+            )}
+
+            {/* Preview */}
+            {importPreview && (
+              <div className="space-y-4">
+                <div className="bg-green-50 border border-green-200 rounded-xl p-5">
+                  <p className="text-green-700 font-bold">Fichier analysé avec succès ✓</p>
+                  <p className="text-green-600 text-sm mt-1">{importPreview.globalStats.totalPDV} PDV trouvés pour Stéphane HOUEHOU — {importPreview.label}</p>
+                </div>
+                <div className="bg-white rounded-xl border border-gray-100 shadow-sm p-5">
+                  <h3 className="font-semibold text-gray-800 mb-3">Aperçu des données</h3>
+                  <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
+                    {[
+                      { label: "Total PDV",       v: importPreview.globalStats.totalPDV },
+                      { label: "PDV actifs",       v: importPreview.globalStats.actifsMars },
+                      { label: "GA's période",     v: importPreview.globalStats.totalGAsMars },
+                      { label: "Portail activé",   v: importPreview.globalStats.portailActive },
+                      { label: "PLV rechargés",    v: importPreview.globalStats.portailRecharge },
+                      { label: "Portails > 30€",   v: importPreview.globalStats.portailsPlus30Count },
+                      { label: "Éligibles SIM",    v: importPreview.globalStats.portailsPlus35Count },
+                      { label: "Stock SIM < 5",    v: importPreview.globalStats.stockFaibleCount },
+                      { label: "Top PDV",          v: importPreview.top50GAs.length },
+                    ].map(x => (
+                      <div key={x.label} className="bg-gray-50 rounded-lg p-3 text-center">
+                        <div className="text-xl font-bold text-gray-900">{x.v}</div>
+                        <div className="text-xs text-gray-500 mt-1">{x.label}</div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+                <div className="flex gap-3">
+                  <button onClick={confirmImport}
+                    className="flex-1 bg-blue-600 hover:bg-blue-700 text-white font-semibold py-3 px-6 rounded-lg transition-colors">
+                    Appliquer ces données
+                  </button>
+                  <button onClick={() => { setImportPreview(null); setImportError(null); }}
+                    className="px-6 py-3 border border-gray-200 rounded-lg text-gray-600 hover:bg-gray-50 transition-colors">
+                    Annuler
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {/* Current data info */}
+            {importedData && !importPreview && (
+              <div className="bg-blue-50 border border-blue-200 rounded-xl p-5">
+                <p className="text-blue-800 font-semibold">Données actuellement chargées : {importedData.label}</p>
+                <p className="text-blue-600 text-sm mt-1">{importedData.globalStats.totalPDV} PDV · {importedData.globalStats.totalGAsMars} GA's</p>
+                <button onClick={clearImport}
+                  className="mt-3 text-sm text-red-600 underline hover:text-red-700">
+                  Revenir aux données Mars (par défaut)
+                </button>
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* ═══ PORTAILS > 30€ ════════════════════════════════════════════════════ */}
         {tab === "portails" && (
           <div className="space-y-4">
-            <div className="flex items-center justify-between">
+            <div className="flex items-center justify-between flex-wrap gap-3">
               <div>
                 <h2 className="text-lg font-semibold text-gray-900">Portails avec solde &gt; 30€</h2>
-                <p className="text-sm text-gray-500">{portailsPlus30.length} points de vente — <span className="text-green-600 font-medium">{portailEligibles35} éligibles SIM (≥ {PORTAIL_MIN_SIM}€)</span></p>
+                <p className="text-sm text-gray-500">
+                  {refData.portailsPlus30.length} PDV ·{" "}
+                  <span className="text-green-600 font-medium">{portailEligibles35} éligibles SIM (≥ {PORTAIL_MIN_SIM}€)</span> ·{" "}
+                  <span className="text-yellow-600 font-medium">{portailProche35} à +{RECHARGE_DEMANDEE}€</span>
+                </p>
               </div>
-              <input type="search" placeholder="Rechercher…" value={portailSearch} onChange={(e) => setPortailSearch(e.target.value)}
+              <input type="search" placeholder="Rechercher…" value={portailSearch} onChange={e => setPortailSearch(e.target.value)}
                 className="border border-gray-200 rounded-lg px-3 py-2 text-sm w-56 focus:outline-none focus:ring-2 focus:ring-blue-500" />
             </div>
             <div className="bg-white rounded-xl border border-gray-100 shadow-sm overflow-hidden">
@@ -605,44 +837,34 @@ export default function Dashboard() {
                 <table className="w-full text-sm">
                   <thead>
                     <tr className="bg-gray-50 border-b border-gray-100">
-                      <th className="text-left px-4 py-3 font-semibold text-gray-600">#</th>
-                      <th className="text-left px-4 py-3 font-semibold text-gray-600">Point de vente</th>
-                      <th className="text-left px-4 py-3 font-semibold text-gray-600">Ville</th>
-                      <th className="text-left px-4 py-3 font-semibold text-gray-600">Commercial</th>
-                      <th className="text-right px-4 py-3 font-semibold text-gray-600">Dispo portail</th>
-                      <th className="text-right px-4 py-3 font-semibold text-gray-600">GA's Mars</th>
-                      <th className="text-center px-4 py-3 font-semibold text-gray-600">SIM éligible</th>
-                      <th className="text-center px-4 py-3 font-semibold text-gray-600">Statut</th>
+                      {["#","Point de vente","Ville","Dispo portail","GA's Mars","SIM éligible","Statut"].map(h => (
+                        <th key={h} className={`px-4 py-3 font-semibold text-gray-600 ${h === "#" ? "text-left" : h === "Dispo portail" || h === "GA's Mars" ? "text-right" : h === "SIM éligible" || h === "Statut" ? "text-center" : "text-left"}`}>{h}</th>
+                      ))}
                     </tr>
                   </thead>
                   <tbody>
                     {filteredPortails.map((r, i) => (
                       <tr key={r.code} className={`border-b border-gray-50 hover:bg-blue-50 transition-colors ${i % 2 === 0 ? "bg-white" : "bg-gray-50/40"}`}>
-                        <td className="px-4 py-2.5 text-gray-400 font-mono text-xs">{i + 1}</td>
+                        <td className="px-4 py-2.5 text-gray-400 font-mono text-xs">{i+1}</td>
                         <td className="px-4 py-2.5">
                           <div className="font-medium text-gray-900 capitalize">{r.name}</div>
                           <div className="text-xs text-gray-400">{r.code}</div>
                         </td>
-                        <td className="px-4 py-2.5 text-gray-600 capitalize">{r.town.toLowerCase()}</td>
-                        <td className="px-4 py-2.5 text-gray-600 text-xs capitalize">{r.rep.split(" ")[0].toLowerCase()} {r.rep.split(" ")[1]}</td>
+                        <td className="px-4 py-2.5 text-gray-600">{capName(r.town)}</td>
                         <td className="px-4 py-2.5 text-right">
                           <span className={`font-bold ${r.portail >= 200 ? "text-red-600" : r.portail >= 100 ? "text-orange-600" : r.portail >= PORTAIL_MIN_SIM ? "text-green-600" : "text-yellow-600"}`}>
                             {formatEur(r.portail)}
                           </span>
                         </td>
                         <td className="px-4 py-2.5 text-right">
-                          <span className={`font-semibold ${r.gasMars >= 10 ? "text-green-600" : r.gasMars >= 5 ? "text-blue-600" : r.gasMars === 0 ? "text-red-500" : "text-gray-600"}`}>
-                            {r.gasMars}
-                          </span>
+                          <span className={`font-semibold ${r.gasMars >= 10 ? "text-green-600" : r.gasMars >= 5 ? "text-blue-600" : r.gasMars === 0 ? "text-red-500" : "text-gray-600"}`}>{r.gasMars}</span>
                         </td>
                         <td className="px-4 py-2.5 text-center">
-                          {r.portail >= PORTAIL_MIN_SIM ? (
-                            <Badge color="bg-green-100 text-green-700">✓ Éligible</Badge>
-                          ) : r.portail >= PORTAIL_MIN_SIM - RECHARGE_DEMANDEE ? (
-                            <Badge color="bg-yellow-100 text-yellow-700">+{RECHARGE_DEMANDEE}€</Badge>
-                          ) : (
-                            <Badge color="bg-gray-100 text-gray-500">Non</Badge>
-                          )}
+                          {r.portail >= PORTAIL_MIN_SIM
+                            ? <Badge color="bg-green-100 text-green-700">✓ Éligible</Badge>
+                            : r.portail >= PORTAIL_MIN_SIM - RECHARGE_DEMANDEE
+                            ? <Badge color="bg-yellow-100 text-yellow-700">+{RECHARGE_DEMANDEE}€</Badge>
+                            : <Badge color="bg-gray-100 text-gray-500">Non</Badge>}
                         </td>
                         <td className="px-4 py-2.5 text-center">
                           <Badge color={r.actif === "Actif" ? "bg-green-100 text-green-700" : "bg-red-100 text-red-600"}>{r.actif}</Badge>
@@ -657,15 +879,15 @@ export default function Dashboard() {
           </div>
         )}
 
-        {/* ── TOP 50 GA's ── */}
+        {/* ═══ TOP 50 GA's ═══════════════════════════════════════════════════════ */}
         {tab === "top50" && (
           <div className="space-y-4">
-            <div className="flex items-center justify-between">
+            <div className="flex items-center justify-between flex-wrap gap-3">
               <div>
-                <h2 className="text-lg font-semibold text-gray-900">Top 50 points de vente — GA's Mars 2025</h2>
-                <p className="text-sm text-gray-500">Classement par nombre de GA's en mars</p>
+                <h2 className="text-lg font-semibold text-gray-900">Top 50 PDV — GA's Mars 2025 (référence)</h2>
+                <p className="text-sm text-gray-500">Classement des meilleurs PDV à maintenir en avril</p>
               </div>
-              <input type="search" placeholder="Rechercher…" value={top50Search} onChange={(e) => setTop50Search(e.target.value)}
+              <input type="search" placeholder="Rechercher…" value={top50Search} onChange={e => setTop50Search(e.target.value)}
                 className="border border-gray-200 rounded-lg px-3 py-2 text-sm w-56 focus:outline-none focus:ring-2 focus:ring-blue-500" />
             </div>
             <div className="bg-white rounded-xl border border-gray-100 shadow-sm overflow-hidden">
@@ -673,37 +895,27 @@ export default function Dashboard() {
                 <table className="w-full text-sm">
                   <thead>
                     <tr className="bg-gray-50 border-b border-gray-100">
-                      <th className="text-left px-4 py-3 font-semibold text-gray-600">#</th>
-                      <th className="text-left px-4 py-3 font-semibold text-gray-600">Point de vente</th>
-                      <th className="text-left px-4 py-3 font-semibold text-gray-600">Ville</th>
-                      <th className="text-left px-4 py-3 font-semibold text-gray-600">Commercial</th>
-                      <th className="text-right px-4 py-3 font-semibold text-gray-600">Déc</th>
-                      <th className="text-right px-4 py-3 font-semibold text-gray-600">Jan</th>
-                      <th className="text-right px-4 py-3 font-semibold text-gray-600">Fév</th>
-                      <th className="text-right px-4 py-3 font-semibold text-gray-600">Mars</th>
-                      <th className="text-right px-4 py-3 font-semibold text-gray-600">Total M-4</th>
-                      <th className="text-right px-4 py-3 font-semibold text-gray-600">Portail</th>
+                      {["#","Point de vente","Ville","Déc","Jan","Fév","Mars","Total","Portail"].map(h => (
+                        <th key={h} className={`px-4 py-3 font-semibold text-gray-600 ${["Déc","Jan","Fév","Mars","Total","Portail"].includes(h) ? "text-right" : "text-left"}`}>{h}</th>
+                      ))}
                     </tr>
                   </thead>
                   <tbody>
                     {filteredTop50.map((r, i) => {
-                      const rank = top50GAs.findIndex((x) => x.code === r.code) + 1;
+                      const rank = refData.top50GAs.findIndex(x => x.code === r.code) + 1;
                       return (
-                        <tr key={r.code} className={`border-b border-gray-50 hover:bg-blue-50 transition-colors ${i % 2 === 0 ? "bg-white" : "bg-gray-50/40"}`}>
+                        <tr key={r.code} className={`border-b border-gray-50 hover:bg-blue-50 transition-colors ${i%2===0 ? "bg-white" : "bg-gray-50/40"}`}>
                           <td className="px-4 py-2.5">
-                            <span className={`inline-flex items-center justify-center w-6 h-6 rounded-full text-xs font-bold ${rank === 1 ? "bg-yellow-400 text-yellow-900" : rank === 2 ? "bg-gray-300 text-gray-700" : rank === 3 ? "bg-orange-300 text-orange-800" : "bg-gray-100 text-gray-600"}`}>
-                              {rank}
-                            </span>
+                            <span className={`inline-flex items-center justify-center w-6 h-6 rounded-full text-xs font-bold ${rank===1?"bg-yellow-400 text-yellow-900":rank===2?"bg-gray-300 text-gray-700":rank===3?"bg-orange-300 text-orange-800":"bg-gray-100 text-gray-600"}`}>{rank}</span>
                           </td>
                           <td className="px-4 py-2.5">
                             <div className="font-medium text-gray-900 capitalize">{r.name}</div>
                             <div className="text-xs text-gray-400">{r.code}</div>
                           </td>
-                          <td className="px-4 py-2.5 text-gray-600 capitalize">{r.town.toLowerCase()}</td>
-                          <td className="px-4 py-2.5 text-gray-600 text-xs capitalize">{r.rep.split(" ")[0].toLowerCase()} {r.rep.split(" ")[1]}</td>
-                          <td className="px-4 py-2.5 text-right text-gray-500">{r.dec}</td>
-                          <td className="px-4 py-2.5 text-right text-gray-500">{r.jan}</td>
-                          <td className="px-4 py-2.5 text-right text-gray-500">{r.fev}</td>
+                          <td className="px-4 py-2.5 text-gray-600">{capName(r.town)}</td>
+                          <td className="px-4 py-2.5 text-right text-gray-400">{r.dec}</td>
+                          <td className="px-4 py-2.5 text-right text-gray-400">{r.jan}</td>
+                          <td className="px-4 py-2.5 text-right text-gray-400">{r.fev}</td>
                           <td className="px-4 py-2.5 text-right"><span className="font-bold text-blue-600">{r.mars}</span></td>
                           <td className="px-4 py-2.5 text-right font-semibold text-gray-700">{r.total}</td>
                           <td className="px-4 py-2.5 text-right">
@@ -722,14 +934,14 @@ export default function Dashboard() {
           </div>
         )}
 
-        {/* ── STOCK SIM < 5 ── */}
+        {/* ═══ STOCK SIM < 5 ═════════════════════════════════════════════════════ */}
         {tab === "stock" && (
           <div className="space-y-4">
             <div className="flex items-center gap-3">
-              <div className="bg-red-100 border border-red-200 rounded-lg p-3"><span className="text-red-600 text-2xl">⚠️</span></div>
+              <div className="bg-red-100 border border-red-200 rounded-lg p-3 text-2xl">⚠️</div>
               <div>
-                <h2 className="text-lg font-semibold text-gray-900">Alerte stock SIM — {stockFaible.length} PDV critiques</h2>
-                <p className="text-sm text-gray-500">Stock total &lt; 5 unités (toutes gammes) — à réassortir en priorité pour ne pas manquer des ventes SIM Pass</p>
+                <h2 className="text-lg font-semibold text-gray-900">Stock SIM critique — {refData.stockFaible.length} PDV</h2>
+                <p className="text-sm text-gray-500">Stock total &lt; 5 unités — réassortir avant les visites SIM Pass</p>
               </div>
             </div>
             <div className="bg-white rounded-xl border border-red-100 shadow-sm overflow-hidden">
@@ -737,29 +949,24 @@ export default function Dashboard() {
                 <table className="w-full text-sm">
                   <thead>
                     <tr className="bg-red-50 border-b border-red-100">
-                      <th className="text-left px-4 py-3 font-semibold text-red-700">Point de vente</th>
-                      <th className="text-left px-4 py-3 font-semibold text-red-700">Ville</th>
-                      <th className="text-left px-4 py-3 font-semibold text-red-700">Commercial</th>
-                      <th className="text-right px-4 py-3 font-semibold text-red-700">SIM 0€</th>
-                      <th className="text-right px-4 py-3 font-semibold text-red-700">SIM 9,99€</th>
-                      <th className="text-right px-4 py-3 font-semibold text-red-700">SIM 14,99€</th>
-                      <th className="text-right px-4 py-3 font-semibold text-red-700">SIM 19,99€</th>
-                      <th className="text-right px-4 py-3 font-semibold text-red-700">Total</th>
+                      {["Point de vente","Ville","SIM 0€","SIM 9,99€","SIM 14,99€","SIM 19,99€","Total"].map(h => (
+                        <th key={h} className={`px-4 py-3 font-semibold text-red-700 ${["SIM 0€","SIM 9,99€","SIM 14,99€","SIM 19,99€","Total"].includes(h) ? "text-right" : "text-left"}`}>{h}</th>
+                      ))}
                     </tr>
                   </thead>
                   <tbody>
-                    {stockFaible.map((r, i) => (
-                      <tr key={r.code} className={`border-b border-red-50 hover:bg-red-50 transition-colors ${i % 2 === 0 ? "bg-white" : "bg-red-50/30"}`}>
+                    {refData.stockFaible.map((r, i) => (
+                      <tr key={r.code} className={`border-b border-red-50 hover:bg-red-50 transition-colors ${i%2===0?"bg-white":"bg-red-50/30"}`}>
                         <td className="px-4 py-2.5">
                           <div className="font-medium text-gray-900 capitalize">{r.name}</div>
                           <div className="text-xs text-gray-400">{r.code}</div>
                         </td>
-                        <td className="px-4 py-2.5 text-gray-600 capitalize">{r.town.toLowerCase()}</td>
-                        <td className="px-4 py-2.5 text-gray-600 text-xs capitalize">{r.rep.split(" ")[0].toLowerCase()} {r.rep.split(" ")[1]}</td>
-                        <td className="px-4 py-2.5 text-right"><span className={r.sim0 > 0 ? "text-gray-700 font-medium" : "text-gray-300"}>{r.sim0}</span></td>
-                        <td className="px-4 py-2.5 text-right"><span className={r.sim9 > 0 ? "text-gray-700 font-medium" : "text-gray-300"}>{r.sim9}</span></td>
-                        <td className="px-4 py-2.5 text-right"><span className={r.sim14 > 0 ? "text-gray-700 font-medium" : "text-gray-300"}>{r.sim14}</span></td>
-                        <td className="px-4 py-2.5 text-right"><span className={r.sim19 > 0 ? "text-gray-700 font-medium" : "text-gray-300"}>{r.sim19}</span></td>
+                        <td className="px-4 py-2.5 text-gray-600">{capName(r.town)}</td>
+                        {[r.sim0, r.sim9, r.sim14, r.sim19].map((v, idx) => (
+                          <td key={idx} className="px-4 py-2.5 text-right">
+                            <span className={v > 0 ? "text-gray-700 font-medium" : "text-gray-300"}>{v}</span>
+                          </td>
+                        ))}
                         <td className="px-4 py-2.5 text-right">
                           <Badge color={r.total <= 1 ? "bg-red-200 text-red-800" : r.total <= 3 ? "bg-orange-100 text-orange-700" : "bg-yellow-100 text-yellow-700"}>
                             {r.total}
