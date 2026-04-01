@@ -169,6 +169,69 @@ function ProgressBar({ value, max, color }: { value: number; max: number; color:
     </div>
   );
 }
+const WazeIcon = () => (
+  <svg viewBox="0 0 32 32" className="w-4 h-4 fill-white flex-shrink-0" xmlns="http://www.w3.org/2000/svg">
+    <path d="M16 2C8.268 2 2 8.268 2 16c0 4.14 1.664 7.89 4.36 10.626L5.2 29.8a1 1 0 0 0 1.2 1.2l3.174-1.16A13.908 13.908 0 0 0 16 30c7.732 0 14-6.268 14-14S23.732 2 16 2zm0 26c-2.2 0-4.27-.62-6.02-1.7l-.43-.27-2.47.9.9-2.47-.27-.43A11.94 11.94 0 0 1 4 16C4 9.373 9.373 4 16 4s12 5.373 12 12-5.373 12-12 12z"/>
+    <circle cx="12" cy="14" r="1.5"/><circle cx="20" cy="14" r="1.5"/>
+    <path d="M11.5 18.5c1 1.5 2.5 2 4.5 2s3.5-.5 4.5-2" stroke="white" strokeWidth="1.5" fill="none" strokeLinecap="round"/>
+  </svg>
+);
+
+function TourneeTable({ stops, showZone }: {
+  stops: { code: string; name: string; town: string; portail: number; gasMars: number; actif: string; priority: 1|2|3|4; priorityLabel: string; priorityColor: string; objectifVisite: string; wazeUrl: string; zone: string }[];
+  showZone: boolean;
+}) {
+  if (stops.length === 0) return <div className="p-8 text-center text-gray-400 text-sm">Aucun PDV dans cette zone</div>;
+  return (
+    <div className="overflow-x-auto">
+      <table className="w-full text-sm">
+        <thead>
+          <tr className="bg-gray-50 border-b border-gray-100">
+            <th className="px-4 py-3 text-left font-semibold text-gray-600 w-8">#</th>
+            <th className="px-4 py-3 text-left font-semibold text-gray-600">Point de vente</th>
+            {showZone && <th className="px-4 py-3 text-left font-semibold text-gray-600">Ville</th>}
+            <th className="px-4 py-3 text-left font-semibold text-gray-600">Priorité</th>
+            <th className="px-4 py-3 text-left font-semibold text-gray-600">Objectif de la visite</th>
+            <th className="px-4 py-3 text-right font-semibold text-gray-600">Portail</th>
+            <th className="px-4 py-3 text-right font-semibold text-gray-600">GA's Mars</th>
+            <th className="px-4 py-3 text-center font-semibold text-gray-600">Waze</th>
+          </tr>
+        </thead>
+        <tbody>
+          {stops.map((stop, i) => (
+            <tr key={stop.code} className={`border-b border-gray-50 hover:bg-blue-50 transition-colors ${i%2===0?"bg-white":"bg-gray-50/40"}`}>
+              <td className="px-4 py-2.5 text-gray-400 font-mono text-xs">{i+1}</td>
+              <td className="px-4 py-2.5">
+                <div className="font-semibold text-gray-900">{stop.name.toLowerCase().replace(/\b\w/g, c => c.toUpperCase())}</div>
+                <div className="text-xs text-gray-400">{stop.code}</div>
+              </td>
+              {showZone && <td className="px-4 py-2.5 text-gray-600 font-medium">{stop.town.charAt(0)+stop.town.slice(1).toLowerCase()}</td>}
+              <td className="px-4 py-2.5">
+                <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold ${stop.priorityColor}`}>{stop.priorityLabel}</span>
+              </td>
+              <td className="px-4 py-2.5 text-gray-600 text-xs max-w-xs">{stop.objectifVisite}</td>
+              <td className="px-4 py-2.5 text-right">
+                <span className={`font-bold text-sm ${stop.portail >= 35 ? "text-green-600" : stop.portail >= 25 ? "text-orange-500" : "text-gray-500"}`}>
+                  {stop.portail > 0 ? stop.portail.toLocaleString("fr-FR", { minimumFractionDigits: 2 }) + " €" : "—"}
+                </span>
+              </td>
+              <td className="px-4 py-2.5 text-right">
+                <span className={`font-bold ${stop.gasMars >= 20?"text-green-600":stop.gasMars>=10?"text-blue-600":stop.gasMars>0?"text-gray-700":"text-red-400"}`}>{stop.gasMars}</span>
+              </td>
+              <td className="px-4 py-2.5 text-center">
+                <a href={stop.wazeUrl} target="_blank" rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 bg-[#33CCFF] hover:bg-[#00AADD] text-white text-xs font-bold px-3 py-1.5 rounded-lg transition-colors shadow-sm">
+                  <WazeIcon />Waze
+                </a>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
 function StockTable({ rows, highlightCol, borderColor, headBg, headText }: {
   rows: { code: string; name: string; town: string; sim0: number; sim9: number; sim14: number; sim19: number; total: number }[];
   highlightCol: "sim9" | "sim14" | null;
@@ -292,14 +355,37 @@ export default function Dashboard() {
       mars: r.mars, fev: r.fev,
     })), [refData.top50GAs]);
 
-  // ── Tournée commerciale ──────────────────────────────────────────────────
+  // ── Zones géographiques ───────────────────────────────────────────────────
+  const ZONE_MAP: Record<string, string> = {
+    "DIJON": "Zone Dijon", "LONGVIC": "Zone Dijon", "CHENÔVE": "Zone Dijon",
+    "MACON": "Zone Mâcon / Bresse", "BOURG EN BRESSE": "Zone Mâcon / Bresse",
+    "SAINT-LAURENT-SUR-SAONE": "Zone Mâcon / Bresse", "MESSEY-SUR-GROSNE": "Zone Mâcon / Bresse",
+    "SAINT DENIS LÈS BOURG": "Zone Mâcon / Bresse",
+    "CHALON SUR SAONE": "Zone Chalon / Creusot", "CHALON-SUR-SAÔNE": "Zone Chalon / Creusot",
+    "LE CREUSOT": "Zone Chalon / Creusot", "AUTUN": "Zone Chalon / Creusot",
+    "MONTCEAU-LES-MINES": "Zone Chalon / Creusot",
+    "AUXERRE": "Zone Auxerre / Sens", "SENS": "Zone Auxerre / Sens",
+    "MIGENNES": "Zone Auxerre / Sens", "AVALLON": "Zone Auxerre / Sens",
+    "BLENEAU": "Zone Auxerre / Sens", "VILLENEUVE-SUR-YONNE": "Zone Auxerre / Sens",
+    "SAINT-PERE": "Zone Auxerre / Sens",
+    "NEVERS": "Zone Nevers / Cosne", "PREMERY": "Zone Nevers / Cosne",
+    "COSNE COURS SUR LOIRE": "Zone Nevers / Cosne", "CERCY-LA-TOUR": "Zone Nevers / Cosne",
+    "SAINT PIERRE LE MOUTIER": "Zone Nevers / Cosne", "CORBIGNY": "Zone Nevers / Cosne",
+  };
+  const ZONES_ORDER = ["Zone Dijon", "Zone Mâcon / Bresse", "Zone Chalon / Creusot", "Zone Auxerre / Sens", "Zone Nevers / Cosne"];
+  const ZONE_ICONS: Record<string, string> = {
+    "Zone Dijon": "🏙️", "Zone Mâcon / Bresse": "🌾", "Zone Chalon / Creusot": "⚓",
+    "Zone Auxerre / Sens": "🏛️", "Zone Nevers / Cosne": "🌊",
+  };
+
+  // ── Tournée commerciale ───────────────────────────────────────────────────
   interface TourneeStop {
     code: string; name: string; town: string;
     portail: number; gasMars: number; actif: string;
     priority: 1 | 2 | 3 | 4;
     priorityLabel: string; priorityColor: string;
     objectifVisite: string; score: number;
-    wazeUrl: string;
+    wazeUrl: string; zone: string;
   }
 
   const tourneeData = useMemo<TourneeStop[]>(() => {
@@ -330,47 +416,53 @@ export default function Dashboard() {
       else if (r.gasMars >= 10) score += 10;
       if (r.actif === "Actif") score += 5;
 
+      const zone = ZONE_MAP[r.town] ?? "Autre";
       const wazeUrl = `https://waze.com/ul?q=${encodeURIComponent(r.name + " " + r.town)}&navigate=yes`;
-      byCode.set(r.code, { code: r.code, name: r.name, town: r.town, portail: r.portail, gasMars: r.gasMars, actif: r.actif, priority, priorityLabel, priorityColor, objectifVisite, score, wazeUrl });
+      byCode.set(r.code, { code: r.code, name: r.name, town: r.town, portail: r.portail, gasMars: r.gasMars, actif: r.actif, priority, priorityLabel, priorityColor, objectifVisite, score, wazeUrl, zone });
     }
 
-    // Populate from top50GAs not already added (performers with portail data)
+    // Populate from top50GAs not already added
     for (const r of refData.top50GAs) {
       if (byCode.has(r.code)) {
-        // Already in the list — update score for high performers
         const existing = byCode.get(r.code)!;
         existing.score += r.mars >= 20 ? 15 : r.mars >= 10 ? 8 : 3;
         continue;
       }
+      const zone = ZONE_MAP[r.town] ?? "Autre";
       const wazeUrl = `https://waze.com/ul?q=${encodeURIComponent(r.name + " " + r.town)}&navigate=yes`;
       byCode.set(r.code, {
         code: r.code, name: r.name, town: r.town, portail: r.portail, gasMars: r.mars, actif: r.actif,
         priority: 3, priorityLabel: "Top performer", priorityColor: "bg-blue-100 text-blue-700",
         objectifVisite: `Maintenir + booster les GA's (réf. Mars : ${r.mars} GA's)`,
-        score: 50 + r.mars,
-        wazeUrl,
+        score: 50 + r.mars, wazeUrl, zone,
       });
     }
 
     return Array.from(byCode.values()).sort((a, b) => b.score - a.score);
   }, [refData]);
 
-  const tourneeDays = useMemo(() => {
-    const VISITS_PER_DAY = 10;
-    const chunks: TourneeStop[][] = [];
-    for (let i = 0; i < tourneeData.length; i += VISITS_PER_DAY) {
-      chunks.push(tourneeData.slice(i, i + VISITS_PER_DAY));
+  // Groupement par zone géographique
+  const tourneeByZone = useMemo(() => {
+    const map = new Map<string, TourneeStop[]>();
+    for (const z of ZONES_ORDER) map.set(z, []);
+    for (const stop of tourneeData) {
+      const z = stop.zone;
+      if (!map.has(z)) map.set(z, []);
+      map.get(z)!.push(stop);
     }
-    return chunks;
+    // Return ordered zones that have at least 1 stop
+    return ZONES_ORDER
+      .filter(z => (map.get(z)?.length ?? 0) > 0)
+      .map(z => ({ zone: z, stops: map.get(z)! }));
   }, [tourneeData]);
 
   const filteredTourneeDay = useMemo(() => {
-    if (!tourneeSearch) return tourneeDays[tourneeDay] ?? [];
-    const q = tourneeSearch.toLowerCase();
-    return tourneeData.filter(r =>
-      r.name.toLowerCase().includes(q) || r.town.toLowerCase().includes(q)
-    );
-  }, [tourneeData, tourneeDays, tourneeDay, tourneeSearch]);
+    if (tourneeSearch) {
+      const q = tourneeSearch.toLowerCase();
+      return tourneeData.filter(r => r.name.toLowerCase().includes(q) || r.town.toLowerCase().includes(q));
+    }
+    return tourneeByZone[tourneeDay]?.stops ?? [];
+  }, [tourneeData, tourneeByZone, tourneeDay, tourneeSearch]);
 
   const filteredPortails = useMemo(() =>
     refData.portailsPlus30.filter(r =>
@@ -965,183 +1057,130 @@ export default function Dashboard() {
         {/* ═══ TOURNÉE COMMERCIALE ══════════════════════════════════════════════════ */}
         {tab === "tournee" && (
           <div className="space-y-4">
-            {/* Header */}
+
+            {/* Header + Recherche */}
             <div className="bg-white rounded-xl border border-gray-100 shadow-sm p-5">
               <div className="flex items-start justify-between flex-wrap gap-4">
                 <div>
-                  <h2 className="text-lg font-bold text-gray-900">Tournée Commerciale — Plan de visites</h2>
+                  <h2 className="text-lg font-bold text-gray-900">Tournée Commerciale — par Zone</h2>
                   <p className="text-sm text-gray-500 mt-1">
-                    {tourneeData.length} PDV priorisés · 10 visites/jour · {tourneeDays.length} journées de tournée
+                    {tourneeData.length} PDV · {tourneeByZone.length} zones · triés par priorité dans chaque zone
                   </p>
                 </div>
-                <div className="flex items-center gap-2 flex-wrap">
-                  <div className="flex items-center gap-1.5 text-xs">
-                    <span className="w-3 h-3 rounded-full bg-green-400 inline-block" />
-                    <span className="text-gray-600">SIM éligible</span>
-                  </div>
-                  <div className="flex items-center gap-1.5 text-xs">
-                    <span className="w-3 h-3 rounded-full bg-orange-400 inline-block" />
-                    <span className="text-gray-600">Recharge +{RECHARGE_DEMANDEE}€</span>
-                  </div>
-                  <div className="flex items-center gap-1.5 text-xs">
-                    <span className="w-3 h-3 rounded-full bg-blue-400 inline-block" />
-                    <span className="text-gray-600">Portail / Performer</span>
-                  </div>
+                <div className="flex items-center gap-3 flex-wrap text-xs">
+                  {[
+                    { dot: "bg-green-400", label: "SIM éligible" },
+                    { dot: "bg-orange-400", label: `Recharge +${RECHARGE_DEMANDEE}€` },
+                    { dot: "bg-blue-400", label: "Portail / Performer" },
+                  ].map(x => (
+                    <div key={x.label} className="flex items-center gap-1.5">
+                      <span className={`w-2.5 h-2.5 rounded-full ${x.dot} inline-block`} />
+                      <span className="text-gray-600">{x.label}</span>
+                    </div>
+                  ))}
                 </div>
               </div>
-              {/* Recherche globale */}
               <div className="mt-4">
-                <input
-                  type="search"
-                  placeholder="Rechercher un PDV dans toute la tournée…"
-                  value={tourneeSearch}
-                  onChange={e => { setTourneeSearch(e.target.value); }}
-                  className="border border-gray-200 rounded-lg px-3 py-2 text-sm w-full md:w-80 focus:outline-none focus:ring-2 focus:ring-blue-500"
-                />
+                <input type="search" placeholder="Rechercher un PDV dans toute la tournée…"
+                  value={tourneeSearch} onChange={e => setTourneeSearch(e.target.value)}
+                  className="border border-gray-200 rounded-lg px-3 py-2 text-sm w-full md:w-80 focus:outline-none focus:ring-2 focus:ring-blue-500" />
               </div>
             </div>
 
-            {/* Sélecteur de journée */}
-            {!tourneeSearch && (
-              <div className="bg-white rounded-xl border border-gray-100 shadow-sm p-4">
-                <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-3">Sélectionner une journée</p>
-                <div className="flex flex-wrap gap-2">
-                  {tourneeDays.map((_, idx) => {
-                    // Compute the working day date for April 2025
-                    const workingDays = ["01","02","03","04","07","08","09","10","11","14","15","16","17","18","22","23","24","25","28","29","30"];
-                    const dayLabel = workingDays[idx] ? `J${idx + 1} · ${workingDays[idx]}/04` : `J${idx + 1}`;
-                    const hasSIM = tourneeDays[idx].some(r => r.priority === 1);
+            {/* Vue recherche globale */}
+            {tourneeSearch ? (
+              <div className="bg-white rounded-xl border border-gray-100 shadow-sm overflow-hidden">
+                <div className="px-5 py-3 bg-blue-50 border-b border-blue-100 text-sm text-blue-700 font-medium">
+                  {filteredTourneeDay.length} résultat(s) pour « {tourneeSearch} »
+                </div>
+                <TourneeTable stops={filteredTourneeDay} showZone />
+              </div>
+            ) : (
+              <>
+                {/* Sélecteur de zones */}
+                <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
+                  {tourneeByZone.map((zg, idx) => {
+                    const simCount = zg.stops.filter(s => s.priority === 1).length;
+                    const isActive = tourneeDay === idx;
                     return (
-                      <button
-                        key={idx}
-                        onClick={() => setTourneeDay(idx)}
-                        className={`px-3 py-1.5 rounded-lg text-sm font-medium transition-colors relative ${
-                          tourneeDay === idx
-                            ? "bg-blue-600 text-white shadow"
-                            : "bg-gray-50 border border-gray-200 text-gray-700 hover:bg-blue-50 hover:border-blue-300"
-                        }`}
-                      >
-                        {dayLabel}
-                        {hasSIM && <span className="absolute -top-1 -right-1 w-2 h-2 bg-green-400 rounded-full" />}
+                      <button key={zg.zone} onClick={() => setTourneeDay(idx)}
+                        className={`rounded-xl border-2 p-4 text-left transition-all ${isActive ? "border-blue-600 bg-blue-50 shadow-md" : "border-gray-200 bg-white hover:border-blue-300 hover:bg-blue-50/50"}`}>
+                        <div className="text-2xl mb-2">{ZONE_ICONS[zg.zone] ?? "📍"}</div>
+                        <div className={`font-bold text-sm ${isActive ? "text-blue-700" : "text-gray-800"}`}>{zg.zone}</div>
+                        <div className="flex items-center gap-2 mt-2 flex-wrap">
+                          <span className={`text-xs px-2 py-0.5 rounded-full font-semibold ${isActive ? "bg-blue-600 text-white" : "bg-gray-100 text-gray-600"}`}>
+                            {zg.stops.length} PDV
+                          </span>
+                          {simCount > 0 && (
+                            <span className="text-xs px-2 py-0.5 rounded-full font-semibold bg-green-100 text-green-700">
+                              {simCount} SIM
+                            </span>
+                          )}
+                        </div>
                       </button>
                     );
                   })}
                 </div>
-              </div>
-            )}
 
-            {/* Résumé de la journée */}
-            {!tourneeSearch && tourneeDays[tourneeDay] && (
-              <div className="grid grid-cols-3 gap-3">
-                {[
-                  {
-                    label: "SIM éligibles",
-                    value: tourneeDays[tourneeDay].filter(r => r.priority === 1).length,
-                    color: "text-green-600", bg: "bg-green-50", border: "border-green-200",
-                  },
-                  {
-                    label: "À recharger +10€",
-                    value: tourneeDays[tourneeDay].filter(r => r.priority === 2).length,
-                    color: "text-orange-600", bg: "bg-orange-50", border: "border-orange-200",
-                  },
-                  {
-                    label: "Performers / Portail",
-                    value: tourneeDays[tourneeDay].filter(r => r.priority === 3 || r.priority === 4).length,
-                    color: "text-blue-600", bg: "bg-blue-50", border: "border-blue-200",
-                  },
-                ].map(x => (
-                  <div key={x.label} className={`${x.bg} border ${x.border} rounded-xl p-4 text-center`}>
-                    <div className={`text-3xl font-black ${x.color}`}>{x.value}</div>
-                    <div className={`text-xs font-medium ${x.color} mt-1`}>{x.label}</div>
+                {/* Détail zone sélectionnée */}
+                {tourneeByZone[tourneeDay] && (
+                  <div className="space-y-3">
+                    {/* Entête de zone */}
+                    <div className="bg-white rounded-xl border border-gray-100 shadow-sm p-4">
+                      <div className="flex items-center justify-between flex-wrap gap-3">
+                        <div className="flex items-center gap-3">
+                          <span className="text-3xl">{ZONE_ICONS[tourneeByZone[tourneeDay].zone] ?? "📍"}</span>
+                          <div>
+                            <h3 className="font-bold text-gray-900 text-base">{tourneeByZone[tourneeDay].zone}</h3>
+                            <p className="text-sm text-gray-500">{tourneeByZone[tourneeDay].stops.length} PDV à visiter</p>
+                          </div>
+                        </div>
+                        <div className="flex gap-3">
+                          {[
+                            { label: "SIM éligibles",   v: tourneeByZone[tourneeDay].stops.filter(s => s.priority === 1).length, color: "text-green-600", bg: "bg-green-50", border: "border-green-200" },
+                            { label: "Recharge +10€",   v: tourneeByZone[tourneeDay].stops.filter(s => s.priority === 2).length, color: "text-orange-600", bg: "bg-orange-50", border: "border-orange-200" },
+                            { label: "Portail/Perf.",   v: tourneeByZone[tourneeDay].stops.filter(s => s.priority >= 3).length,  color: "text-blue-600",   bg: "bg-blue-50",   border: "border-blue-200" },
+                          ].map(x => (
+                            <div key={x.label} className={`${x.bg} border ${x.border} rounded-lg px-3 py-2 text-center min-w-[70px]`}>
+                              <div className={`text-xl font-black ${x.color}`}>{x.v}</div>
+                              <div className={`text-xs ${x.color} font-medium`}>{x.label}</div>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Villes dans la zone */}
+                    {(() => {
+                      const stops = tourneeByZone[tourneeDay].stops;
+                      const byTown = new Map<string, typeof stops>();
+                      for (const s of stops) {
+                        if (!byTown.has(s.town)) byTown.set(s.town, []);
+                        byTown.get(s.town)!.push(s);
+                      }
+                      return Array.from(byTown.entries()).map(([town, townStops]) => (
+                        <div key={town} className="bg-white rounded-xl border border-gray-100 shadow-sm overflow-hidden">
+                          <div className="px-5 py-3 bg-gray-50 border-b border-gray-100 flex items-center justify-between">
+                            <span className="font-semibold text-gray-800 text-sm">📍 {capName(town)}</span>
+                            <span className="text-xs text-gray-500">{townStops.length} PDV</span>
+                          </div>
+                          <TourneeTable stops={townStops} showZone={false} />
+                        </div>
+                      ));
+                    })()}
                   </div>
-                ))}
-              </div>
+                )}
+              </>
             )}
 
-            {/* Table des visites */}
-            <div className="bg-white rounded-xl border border-gray-100 shadow-sm overflow-hidden">
-              {tourneeSearch && (
-                <div className="px-5 py-3 bg-blue-50 border-b border-blue-100 text-sm text-blue-700">
-                  {filteredTourneeDay.length} résultat(s) pour « {tourneeSearch} »
-                </div>
-              )}
-              <div className="overflow-x-auto">
-                <table className="w-full text-sm">
-                  <thead>
-                    <tr className="bg-gray-50 border-b border-gray-100">
-                      <th className="px-4 py-3 text-left font-semibold text-gray-600 w-8">#</th>
-                      <th className="px-4 py-3 text-left font-semibold text-gray-600">Point de vente</th>
-                      <th className="px-4 py-3 text-left font-semibold text-gray-600">Ville</th>
-                      <th className="px-4 py-3 text-left font-semibold text-gray-600">Priorité</th>
-                      <th className="px-4 py-3 text-left font-semibold text-gray-600">Objectif de la visite</th>
-                      <th className="px-4 py-3 text-right font-semibold text-gray-600">Portail</th>
-                      <th className="px-4 py-3 text-right font-semibold text-gray-600">GA's Mars</th>
-                      <th className="px-4 py-3 text-center font-semibold text-gray-600">Navigation</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {filteredTourneeDay.map((stop, i) => (
-                      <tr key={stop.code} className={`border-b border-gray-50 hover:bg-blue-50 transition-colors ${i % 2 === 0 ? "bg-white" : "bg-gray-50/40"}`}>
-                        <td className="px-4 py-3 text-gray-400 font-mono text-xs font-bold">
-                          {tourneeSearch ? tourneeData.indexOf(stop) + 1 : (tourneeDay * 10) + i + 1}
-                        </td>
-                        <td className="px-4 py-3">
-                          <div className="font-semibold text-gray-900 capitalize">{stop.name.toLowerCase()}</div>
-                          <div className="text-xs text-gray-400">{stop.code}</div>
-                        </td>
-                        <td className="px-4 py-3 text-gray-600 font-medium">{capName(stop.town)}</td>
-                        <td className="px-4 py-3">
-                          <Badge color={stop.priorityColor}>{stop.priorityLabel}</Badge>
-                        </td>
-                        <td className="px-4 py-3 text-gray-600 text-xs max-w-xs">{stop.objectifVisite}</td>
-                        <td className="px-4 py-3 text-right">
-                          <span className={`font-bold text-sm ${stop.portail >= PORTAIL_MIN_SIM ? "text-green-600" : stop.portail >= PORTAIL_MIN_SIM - RECHARGE_DEMANDEE ? "text-orange-500" : "text-gray-500"}`}>
-                            {stop.portail > 0 ? formatEur(stop.portail) : "—"}
-                          </span>
-                        </td>
-                        <td className="px-4 py-3 text-right">
-                          <span className={`font-bold ${stop.gasMars >= 20 ? "text-green-600" : stop.gasMars >= 10 ? "text-blue-600" : stop.gasMars > 0 ? "text-gray-700" : "text-red-400"}`}>
-                            {stop.gasMars}
-                          </span>
-                        </td>
-                        <td className="px-4 py-3 text-center">
-                          <a
-                            href={stop.wazeUrl}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="inline-flex items-center gap-1.5 bg-[#33CCFF] hover:bg-[#00AADD] text-white text-xs font-bold px-3 py-1.5 rounded-lg transition-colors shadow-sm"
-                          >
-                            <svg viewBox="0 0 32 32" className="w-4 h-4 fill-white flex-shrink-0" xmlns="http://www.w3.org/2000/svg">
-                              <path d="M16 2C8.268 2 2 8.268 2 16c0 4.14 1.664 7.89 4.36 10.626L5.2 29.8a1 1 0 0 0 1.2 1.2l3.174-1.16A13.908 13.908 0 0 0 16 30c7.732 0 14-6.268 14-14S23.732 2 16 2zm0 26c-2.2 0-4.27-.62-6.02-1.7l-.43-.27-2.47.9.9-2.47-.27-.43A11.94 11.94 0 0 1 4 16C4 9.373 9.373 4 16 4s12 5.373 12 12-5.373 12-12 12z"/>
-                              <circle cx="12" cy="14" r="1.5"/>
-                              <circle cx="20" cy="14" r="1.5"/>
-                              <path d="M11.5 18.5c1 1.5 2.5 2 4.5 2s3.5-.5 4.5-2" stroke="white" strokeWidth="1.5" fill="none" strokeLinecap="round"/>
-                            </svg>
-                            Waze
-                          </a>
-                        </td>
-                      </tr>
-                    ))}
-                    {filteredTourneeDay.length === 0 && (
-                      <tr>
-                        <td colSpan={8} className="text-center py-12 text-gray-400">Aucun résultat</td>
-                      </tr>
-                    )}
-                  </tbody>
-                </table>
-              </div>
+            {/* Footer */}
+            <div className="bg-gray-50 border border-gray-200 rounded-xl p-4 text-xs text-gray-500 flex items-start gap-3">
+              <span className="text-lg">ℹ️</span>
+              <span>
+                <strong className="text-gray-700">Waze :</strong> Sur mobile, ouvre directement l'app Waze avec navigation vers le PDV.
+                Sur ordinateur, ouvre Waze dans le navigateur. PDV triés par priorité SIM → recharge → performance.
+              </span>
             </div>
-
-            {/* Footer info */}
-            {!tourneeSearch && (
-              <div className="bg-gray-50 border border-gray-200 rounded-xl p-4 text-xs text-gray-500 flex items-start gap-3">
-                <span className="text-lg">ℹ️</span>
-                <div>
-                  <strong className="text-gray-700">Comment utiliser le bouton Waze :</strong> Sur mobile, il ouvre directement l'application Waze avec le PDV comme destination. Sur ordinateur, il ouvre Waze dans le navigateur.
-                  Le classement des PDV est calculé automatiquement selon le solde portail, l'éligibilité SIM, et les GA's de mars.
-                </div>
-              </div>
-            )}
           </div>
         )}
 
