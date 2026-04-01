@@ -17,6 +17,8 @@
     "portailsPlus35Count": 39,
     "portailProche35Count": 21,
     "stockFaibleCount": 12,
+    "stockSim9FaibleCount": 21,
+    "stockSim14FaibleCount": 2,
     "qrCode": 10,
     "inactifsAvecPortail": 130
   },
@@ -1307,5 +1309,32 @@
       "sim19": 0,
       "total": 4
     }
+  ],
+  "stockSim9Faible": [
+    {"code":"F00016","name":"tabac bar des halles","town":"BOURG EN BRESSE","rep":"stéphane HOUEHOU CDS CHALONS SUR SAONE","sim0":40,"sim9":1,"sim14":8,"sim19":0,"total":49},
+    {"code":"F36062","name":"bresse media phone","town":"BOURG EN BRESSE","rep":"stéphane HOUEHOU CDS CHALONS SUR SAONE","sim0":23,"sim9":1,"sim14":0,"sim19":0,"total":24},
+    {"code":"F44386","name":"l'aurore","town":"DIJON","rep":"stéphane HOUEHOU CDS CHALONS SUR SAONE","sim0":15,"sim9":1,"sim14":0,"sim19":0,"total":16},
+    {"code":"F44322","name":"le renouveau","town":"DIJON","rep":"stéphane HOUEHOU CDS CHALONS SUR SAONE","sim0":70,"sim9":1,"sim14":0,"sim19":0,"total":71},
+    {"code":"F39363","name":"est market","town":"DIJON","rep":"stéphane HOUEHOU CDS CHALONS SUR SAONE","sim0":20,"sim9":1,"sim14":0,"sim19":0,"total":21},
+    {"code":"F38368","name":"s store","town":"DIJON","rep":"stéphane HOUEHOU CDS CHALONS SUR SAONE","sim0":28,"sim9":1,"sim14":0,"sim19":0,"total":29},
+    {"code":"F22815","name":"casa mobile","town":"MACON","rep":"stéphane HOUEHOU CDS CHALONS SUR SAONE","sim0":97,"sim9":1,"sim14":0,"sim19":0,"total":98},
+    {"code":"F22871","name":"tabac de la fontaine 3","town":"CHALON SUR SAONE","rep":"stéphane HOUEHOU CDS CHALONS SUR SAONE","sim0":55,"sim9":1,"sim14":0,"sim19":0,"total":56},
+    {"code":"F22859","name":"le pacha 12","town":"CHALON SUR SAONE","rep":"stéphane HOUEHOU CDS CHALONS SUR SAONE","sim0":37,"sim9":1,"sim14":0,"sim19":0,"total":38},
+    {"code":"F40420","name":"high tech clinic auxerre","town":"AUXERRE","rep":"stéphane HOUEHOU CDS CHALONS SUR SAONE","sim0":26,"sim9":1,"sim14":0,"sim19":0,"total":27},
+    {"code":"F35807","name":"replayce","town":"DIJON","rep":"stéphane HOUEHOU CDS CHALONS SUR SAONE","sim0":9,"sim9":2,"sim14":7,"sim19":0,"total":18},
+    {"code":"F46208","name":"soudan exotique","town":"DIJON","rep":"stéphane HOUEHOU CDS CHALONS SUR SAONE","sim0":10,"sim9":2,"sim14":0,"sim19":0,"total":12},
+    {"code":"F06199","name":"tabac presse loto","town":"LONGVIC","rep":"stéphane HOUEHOU CDS CHALONS SUR SAONE","sim0":10,"sim9":2,"sim14":0,"sim19":0,"total":12},
+    {"code":"F22852","name":"global buisness","town":"CHALON SUR SAONE","rep":"stéphane HOUEHOU CDS CHALONS SUR SAONE","sim0":69,"sim9":2,"sim14":0,"sim19":0,"total":71},
+    {"code":"F46916","name":"tabac le foch","town":"LE CREUSOT","rep":"stéphane HOUEHOU CDS CHALONS SUR SAONE","sim0":26,"sim9":2,"sim14":0,"sim19":0,"total":28},
+    {"code":"F46130","name":"tfc alimentation","town":"SENS","rep":"stéphane HOUEHOU CDS CHALONS SUR SAONE","sim0":30,"sim9":2,"sim14":0,"sim19":0,"total":32},
+    {"code":"F00007","name":"sarl ain point phone","town":"BOURG EN BRESSE","rep":"stéphane HOUEHOU CDS CHALONS SUR SAONE","sim0":86,"sim9":3,"sim14":0,"sim19":0,"total":89},
+    {"code":"F46937","name":"promogros chalon","town":"CHALON SUR SAONE","rep":"stéphane HOUEHOU CDS CHALONS SUR SAONE","sim0":19,"sim9":3,"sim14":0,"sim19":9,"total":31},
+    {"code":"F00003","name":"dr info","town":"BOURG EN BRESSE","rep":"stéphane HOUEHOU CDS CHALONS SUR SAONE","sim0":102,"sim9":4,"sim14":0,"sim19":0,"total":106},
+    {"code":"F46352","name":"lisa market","town":"DIJON","rep":"stéphane HOUEHOU CDS CHALONS SUR SAONE","sim0":19,"sim9":4,"sim14":0,"sim19":0,"total":23},
+    {"code":"F22816","name":"cash abou","town":"MACON","rep":"stéphane HOUEHOU CDS CHALONS SUR SAONE","sim0":31,"sim9":4,"sim14":0,"sim19":0,"total":35}
+  ],
+  "stockSim14Faible": [
+    {"code":"F44988","name":"electro nevers","town":"NEVERS","rep":"stéphane HOUEHOU CDS CHALONS SUR SAONE","sim0":30,"sim9":0,"sim14":3,"sim19":0,"total":33},
+    {"code":"F30233","name":"snc haofa","town":"SENS","rep":"stéphane HOUEHOU CDS CHALONS SUR SAONE","sim0":20,"sim9":0,"sim14":4,"sim19":0,"total":24}
   ]
 }

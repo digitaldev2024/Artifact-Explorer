@@ -24,7 +24,7 @@ interface GlobalStats {
   totalGAsDec: number; totalGAsJan: number; totalGAsFev: number; totalGAsMars: number;
   totalSimPass999: number; totalSim0: number; portailsPlus30Count: number;
   portailsPlus35Count: number; portailProche35Count: number;
-  stockFaibleCount: number; qrCode: number; inactifsAvecPortail: number;
+  stockFaibleCount: number; stockSim9FaibleCount: number; stockSim14FaibleCount: number; qrCode: number; inactifsAvecPortail: number;
 }
 interface PDVRow {
   code: string; name: string; town: string; rep: string;
@@ -45,6 +45,8 @@ interface DashboardData {
   top50GAs: PDVRow[];
   portailsPlus30: PortailRow[];
   stockFaible: StockRow[];
+  stockSim9Faible: StockRow[];
+  stockSim14Faible: StockRow[];
 }
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
@@ -90,6 +92,8 @@ function parseExcelData(rawRows: any[]): DashboardData {
       const t = Number(r["Stock Théorique SIM 0€"]) + Number(r["Stock Théorique SIM PASS 9,99€"]) + Number(r["Stock SIM PASS 14,99€"]) + Number(r["Stock Théorique SIM PASS 19,99€"]);
       return t > 0 && t < 5;
     }),
+    stockSim9FaibleCount: count(r => { const v = Number(r["Stock Théorique SIM PASS 9,99€"] || 0); return v > 0 && v < 5; }),
+    stockSim14FaibleCount: count(r => { const v = Number(r["Stock SIM PASS 14,99€"] || 0); return v > 0 && v < 5; }),
     qrCode: count(r => r["Transaction QR code Mars"] === "Oui"),
     inactifsAvecPortail: count(r => Number(r[gasCol]) === 0 && r["Portail activé Oui/Non"] === "Oui"),
   };
@@ -117,21 +121,33 @@ function parseExcelData(rawRows: any[]): DashboardData {
       actif: r["Actif / Inactif Mars"] || "", portailActive: r["Portail activé Oui/Non"] || "",
     }));
 
+  const mapStockRow = (r: any) => ({
+    code: r.current_shop_code, name: r.current_shop_name, town: r.current_shop_town,
+    rep: r.current_region_sales_representatives,
+    sim0: Number(r["Stock Théorique SIM 0€"]), sim9: Number(r["Stock Théorique SIM PASS 9,99€"]),
+    sim14: Number(r["Stock SIM PASS 14,99€"]), sim19: Number(r["Stock Théorique SIM PASS 19,99€"]),
+    total: Number(r["Stock Théorique SIM 0€"]) + Number(r["Stock Théorique SIM PASS 9,99€"]) + Number(r["Stock SIM PASS 14,99€"]) + Number(r["Stock Théorique SIM PASS 19,99€"]),
+  });
+
   const stockFaible = stef
     .filter((r: any) => {
       const t = Number(r["Stock Théorique SIM 0€"]) + Number(r["Stock Théorique SIM PASS 9,99€"]) + Number(r["Stock SIM PASS 14,99€"]) + Number(r["Stock Théorique SIM PASS 19,99€"]);
       return t > 0 && t < 5;
     })
-    .map((r: any) => ({
-      code: r.current_shop_code, name: r.current_shop_name, town: r.current_shop_town,
-      rep: r.current_region_sales_representatives,
-      sim0: Number(r["Stock Théorique SIM 0€"]), sim9: Number(r["Stock Théorique SIM PASS 9,99€"]),
-      sim14: Number(r["Stock SIM PASS 14,99€"]), sim19: Number(r["Stock Théorique SIM PASS 19,99€"]),
-      total: Number(r["Stock Théorique SIM 0€"]) + Number(r["Stock Théorique SIM PASS 9,99€"]) + Number(r["Stock SIM PASS 14,99€"]) + Number(r["Stock Théorique SIM PASS 19,99€"]),
-    }))
+    .map(mapStockRow)
     .sort((a: any, b: any) => a.total - b.total);
 
-  return { rep: "Stéphane HOUEHOU — CDS Châlons-sur-Saône", label: gasCol.includes("Avril") ? "Avril 2025" : "Mars 2025", globalStats, top50GAs, portailsPlus30, stockFaible };
+  const stockSim9Faible = stef
+    .filter((r: any) => { const v = Number(r["Stock Théorique SIM PASS 9,99€"] || 0); return v > 0 && v < 5; })
+    .map(mapStockRow)
+    .sort((a: any, b: any) => a.sim9 - b.sim9);
+
+  const stockSim14Faible = stef
+    .filter((r: any) => { const v = Number(r["Stock SIM PASS 14,99€"] || 0); return v > 0 && v < 5; })
+    .map(mapStockRow)
+    .sort((a: any, b: any) => a.sim14 - b.sim14);
+
+  return { rep: "Stéphane HOUEHOU — CDS Châlons-sur-Saône", label: gasCol.includes("Avril") ? "Avril 2025" : "Mars 2025", globalStats, top50GAs, portailsPlus30, stockFaible, stockSim9Faible, stockSim14Faible };
 }
 
 // ── Load from localStorage or default ────────────────────────────────────────
@@ -153,6 +169,52 @@ function ProgressBar({ value, max, color }: { value: number; max: number; color:
     </div>
   );
 }
+function StockTable({ rows, highlightCol, borderColor, headBg, headText }: {
+  rows: { code: string; name: string; town: string; sim0: number; sim9: number; sim14: number; sim19: number; total: number }[];
+  highlightCol: "sim9" | "sim14" | null;
+  borderColor: string; headBg: string; headText: string;
+}) {
+  if (rows.length === 0) return <div className="bg-white rounded-xl border border-gray-100 p-6 text-center text-gray-400 text-sm">Aucun PDV en alerte dans cette catégorie</div>;
+  return (
+    <div className={`bg-white rounded-xl border ${borderColor} shadow-sm overflow-hidden`}>
+      <div className="overflow-x-auto">
+        <table className="w-full text-sm">
+          <thead>
+            <tr className={`${headBg} border-b ${borderColor}`}>
+              {["Point de vente","Ville","SIM 0€","SIM 9,99€","SIM 14,99€","SIM 19,99€","Total"].map(h => (
+                <th key={h} className={`px-4 py-3 font-semibold ${headText} ${["SIM 0€","SIM 9,99€","SIM 14,99€","SIM 19,99€","Total"].includes(h) ? "text-right" : "text-left"}`}>{h}</th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((r, i) => (
+              <tr key={r.code} className={`border-b border-gray-50 hover:bg-blue-50 transition-colors ${i%2===0?"bg-white":"bg-gray-50/40"}`}>
+                <td className="px-4 py-2.5">
+                  <div className="font-medium text-gray-900 capitalize">{r.name.toLowerCase()}</div>
+                  <div className="text-xs text-gray-400">{r.code}</div>
+                </td>
+                <td className="px-4 py-2.5 text-gray-600">{r.town.charAt(0).toUpperCase() + r.town.slice(1).toLowerCase()}</td>
+                {[
+                  { key: "sim0", v: r.sim0 }, { key: "sim9", v: r.sim9 },
+                  { key: "sim14", v: r.sim14 }, { key: "sim19", v: r.sim19 },
+                ].map(({ key, v }) => (
+                  <td key={key} className="px-4 py-2.5 text-right">
+                    <span className={`font-medium ${highlightCol === key ? (v <= 1 ? "text-red-600 font-bold" : v <= 3 ? "text-orange-500 font-bold" : "text-yellow-600 font-bold") : v > 0 ? "text-gray-700" : "text-gray-300"}`}>{v}</span>
+                    {highlightCol === key && v < 5 && v > 0 && <span className="ml-1 text-xs text-red-500">⚠</span>}
+                  </td>
+                ))}
+                <td className="px-4 py-2.5 text-right">
+                  <Badge color={r.total <= 1 ? "bg-red-200 text-red-800" : r.total <= 3 ? "bg-orange-100 text-orange-700" : "bg-yellow-100 text-yellow-700"}>{r.total}</Badge>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}
+
 function KpiCard({ label, value, sub, icon, alert }: { label: string; value: string | number; sub?: string; icon: string; alert?: boolean }) {
   return (
     <div className={`bg-white rounded-xl border shadow-sm p-4 flex flex-col gap-2 ${alert ? "border-red-300 bg-red-50" : "border-gray-100"}`}>
@@ -1202,47 +1264,48 @@ export default function Dashboard() {
 
         {/* ═══ STOCK SIM < 5 ═════════════════════════════════════════════════════ */}
         {tab === "stock" && (
-          <div className="space-y-4">
-            <div className="flex items-center gap-3">
-              <div className="bg-red-100 border border-red-200 rounded-lg p-3 text-2xl">⚠️</div>
-              <div>
-                <h2 className="text-lg font-semibold text-gray-900">Stock SIM critique — {refData.stockFaible.length} PDV</h2>
-                <p className="text-sm text-gray-500">Stock total &lt; 5 unités — réassortir avant les visites SIM Pass</p>
-              </div>
+          <div className="space-y-6">
+            {/* Résumé */}
+            <div className="grid grid-cols-3 gap-4">
+              {[
+                { label: "Stock total < 5", count: refData.stockFaible.length, icon: "⚠️", color: "bg-red-50 border-red-200", textColor: "text-red-600", desc: "Toutes SIM confondues" },
+                { label: "SIM Pass 9,99€ < 5", count: refData.stockSim9Faible.length, icon: "📦", color: "bg-orange-50 border-orange-200", textColor: "text-orange-600", desc: "SIM Pass 9,99€ spécifique" },
+                { label: "SIM Pass 14,99€ < 5", count: refData.stockSim14Faible.length, icon: "📦", color: "bg-yellow-50 border-yellow-200", textColor: "text-yellow-600", desc: "SIM Pass 14,99€ spécifique" },
+              ].map(x => (
+                <div key={x.label} className={`border rounded-xl p-4 text-center ${x.color}`}>
+                  <div className="text-2xl mb-1">{x.icon}</div>
+                  <div className={`text-3xl font-black ${x.textColor}`}>{x.count}</div>
+                  <div className={`text-sm font-semibold ${x.textColor} mt-1`}>{x.label}</div>
+                  <div className="text-xs text-gray-500 mt-0.5">{x.desc}</div>
+                </div>
+              ))}
             </div>
-            <div className="bg-white rounded-xl border border-red-100 shadow-sm overflow-hidden">
-              <div className="overflow-x-auto">
-                <table className="w-full text-sm">
-                  <thead>
-                    <tr className="bg-red-50 border-b border-red-100">
-                      {["Point de vente","Ville","SIM 0€","SIM 9,99€","SIM 14,99€","SIM 19,99€","Total"].map(h => (
-                        <th key={h} className={`px-4 py-3 font-semibold text-red-700 ${["SIM 0€","SIM 9,99€","SIM 14,99€","SIM 19,99€","Total"].includes(h) ? "text-right" : "text-left"}`}>{h}</th>
-                      ))}
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {refData.stockFaible.map((r, i) => (
-                      <tr key={r.code} className={`border-b border-red-50 hover:bg-red-50 transition-colors ${i%2===0?"bg-white":"bg-red-50/30"}`}>
-                        <td className="px-4 py-2.5">
-                          <div className="font-medium text-gray-900 capitalize">{r.name}</div>
-                          <div className="text-xs text-gray-400">{r.code}</div>
-                        </td>
-                        <td className="px-4 py-2.5 text-gray-600">{capName(r.town)}</td>
-                        {[r.sim0, r.sim9, r.sim14, r.sim19].map((v, idx) => (
-                          <td key={idx} className="px-4 py-2.5 text-right">
-                            <span className={v > 0 ? "text-gray-700 font-medium" : "text-gray-300"}>{v}</span>
-                          </td>
-                        ))}
-                        <td className="px-4 py-2.5 text-right">
-                          <Badge color={r.total <= 1 ? "bg-red-200 text-red-800" : r.total <= 3 ? "bg-orange-100 text-orange-700" : "bg-yellow-100 text-yellow-700"}>
-                            {r.total}
-                          </Badge>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
+
+            {/* Section 1 — Stock total < 5 */}
+            <div className="space-y-2">
+              <div className="flex items-center gap-3">
+                <div className="bg-red-100 border border-red-200 rounded-lg px-3 py-1.5 text-sm font-bold text-red-700">⚠️ Stock total &lt; 5</div>
+                <span className="text-sm text-gray-500">{refData.stockFaible.length} PDV — toutes SIM confondues</span>
               </div>
+              <StockTable rows={refData.stockFaible} highlightCol={null} borderColor="border-red-100" headBg="bg-red-50" headText="text-red-700" />
+            </div>
+
+            {/* Section 2 — SIM Pass 9,99€ < 5 */}
+            <div className="space-y-2">
+              <div className="flex items-center gap-3">
+                <div className="bg-orange-100 border border-orange-200 rounded-lg px-3 py-1.5 text-sm font-bold text-orange-700">📦 SIM Pass 9,99€ &lt; 5</div>
+                <span className="text-sm text-gray-500">{refData.stockSim9Faible.length} PDV — stock SIM 9,99€ en alerte</span>
+              </div>
+              <StockTable rows={refData.stockSim9Faible} highlightCol="sim9" borderColor="border-orange-100" headBg="bg-orange-50" headText="text-orange-700" />
+            </div>
+
+            {/* Section 3 — SIM Pass 14,99€ < 5 */}
+            <div className="space-y-2">
+              <div className="flex items-center gap-3">
+                <div className="bg-yellow-100 border border-yellow-200 rounded-lg px-3 py-1.5 text-sm font-bold text-yellow-700">📦 SIM Pass 14,99€ &lt; 5</div>
+                <span className="text-sm text-gray-500">{refData.stockSim14Faible.length} PDV — stock SIM 14,99€ en alerte</span>
+              </div>
+              <StockTable rows={refData.stockSim14Faible} highlightCol="sim14" borderColor="border-yellow-100" headBg="bg-yellow-50" headText="text-yellow-700" />
             </div>
           </div>
         )}
