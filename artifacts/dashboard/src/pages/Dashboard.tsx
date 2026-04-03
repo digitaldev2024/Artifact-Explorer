@@ -6,17 +6,29 @@ import {
   ResponsiveContainer, LineChart, Line, ReferenceLine, Legend,
 } from "recharts";
 
-// ── Objectifs Avril ──────────────────────────────────────────────────────────
-const OBJ = {
-  gas: { target: 850,  weight: 40, label: "GA's",            icon: "📶", color: "#3b82f6" },
-  pdv: { target: 160,  weight: 25, label: "PDV actifs",       icon: "🏪", color: "#10b981" },
-  sim: { target: 50,   weight: 25, label: "SIM Pass vendues", icon: "📦", color: "#8b5cf6" },
-  plv: { target: 190,  weight: 10, label: "PLV déployés",     icon: "🧩", color: "#f59e0b" },
-};
-
+// ── Paramètres par défaut ─────────────────────────────────────────────────────
 const PORTAIL_MIN_SIM = 35;
 const RECHARGE_DEMANDEE = 10;
 const JOURS_OUVRABLES_AVRIL = 22;
+
+interface Settings {
+  prenom: string; nom: string; centre: string; filter: string;
+  gasTarget: number; gasWeight: number;
+  pdvTarget: number; pdvWeight: number;
+  simTarget: number; simWeight: number;
+  plvTarget: number; plvWeight: number;
+}
+const DEFAULT_SETTINGS: Settings = {
+  prenom: "Stéphane", nom: "HOUEHOU", centre: "CDS Châlons-sur-Saône", filter: "houehou",
+  gasTarget: 850, gasWeight: 40,
+  pdvTarget: 160, pdvWeight: 25,
+  simTarget: 50,  simWeight: 25,
+  plvTarget: 190, plvWeight: 10,
+};
+function loadSettings(): Settings {
+  try { return { ...DEFAULT_SETTINGS, ...JSON.parse(localStorage.getItem("dashboard_settings") ?? "{}") }; }
+  catch { return DEFAULT_SETTINGS; }
+}
 
 // ── Types ────────────────────────────────────────────────────────────────────
 interface GlobalStats {
@@ -57,11 +69,13 @@ function formatEur(n: number) {
 }
 function capName(s: string) { return s.length > 0 ? s.charAt(0).toUpperCase() + s.slice(1).toLowerCase() : s; }
 
-function parseExcelData(rawRows: any[]): DashboardData {
+function parseExcelData(rawRows: any[], settings: Settings): DashboardData {
+  const filterKey = settings.filter.trim().toLowerCase() || "houehou";
+  const repLabel = `${settings.prenom} ${settings.nom} — ${settings.centre}`;
   const stef = rawRows.filter((r: any) =>
-    (r.current_region_sales_representatives || "").toLowerCase().includes("houehou")
+    (r.current_region_sales_representatives || "").toLowerCase().includes(filterKey)
   );
-  if (stef.length === 0) throw new Error("Aucun PDV trouvé pour Stéphane HOUEHOU dans ce fichier.");
+  if (stef.length === 0) throw new Error(`Aucun PDV trouvé pour ${repLabel} dans ce fichier. Vérifiez le filtre « ${settings.filter} ».`);
 
   const sum = (col: string) => stef.reduce((s: number, r: any) => s + Number(r[col] || 0), 0);
   const count = (pred: (r: any) => boolean) => stef.filter(pred).length;
@@ -147,7 +161,7 @@ function parseExcelData(rawRows: any[]): DashboardData {
     .map(mapStockRow)
     .sort((a: any, b: any) => a.sim14 - b.sim14);
 
-  return { rep: "Stéphane HOUEHOU — CDS Châlons-sur-Saône", label: gasCol.includes("Avril") ? "Avril 2025" : "Mars 2025", globalStats, top50GAs, portailsPlus30, stockFaible, stockSim9Faible, stockSim14Faible };
+  return { rep: repLabel, label: gasCol.includes("Avril") ? "Avril 2025" : "Mars 2025", globalStats, top50GAs, portailsPlus30, stockFaible, stockSim9Faible, stockSim14Faible };
 }
 
 // ── Load from localStorage or default ────────────────────────────────────────
@@ -296,6 +310,10 @@ type Tab = "apercu" | "objectifs" | "plan" | "tournee" | "portails" | "top50" | 
 
 export default function Dashboard() {
   const [tab, setTab] = useState<Tab>("apercu");
+  const [settings, setSettings] = useState<Settings>(loadSettings);
+  const [showSettings, setShowSettings] = useState(false);
+  const [settingsPanel, setSettingsPanel] = useState<"commercial" | "objectifs">("commercial");
+  const [editSettings, setEditSettings] = useState<Settings>(loadSettings);
   const [importedData, setImportedData] = useState<DashboardData | null>(() => loadStoredData());
   const [importing, setImporting] = useState(false);
   const [importError, setImportError] = useState<string | null>(null);
@@ -316,6 +334,14 @@ export default function Dashboard() {
   };
   const [tourneeSearch, setTourneeSearch] = useState("");
   const fileRef = useRef<HTMLInputElement>(null);
+
+  // Objectifs dérivés des settings (modifiables)
+  const OBJ = {
+    gas: { target: settings.gasTarget, weight: settings.gasWeight, label: "GA's",            icon: "📶", color: "#3b82f6" },
+    pdv: { target: settings.pdvTarget, weight: settings.pdvWeight, label: "PDV actifs",       icon: "🏪", color: "#10b981" },
+    sim: { target: settings.simTarget, weight: settings.simWeight, label: "SIM Pass vendues", icon: "📦", color: "#8b5cf6" },
+    plv: { target: settings.plvTarget, weight: settings.plvWeight, label: "PLV déployés",     icon: "🧩", color: "#f59e0b" },
+  };
 
   // Active data: imported > default (March)
   const refData = (importedData ?? defaultData) as unknown as DashboardData;
@@ -558,7 +584,7 @@ export default function Dashboard() {
       if (!sheetName) throw new Error("Aucune feuille trouvée dans le fichier.");
       const ws = wb.Sheets[sheetName];
       const rows = XLSX.utils.sheet_to_json(ws, { defval: "" }) as any[];
-      const parsed = parseExcelData(rows);
+      const parsed = parseExcelData(rows, settings);
       setImportPreview(parsed);
     } catch (e: any) {
       setImportError(e.message ?? "Erreur lors de la lecture du fichier.");
@@ -603,20 +629,135 @@ export default function Dashboard() {
     { id: "import",    label: "Importer fichier",   dot: importedData !== null },
   ];
 
+  const saveSettings = () => {
+    const updated = { ...editSettings };
+    localStorage.setItem("dashboard_settings", JSON.stringify(updated));
+    setSettings(updated);
+    setShowSettings(false);
+  };
+
+  const openSettingsPanel = (panel: "commercial" | "objectifs") => {
+    setEditSettings({ ...settings });
+    setSettingsPanel(panel);
+    setShowSettings(true);
+  };
+
   return (
     <div className="min-h-screen bg-gray-50">
+
+      {/* ── Settings Modal ────────────────────────────────────────────────── */}
+      {showSettings && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm" onClick={() => setShowSettings(false)}>
+          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-lg mx-4 overflow-hidden" onClick={e => e.stopPropagation()}>
+            {/* Modal header */}
+            <div className="flex items-center gap-3 px-6 py-4 border-b border-gray-100 bg-gray-50">
+              <div className="flex gap-1">
+                <button onClick={() => setSettingsPanel("commercial")}
+                  className={`px-4 py-1.5 rounded-full text-sm font-medium transition-colors ${settingsPanel === "commercial" ? "bg-blue-600 text-white" : "text-gray-500 hover:text-gray-700"}`}>
+                  👤 Commercial
+                </button>
+                <button onClick={() => setSettingsPanel("objectifs")}
+                  className={`px-4 py-1.5 rounded-full text-sm font-medium transition-colors ${settingsPanel === "objectifs" ? "bg-blue-600 text-white" : "text-gray-500 hover:text-gray-700"}`}>
+                  🎯 Objectifs
+                </button>
+              </div>
+              <button onClick={() => setShowSettings(false)} className="ml-auto text-gray-400 hover:text-gray-600 text-xl leading-none">✕</button>
+            </div>
+
+            <div className="px-6 py-5 space-y-4">
+              {settingsPanel === "commercial" ? (
+                <>
+                  <p className="text-xs text-gray-400">Ces informations apparaissent dans le header et servent à filtrer le fichier Excel importé.</p>
+                  {([
+                    { label: "Prénom", key: "prenom" as keyof Settings },
+                    { label: "Nom", key: "nom" as keyof Settings },
+                    { label: "Centre / Agence", key: "centre" as keyof Settings },
+                    { label: "Filtre Excel (nom dans la colonne commercial)", key: "filter" as keyof Settings },
+                  ] as { label: string; key: keyof Settings }[]).map(({ label, key }) => (
+                    <div key={key}>
+                      <label className="block text-xs font-semibold text-gray-600 mb-1">{label}</label>
+                      <input
+                        type="text"
+                        value={editSettings[key] as string}
+                        onChange={e => setEditSettings(p => ({ ...p, [key]: e.target.value }))}
+                        className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-400"
+                      />
+                    </div>
+                  ))}
+                </>
+              ) : (
+                <>
+                  <p className="text-xs text-gray-400">Définissez les cibles et les poids (%) de chaque indicateur. La somme des poids doit être égale à 100.</p>
+                  {([
+                    { label: "GA's", targetKey: "gasTarget" as keyof Settings, weightKey: "gasWeight" as keyof Settings, icon: "📶" },
+                    { label: "PDV actifs", targetKey: "pdvTarget" as keyof Settings, weightKey: "pdvWeight" as keyof Settings, icon: "🏪" },
+                    { label: "SIM Pass vendues", targetKey: "simTarget" as keyof Settings, weightKey: "simWeight" as keyof Settings, icon: "📦" },
+                    { label: "PLV déployés", targetKey: "plvTarget" as keyof Settings, weightKey: "plvWeight" as keyof Settings, icon: "🧩" },
+                  ] as { label: string; targetKey: keyof Settings; weightKey: keyof Settings; icon: string }[]).map(({ label, targetKey, weightKey, icon }) => (
+                    <div key={label} className="flex items-center gap-3">
+                      <span className="text-xl w-8 flex-shrink-0">{icon}</span>
+                      <div className="flex-1">
+                        <div className="text-xs font-semibold text-gray-600 mb-1">{label}</div>
+                        <div className="flex gap-2">
+                          <div className="flex-1">
+                            <label className="text-xs text-gray-400">Objectif</label>
+                            <input type="number" min={0}
+                              value={editSettings[targetKey] as number}
+                              onChange={e => setEditSettings(p => ({ ...p, [targetKey]: Number(e.target.value) }))}
+                              className="w-full border border-gray-200 rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-400"
+                            />
+                          </div>
+                          <div className="w-20">
+                            <label className="text-xs text-gray-400">Poids %</label>
+                            <input type="number" min={0} max={100}
+                              value={editSettings[weightKey] as number}
+                              onChange={e => setEditSettings(p => ({ ...p, [weightKey]: Number(e.target.value) }))}
+                              className="w-full border border-gray-200 rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-400"
+                            />
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                  <div className="text-right text-xs font-semibold text-gray-500 pt-1">
+                    Total poids : <span className={`${editSettings.gasWeight + editSettings.pdvWeight + editSettings.simWeight + editSettings.plvWeight === 100 ? "text-green-600" : "text-red-500"}`}>
+                      {editSettings.gasWeight + editSettings.pdvWeight + editSettings.simWeight + editSettings.plvWeight}%
+                    </span>
+                  </div>
+                </>
+              )}
+            </div>
+
+            <div className="px-6 pb-5 flex justify-end gap-2">
+              <button onClick={() => setShowSettings(false)} className="px-4 py-2 rounded-lg border border-gray-200 text-sm text-gray-600 hover:bg-gray-50">Annuler</button>
+              <button onClick={saveSettings} className="px-5 py-2 rounded-lg bg-blue-600 text-white text-sm font-semibold hover:bg-blue-700">Enregistrer</button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Header */}
       <div className="bg-white border-b border-gray-200 px-6 py-4">
-        <div className="max-w-7xl mx-auto flex items-center justify-between gap-4">
-          <div>
+        <div className="max-w-7xl mx-auto flex items-center justify-between gap-4 flex-wrap">
+          <div className="min-w-0">
             <h1 className="text-xl font-bold text-gray-900">Dashboard Commercial — Avril 2025</h1>
-            <p className="text-sm text-gray-500 mt-0.5">
-              {refData.rep} · Référence : {importedData ? importedData.label : "Mars 2025 (données de référence)"}
+            <p className="text-sm text-gray-500 mt-0.5 truncate">
+              {settings.prenom} {settings.nom} · {settings.centre} · Référence : {importedData ? importedData.label : "Mars 2025"}
             </p>
           </div>
-          <div className={`flex items-center gap-2 bg-gradient-to-r ${scoreBg} text-white px-4 py-2 rounded-lg flex-shrink-0`}>
-            <span className="text-xs font-medium opacity-80">Score Avril</span>
-            <span className="text-xl font-black">{scoreTotal}/100</span>
+          <div className="flex items-center gap-2 flex-shrink-0">
+            <button onClick={() => openSettingsPanel("commercial")}
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-gray-200 text-sm text-gray-600 hover:bg-gray-50 hover:border-gray-300 transition-colors">
+              <span>👤</span><span className="hidden sm:inline">Commercial</span>
+            </button>
+            <button onClick={() => openSettingsPanel("objectifs")}
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-blue-200 text-sm text-blue-600 hover:bg-blue-50 hover:border-blue-300 transition-colors">
+              <span>🎯</span><span className="hidden sm:inline">Objectifs</span>
+            </button>
+            <div className={`flex items-center gap-2 bg-gradient-to-r ${scoreBg} text-white px-4 py-2 rounded-lg`}>
+              <span className="text-xs font-medium opacity-80">Score Avril</span>
+              <span className="text-xl font-black">{scoreTotal}/100</span>
+            </div>
           </div>
         </div>
       </div>
@@ -1174,7 +1315,7 @@ export default function Dashboard() {
             <div className="bg-white rounded-xl border border-gray-100 shadow-sm p-5">
               <h2 className="text-lg font-bold text-gray-900">Importer un fichier Excel</h2>
               <p className="text-sm text-gray-500 mt-1">
-                Importer votre fichier de données mensuel (.xlsx). Le dashboard filtrera automatiquement les données de Stéphane HOUEHOU et mettra à jour toutes les métriques.
+                Importer votre fichier de données mensuel (.xlsx). Le dashboard filtrera automatiquement les données de {settings.prenom} {settings.nom} et mettra à jour toutes les métriques.
               </p>
             </div>
 
@@ -1215,7 +1356,7 @@ export default function Dashboard() {
               <div className="space-y-4">
                 <div className="bg-green-50 border border-green-200 rounded-xl p-5">
                   <p className="text-green-700 font-bold">Fichier analysé avec succès ✓</p>
-                  <p className="text-green-600 text-sm mt-1">{importPreview.globalStats.totalPDV} PDV trouvés pour Stéphane HOUEHOU — {importPreview.label}</p>
+                  <p className="text-green-600 text-sm mt-1">{importPreview.globalStats.totalPDV} PDV trouvés pour {settings.prenom} {settings.nom} — {importPreview.label}</p>
                 </div>
                 <div className="bg-white rounded-xl border border-gray-100 shadow-sm p-5">
                   <h3 className="font-semibold text-gray-800 mb-3">Aperçu des données</h3>
