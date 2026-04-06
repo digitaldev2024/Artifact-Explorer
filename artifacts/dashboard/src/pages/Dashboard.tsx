@@ -318,6 +318,8 @@ export default function Dashboard() {
   const [importing, setImporting] = useState(false);
   const [importError, setImportError] = useState<string | null>(null);
   const [importPreview, setImportPreview] = useState<DashboardData | null>(null);
+  const [rawRows, setRawRows] = useState<any[] | null>(null);
+  const [availableReps, setAvailableReps] = useState<string[]>([]);
   const [portailSearch, setPortailSearch] = useState("");
   const [top50Search, setTop50Search] = useState("");
   const [tourneeDay, setTourneeDay] = useState(0);
@@ -577,6 +579,8 @@ export default function Dashboard() {
     setImporting(true);
     setImportError(null);
     setImportPreview(null);
+    setRawRows(null);
+    setAvailableReps([]);
     try {
       const buffer = await file.arrayBuffer();
       const wb = XLSX.read(new Uint8Array(buffer), { type: "array" });
@@ -584,14 +588,54 @@ export default function Dashboard() {
       if (!sheetName) throw new Error("Aucune feuille trouvée dans le fichier.");
       const ws = wb.Sheets[sheetName];
       const rows = XLSX.utils.sheet_to_json(ws, { defval: "" }) as any[];
-      const parsed = parseExcelData(rows, settings);
-      setImportPreview(parsed);
+
+      // Detect unique commercials in the file
+      const repSet = new Set<string>();
+      rows.forEach((r: any) => {
+        const v = (r.current_region_sales_representatives || "").trim();
+        if (v) repSet.add(v);
+      });
+      const reps = Array.from(repSet).sort();
+
+      // Try current filter
+      const filterKey = settings.filter.trim().toLowerCase() || "houehou";
+      const matchCount = rows.filter((r: any) =>
+        (r.current_region_sales_representatives || "").toLowerCase().includes(filterKey)
+      ).length;
+
+      if (matchCount > 0) {
+        // Filter matches — parse directly
+        const parsed = parseExcelData(rows, settings);
+        setImportPreview(parsed);
+      } else {
+        // No match — ask user to pick their commercial
+        setRawRows(rows);
+        setAvailableReps(reps);
+      }
     } catch (e: any) {
       setImportError(e.message ?? "Erreur lors de la lecture du fichier.");
     } finally {
       setImporting(false);
     }
-  }, []);
+  }, [settings]);
+
+  const handlePickRep = useCallback((repName: string) => {
+    if (!rawRows) return;
+    const filter = repName.split(" ").pop()?.toLowerCase() ?? repName.toLowerCase();
+    const updatedSettings = { ...settings, filter, prenom: repName.split(" ")[0] ?? "", nom: repName.split(" ").slice(1).join(" "), centre: settings.centre };
+    try {
+      const parsed = parseExcelData(rawRows, updatedSettings);
+      // Save the new commercial identity
+      localStorage.setItem("dashboard_settings", JSON.stringify(updatedSettings));
+      setSettings(updatedSettings);
+      setEditSettings(updatedSettings);
+      setRawRows(null);
+      setAvailableReps([]);
+      setImportPreview(parsed);
+    } catch (e: any) {
+      setImportError(e.message ?? "Impossible de charger les données pour ce commercial.");
+    }
+  }, [rawRows, settings]);
 
   const handleDrop = useCallback((e: React.DragEvent) => {
     e.preventDefault();
@@ -1320,7 +1364,7 @@ export default function Dashboard() {
             </div>
 
             {/* Drop zone */}
-            {!importPreview && (
+            {!importPreview && availableReps.length === 0 && (
               <div
                 onDrop={handleDrop}
                 onDragOver={e => e.preventDefault()}
@@ -1348,6 +1392,29 @@ export default function Dashboard() {
                 <p className="text-red-600 text-sm mt-1">{importError}</p>
                 <button onClick={() => { setImportError(null); fileRef.current?.click(); }}
                   className="mt-3 text-sm text-blue-600 underline">Réessayer</button>
+              </div>
+            )}
+
+            {/* Sélecteur de commercial — si le filtre ne correspond pas */}
+            {availableReps.length > 0 && !importPreview && (
+              <div className="bg-amber-50 border border-amber-200 rounded-xl p-5 space-y-4">
+                <div>
+                  <p className="text-amber-800 font-bold text-base">Qui êtes-vous dans ce fichier ?</p>
+                  <p className="text-amber-700 text-sm mt-1">
+                    Votre profil actuel (<strong>{settings.prenom} {settings.nom}</strong>) n'a pas été trouvé dans ce fichier.
+                    Sélectionnez votre nom pour charger vos données :
+                  </p>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  {availableReps.map(rep => (
+                    <button key={rep} onClick={() => handlePickRep(rep)}
+                      className="text-left px-4 py-3 bg-white border border-amber-200 rounded-lg hover:border-blue-400 hover:bg-blue-50 transition-colors">
+                      <span className="text-sm font-medium text-gray-800 capitalize">{rep.toLowerCase()}</span>
+                    </button>
+                  ))}
+                </div>
+                <button onClick={() => { setAvailableReps([]); setRawRows(null); }}
+                  className="text-xs text-gray-400 underline hover:text-gray-600">Annuler</button>
               </div>
             )}
 
