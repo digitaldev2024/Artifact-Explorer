@@ -510,7 +510,7 @@ export default function Dashboard() {
       else if (r.gasMars >= 10) score += 10;
       if (r.actif === "Actif") score += 5;
 
-      const zone = ZONE_MAP[r.town] ?? "Autre";
+      const zone = ZONE_MAP[r.town] ?? `📍 ${r.town.charAt(0).toUpperCase() + r.town.slice(1).toLowerCase()}`;
       const wazeUrl = `https://waze.com/ul?q=${encodeURIComponent(r.name + " " + r.town)}&navigate=yes`;
       byCode.set(r.code, { code: r.code, name: r.name, town: r.town, portail: r.portail, gasMars: r.gasMars, actif: r.actif, priority, priorityLabel, priorityColor, objectifVisite, score, wazeUrl, zone });
     }
@@ -522,7 +522,7 @@ export default function Dashboard() {
         existing.score += r.mars >= 20 ? 15 : r.mars >= 10 ? 8 : 3;
         continue;
       }
-      const zone = ZONE_MAP[r.town] ?? "Autre";
+      const zone = ZONE_MAP[r.town] ?? `📍 ${r.town.charAt(0).toUpperCase() + r.town.slice(1).toLowerCase()}`;
       const wazeUrl = `https://waze.com/ul?q=${encodeURIComponent(r.name + " " + r.town)}&navigate=yes`;
       byCode.set(r.code, {
         code: r.code, name: r.name, town: r.town, portail: r.portail, gasMars: r.mars, actif: r.actif,
@@ -538,16 +538,22 @@ export default function Dashboard() {
   // Groupement par zone géographique
   const tourneeByZone = useMemo(() => {
     const map = new Map<string, TourneeStop[]>();
+    // Pre-populate known zones in order
     for (const z of ZONES_ORDER) map.set(z, []);
     for (const stop of tourneeData) {
       const z = stop.zone;
       if (!map.has(z)) map.set(z, []);
       map.get(z)!.push(stop);
     }
-    // Return ordered zones that have at least 1 stop
-    return ZONES_ORDER
+    // Known zones first (with PDVs), then dynamic town-based zones sorted alphabetically
+    const knownZones = ZONES_ORDER
       .filter(z => (map.get(z)?.length ?? 0) > 0)
       .map(z => ({ zone: z, stops: map.get(z)! }));
+    const dynamicZones = Array.from(map.entries())
+      .filter(([z, stops]) => !ZONES_ORDER.includes(z) && stops.length > 0)
+      .sort(([a], [b]) => a.localeCompare(b))
+      .map(([z, stops]) => ({ zone: z, stops }));
+    return [...knownZones, ...dynamicZones];
   }, [tourneeData]);
 
   const filteredTourneeDay = useMemo(() => {
