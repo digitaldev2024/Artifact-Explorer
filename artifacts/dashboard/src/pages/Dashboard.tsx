@@ -603,12 +603,17 @@ export default function Dashboard() {
         (r.current_region_sales_representatives || "").toLowerCase().includes(filterKey)
       ).length;
 
-      if (matchCount > 0) {
-        // Filter matches — parse directly
+      if (reps.length === 1) {
+        // Only one commercial in the file — auto-select
+        const onlySettings = { ...settings, filter: reps[0].toLowerCase() };
+        const parsed = parseExcelData(rows, onlySettings);
+        setImportPreview(parsed);
+      } else if (matchCount > 0 && settings.filter !== DEFAULT_SETTINGS.filter) {
+        // User has already configured their filter (not the default) and it matches → skip picker
         const parsed = parseExcelData(rows, settings);
         setImportPreview(parsed);
       } else {
-        // No match — ask user to pick their commercial
+        // Multiple commercials → always show the picker so each user selects themselves
         setRawRows(rows);
         setAvailableReps(reps);
       }
@@ -621,8 +626,12 @@ export default function Dashboard() {
 
   const handlePickRep = useCallback((repName: string) => {
     if (!rawRows) return;
-    const filter = repName.split(" ").pop()?.toLowerCase() ?? repName.toLowerCase();
-    const updatedSettings = { ...settings, filter, prenom: repName.split(" ")[0] ?? "", nom: repName.split(" ").slice(1).join(" "), centre: settings.centre };
+    // Use the full name as filter (includes() will match it exactly in the rep column)
+    const filter = repName.toLowerCase();
+    const parts = repName.trim().split(/\s+/);
+    const prenom = parts.length > 1 ? parts[parts.length - 1] : parts[0];
+    const nom = parts.length > 1 ? parts.slice(0, parts.length - 1).join(" ") : parts[0];
+    const updatedSettings = { ...settings, filter, prenom, nom, centre: settings.centre };
     try {
       const parsed = parseExcelData(rawRows, updatedSettings);
       // Save the new commercial identity
