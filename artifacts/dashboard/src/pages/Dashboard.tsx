@@ -161,7 +161,7 @@ function parseExcelData(rawRows: any[], settings: Settings): DashboardData {
     .map(mapStockRow)
     .sort((a: any, b: any) => a.sim14 - b.sim14);
 
-  return { rep: repLabel, label: gasCol.includes("Avril") ? "Avril 2025" : "Mars 2025", globalStats, top50GAs, portailsPlus30, stockFaible, stockSim9Faible, stockSim14Faible };
+  return { rep: repLabel, label: gasCol.includes("Avril") ? "Avril 2026" : "Mars 2026", globalStats, top50GAs, portailsPlus30, stockFaible, stockSim9Faible, stockSim14Faible };
 }
 
 // ── Load from localStorage or default ────────────────────────────────────────
@@ -799,9 +799,9 @@ export default function Dashboard() {
       <div className="bg-white border-b border-gray-200 px-6 py-4">
         <div className="max-w-7xl mx-auto flex items-center justify-between gap-4 flex-wrap">
           <div className="min-w-0">
-            <h1 className="text-xl font-bold text-gray-900">Dashboard Commercial — Avril 2025</h1>
+            <h1 className="text-xl font-bold text-gray-900">Dashboard Commercial — Avril 2026</h1>
             <p className="text-sm text-gray-500 mt-0.5 truncate">
-              {settings.prenom} {settings.nom} · {settings.centre} · Référence : {importedData ? importedData.label : "Mars 2025"}
+              {settings.prenom} {settings.nom} · {settings.centre} · Référence : {importedData ? importedData.label : "Mars 2026"}
             </p>
           </div>
           <div className="flex items-center gap-2 flex-shrink-0">
@@ -889,7 +889,7 @@ export default function Dashboard() {
 
             {/* Référence Mars */}
             <div className="bg-blue-50 border border-blue-200 rounded-xl p-4">
-              <p className="text-blue-800 font-semibold text-sm">Référence Mars 2025 — Base de travail pour Avril</p>
+              <p className="text-blue-800 font-semibold text-sm">Référence Mars 2026 — Base de travail pour Avril</p>
               <div className="grid grid-cols-3 md:grid-cols-6 gap-3 mt-3">
                 {[
                   { label: "GA's Mars",     v: marchData.globalStats.totalGAsMars },
@@ -961,7 +961,7 @@ export default function Dashboard() {
           <div className="space-y-6">
             <div className={`bg-gradient-to-r ${scoreBg} rounded-xl p-6 text-white flex items-center justify-between`}>
               <div>
-                <p className="text-white/80 text-sm">Score pondéré — Avril 2025 (réalisé actuel : 0)</p>
+                <p className="text-white/80 text-sm">Score pondéré — Avril 2026 (réalisé actuel : 0)</p>
                 <p className="text-6xl font-black mt-1">{scoreTotal}<span className="text-3xl text-white/60">/100</span></p>
                 <p className="text-white/70 text-sm mt-2">Importez un fichier Excel pour mettre à jour les réalisés.</p>
               </div>
@@ -1045,7 +1045,7 @@ export default function Dashboard() {
 
             {/* Header */}
             <div className="bg-white rounded-xl border border-gray-100 shadow-sm p-5">
-              <h2 className="text-lg font-bold text-gray-900">Plan d'action — 0 → Objectifs Avril 2025</h2>
+              <h2 className="text-lg font-bold text-gray-900">Plan d'action — 0 → Objectifs Avril 2026</h2>
               <p className="text-sm text-gray-500 mt-1">
                 {JOURS_OUVRABLES_AVRIL} jours ouvrables · 4 semaines · Condition SIM : portail ≥ {PORTAIL_MIN_SIM}€
               </p>
@@ -1685,7 +1685,7 @@ export default function Dashboard() {
           <div className="space-y-4">
             <div className="flex items-center justify-between flex-wrap gap-3">
               <div>
-                <h2 className="text-lg font-semibold text-gray-900">Top 50 PDV — GA's Mars 2025 (référence)</h2>
+                <h2 className="text-lg font-semibold text-gray-900">Top 50 PDV — GA's Mars 2026 (référence)</h2>
                 <p className="text-sm text-gray-500">Classement des meilleurs PDV à maintenir en avril</p>
               </div>
               <input type="search" placeholder="Rechercher…" value={top50Search} onChange={e => setTop50Search(e.target.value)}
