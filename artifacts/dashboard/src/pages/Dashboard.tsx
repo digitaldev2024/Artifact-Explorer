@@ -70,6 +70,102 @@ function formatEur(n: number) {
 }
 function capName(s: string) { return s.length > 0 ? s.charAt(0).toUpperCase() + s.slice(1).toLowerCase() : s; }
 
+// ── Plan de tournée — constantes et fonctions ─────────────────────────────────
+const ROAD_FACTOR = 1.35;   // route réelle vs vol d'oiseau
+const AVG_SPEED_KMH = 70;   // vitesse moyenne incluant urbain + interurbain
+
+// Coordonnées approx. des villes connues de la zone commerciale
+const TOWN_COORDS: Record<string, { lat: number; lng: number }> = {
+  "DIJON":                     { lat: 47.3220, lng: 5.0415 },
+  "LONGVIC":                   { lat: 47.2942, lng: 5.0603 },
+  "CHENÔVE":                   { lat: 47.2833, lng: 5.0167 },
+  "MARSANNAY-LA-COTE":         { lat: 47.2542, lng: 5.0358 },
+  "MACON":                     { lat: 46.3071, lng: 4.8303 },
+  "BOURG EN BRESSE":           { lat: 46.2050, lng: 5.2267 },
+  "SAINT-LAURENT-SUR-SAONE":  { lat: 46.3167, lng: 4.8333 },
+  "MESSEY-SUR-GROSNE":         { lat: 46.7167, lng: 4.7000 },
+  "SAINT DENIS LÈS BOURG":     { lat: 46.2167, lng: 5.2333 },
+  "CHALON SUR SAONE":          { lat: 46.7806, lng: 4.8524 },
+  "CHALON-SUR-SAÔNE":          { lat: 46.7806, lng: 4.8524 },
+  "LE CREUSOT":                { lat: 46.8083, lng: 4.4333 },
+  "AUTUN":                     { lat: 46.9483, lng: 4.2983 },
+  "MONTCEAU-LES-MINES":        { lat: 46.6667, lng: 4.3667 },
+  "AUXERRE":                   { lat: 47.7981, lng: 3.5673 },
+  "SENS":                      { lat: 48.1972, lng: 3.2856 },
+  "MIGENNES":                  { lat: 47.9667, lng: 3.5167 },
+  "AVALLON":                   { lat: 47.4878, lng: 3.9072 },
+  "BLENEAU":                   { lat: 47.6000, lng: 2.9333 },
+  "VILLENEUVE-SUR-YONNE":      { lat: 48.0833, lng: 3.3000 },
+  "SAINT-PERE":                { lat: 47.4583, lng: 3.9333 },
+  "NEVERS":                    { lat: 46.9900, lng: 3.1600 },
+  "PREMERY":                   { lat: 47.1833, lng: 3.3333 },
+  "COSNE COURS SUR LOIRE":     { lat: 47.4072, lng: 2.9264 },
+  "CERCY-LA-TOUR":             { lat: 46.8667, lng: 3.6500 },
+  "SAINT PIERRE LE MOUTIER":   { lat: 46.7833, lng: 3.1167 },
+  "CORBIGNY":                  { lat: 47.2583, lng: 3.6833 },
+  "TOURNUS":                   { lat: 46.5667, lng: 4.9000 },
+  "LOUHANS":                   { lat: 46.6267, lng: 5.2247 },
+  "PARAY-LE-MONIAL":           { lat: 46.4500, lng: 4.1167 },
+  "BEAUNE":                    { lat: 47.0236, lng: 4.8403 },
+  "NUITS-SAINT-GEORGES":       { lat: 47.1167, lng: 4.9500 },
+  "SEMUR-EN-AUXOIS":           { lat: 47.4833, lng: 4.3333 },
+  "JOIGNY":                    { lat: 47.9833, lng: 3.3833 },
+  "TONNERRE":                  { lat: 47.8569, lng: 3.9794 },
+};
+
+/** Distance à vol d'oiseau en km (formule de Haversine) */
+function haversineKm(a: { lat: number; lng: number }, b: { lat: number; lng: number }): number {
+  const R = 6371;
+  const dLat = (b.lat - a.lat) * Math.PI / 180;
+  const dLng = (b.lng - a.lng) * Math.PI / 180;
+  const s = Math.sin(dLat / 2) ** 2 + Math.cos(a.lat * Math.PI / 180) * Math.cos(b.lat * Math.PI / 180) * Math.sin(dLng / 2) ** 2;
+  return R * 2 * Math.atan2(Math.sqrt(s), Math.sqrt(1 - s));
+}
+
+/** Distance estimée sur route (km) et durée (min) */
+function roadEstimate(km: number): { roadKm: number; minutes: number } {
+  const roadKm = Math.round(km * ROAD_FACTOR * 10) / 10;
+  const minutes = Math.round((roadKm / AVG_SPEED_KMH) * 60);
+  return { roadKm, minutes };
+}
+
+/** Algorithme du plus proche voisin */
+function nearestNeighbor<T extends { lat: number; lng: number }>(
+  start: { lat: number; lng: number },
+  stops: T[],
+): T[] {
+  const remaining = [...stops];
+  const route: T[] = [];
+  let current = start;
+  while (remaining.length > 0) {
+    let minDist = Infinity, minIdx = 0;
+    for (let i = 0; i < remaining.length; i++) {
+      const d = haversineKm(current, remaining[i]);
+      if (d < minDist) { minDist = d; minIdx = i; }
+    }
+    route.push(remaining[minIdx]);
+    current = remaining[minIdx];
+    remaining.splice(minIdx, 1);
+  }
+  return route;
+}
+
+/** Géocodage via Nominatim (OpenStreetMap) — 1 requête par appel, respecte le rate limit */
+async function geocodeNominatim(query: string): Promise<{ lat: number; lng: number } | null> {
+  try {
+    const url = `https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(query + ", France")}&format=json&limit=1&countrycodes=fr&accept-language=fr`;
+    const res = await fetch(url, { headers: { "User-Agent": "DashboardCommercial/1.0" } });
+    const data = await res.json();
+    if (Array.isArray(data) && data.length > 0) {
+      return { lat: parseFloat(data[0].lat), lng: parseFloat(data[0].lon) };
+    }
+  } catch { /* ignore */ }
+  return null;
+}
+
+/** Pause pour respecter le rate limit Nominatim (1 req/s) */
+function sleep(ms: number) { return new Promise(r => setTimeout(r, ms)); }
+
 function parseExcelData(rawRows: any[], settings: Settings): DashboardData {
   const filterKey = settings.filter.trim().toLowerCase() || "houehou";
   const repLabel = `${settings.prenom} ${settings.nom} — ${settings.centre}`;
@@ -311,7 +407,18 @@ function KpiCard({ label, value, sub, icon, alert }: { label: string; value: str
 }
 
 // ── Main component ─────────────────────────────────────────────────────────────
-type Tab = "apercu" | "objectifs" | "plan" | "tournee" | "portails" | "top50" | "stock" | "import";
+type Tab = "apercu" | "objectifs" | "plan" | "tournee" | "plan-tournee" | "portails" | "top50" | "stock" | "import";
+
+interface RouteStop {
+  code: string; name: string; town: string;
+  portail: number; gasMars: number; actif: string;
+  priority: 1 | 2 | 3 | 4;
+  priorityLabel: string; priorityColor: string;
+  wazeUrl: string; zone: string;
+  lat: number; lng: number;
+  distToNext: number | null;
+  timeToNext: number | null;
+}
 
 export default function Dashboard() {
   const [tab, setTab] = useState<Tab>("apercu");
@@ -344,6 +451,18 @@ export default function Dashboard() {
   };
   const [tourneeSearch, setTourneeSearch] = useState("");
   const fileRef = useRef<HTMLInputElement>(null);
+
+  // ── Plan de tournée state ──────────────────────────────────────────────────
+  const [tourStart, setTourStart] = useState("Chalon-sur-Saône");
+  const [tourEnd, setTourEnd] = useState("Chalon-sur-Saône");
+  const [tourSelected, setTourSelected] = useState<Set<string>>(new Set());
+  const [tourRoute, setTourRoute] = useState<RouteStop[] | null>(null);
+  const [tourGeocoding, setTourGeocoding] = useState(false);
+  const [tourError, setTourError] = useState<string | null>(null);
+  const [tourSearch, setTourSearch] = useState("");
+  const [tourCoordsMap, setTourCoordsMap] = useState<Map<string, { lat: number; lng: number }>>(new Map());
+  const tourCoordsFileRef = useRef<HTMLInputElement>(null);
+  const [tourCoordsLabel, setTourCoordsLabel] = useState<string | null>(null);
 
   // Objectifs dérivés des settings (modifiables)
   const OBJ = {
@@ -578,6 +697,16 @@ export default function Dashboard() {
       r.town.toLowerCase().includes(portailSearch.toLowerCase())
     ), [refData.portailsPlus30, portailSearch]);
 
+  // Plan de tournée — computed values (hooks must be at component level)
+  const filteredTourPdv = useMemo(() =>
+    tourneeData.filter(s =>
+      tourSearch === "" ||
+      s.name.toLowerCase().includes(tourSearch.toLowerCase()) ||
+      s.town.toLowerCase().includes(tourSearch.toLowerCase())
+    ), [tourneeData, tourSearch]);
+  const tourTotalDist = tourRoute ? Math.round(tourRoute.reduce((s, r) => s + (r.distToNext ?? 0), 0)) : 0;
+  const tourTotalTime = tourRoute ? tourRoute.reduce((s, r) => s + (r.timeToNext ?? 0), 0) : 0;
+
   const filteredTop50 = useMemo(() =>
     refData.top50GAs.filter(r =>
       r.name.toLowerCase().includes(top50Search.toLowerCase()) ||
@@ -685,15 +814,104 @@ export default function Dashboard() {
     setImportPreview(null);
   }, []);
 
+  // ── Plan de tournée handlers ──────────────────────────────────────────────
+  const handleCoordsFile = useCallback(async (file: File) => {
+    try {
+      const buffer = await file.arrayBuffer();
+      const wb = XLSX.read(new Uint8Array(buffer), { type: "array" });
+      const ws = wb.Sheets[wb.SheetNames[0]];
+      const rows = XLSX.utils.sheet_to_json(ws, { defval: "" }) as any[];
+      const map = new Map<string, { lat: number; lng: number }>();
+      for (const row of rows) {
+        const code = String(row.code ?? row.Code ?? row.CODE ?? "").trim();
+        const lat = parseFloat(row.lat ?? row.Lat ?? row.LAT ?? row.latitude ?? 0);
+        const lng = parseFloat(row.lng ?? row.Lng ?? row.LNG ?? row.longitude ?? row.lon ?? 0);
+        if (code && !isNaN(lat) && !isNaN(lng) && lat !== 0) map.set(code, { lat, lng });
+      }
+      setTourCoordsMap(map);
+      setTourCoordsLabel(t.tour_coords_loaded(map.size));
+    } catch {
+      setTourCoordsLabel(null);
+    }
+  }, [t]);
+
+  const handleOptimize = useCallback(async () => {
+    if (tourSelected.size === 0) { setTourError(t.tour_err_no_pdv); return; }
+    setTourGeocoding(true);
+    setTourError(null);
+    setTourRoute(null);
+    try {
+      // Geocode start and end points
+      const geocodeWithFallback = async (query: string): Promise<{ lat: number; lng: number } | null> => {
+        const upper = query.toUpperCase().trim();
+        if (TOWN_COORDS[upper]) return TOWN_COORDS[upper];
+        await sleep(1100);
+        return geocodeNominatim(query);
+      };
+
+      const startCoords = await geocodeWithFallback(tourStart);
+      if (!startCoords) { setTourError(t.tour_err_geocoding(tourStart)); setTourGeocoding(false); return; }
+
+      const endCoords = await geocodeWithFallback(tourEnd);
+      if (!endCoords) { setTourError(t.tour_err_geocoding(tourEnd)); setTourGeocoding(false); return; }
+
+      // Get coordinates for selected stops
+      const selectedStops = tourneeData.filter(s => tourSelected.has(s.code));
+      const stopsWithCoords: (typeof selectedStops[0] & { lat: number; lng: number })[] = [];
+
+      for (const stop of selectedStops) {
+        // Priority: coords file > TOWN_COORDS > Nominatim
+        if (tourCoordsMap.has(stop.code)) {
+          stopsWithCoords.push({ ...stop, ...tourCoordsMap.get(stop.code)! });
+        } else {
+          const upper = stop.town.toUpperCase();
+          if (TOWN_COORDS[upper]) {
+            stopsWithCoords.push({ ...stop, ...TOWN_COORDS[upper] });
+          } else {
+            await sleep(1100);
+            const coords = await geocodeNominatim(stop.town);
+            if (!coords) { setTourError(t.tour_err_geocoding(stop.town)); setTourGeocoding(false); return; }
+            stopsWithCoords.push({ ...stop, ...coords });
+          }
+        }
+      }
+
+      // Run nearest-neighbor optimization
+      const optimized = nearestNeighbor(startCoords, stopsWithCoords);
+
+      // Compute distances and times
+      const routeWithDist: RouteStop[] = optimized.map((stop, i) => {
+        const next = i < optimized.length - 1 ? optimized[i + 1] : endCoords;
+        const { roadKm, minutes } = roadEstimate(haversineKm(stop, next));
+        return {
+          code: stop.code, name: stop.name, town: stop.town,
+          portail: stop.portail, gasMars: stop.gasMars, actif: stop.actif,
+          priority: stop.priority, priorityLabel: stop.priorityLabel, priorityColor: stop.priorityColor,
+          wazeUrl: stop.wazeUrl, zone: stop.zone,
+          lat: stop.lat, lng: stop.lng,
+          distToNext: roadKm,
+          timeToNext: minutes,
+        };
+      });
+
+      setTourRoute(routeWithDist);
+    } catch (e: any) {
+      setTourError(e.message ?? "Erreur lors de l'optimisation.");
+    } finally {
+      setTourGeocoding(false);
+    }
+  }, [tourSelected, tourneeData, tourStart, tourEnd, tourCoordsMap, t]);
+
   const tabs: { id: Tab; label: string; count?: number; dot?: boolean }[] = [
-    { id: "apercu",    label: t.tab_apercu },
-    { id: "objectifs", label: t.tab_objectifs,  dot: true },
-    { id: "plan",      label: t.tab_plan,        dot: true },
-    { id: "tournee",   label: t.tab_tournee,     count: tourneeData.length },
-    { id: "portails",  label: t.tab_portails,    count: refData.portailsPlus30.length },
-    { id: "top50",     label: t.tab_top50,       count: refData.top50GAs.length },
-    { id: "stock",     label: t.tab_stock,       count: refData.globalStats.stockFaibleCount },
-    { id: "import",    label: t.tab_import,      dot: importedData !== null },
+    { id: "apercu",       label: t.tab_apercu },
+    { id: "objectifs",    label: t.tab_objectifs,    dot: true },
+    { id: "plan",         label: t.tab_plan,          dot: true },
+    { id: "tournee",      label: t.tab_tournee,       count: tourneeData.length },
+    { id: "plan-tournee", label: t.tab_plan_tournee },
+    { id: "portails",     label: t.tab_portails,      count: refData.portailsPlus30.length },
+    { id: "top50",        label: t.tab_top50,         count: refData.top50GAs.length },
+    { id: "stock",        label: t.tab_stock,         count: refData.globalStats.stockFaibleCount },
+    { id: "import",       label: t.tab_import,        dot: importedData !== null },
   ];
 
   const saveSettings = () => {
@@ -1627,6 +1845,285 @@ export default function Dashboard() {
             </div>
           </div>
         )}
+
+        {/* ═══ PLAN DE TOURNÉE ════════════════════════════════════════════════════ */}
+        {tab === "plan-tournee" && (() => {
+          const MAX_STOPS = 25;
+          return (
+            <div className="space-y-5">
+              {/* Header */}
+              <div className="bg-white rounded-xl border border-gray-100 shadow-sm p-5">
+                <div className="flex items-start justify-between flex-wrap gap-4">
+                  <div>
+                    <h2 className="text-lg font-bold text-gray-900">🗺️ {t.tour_title}</h2>
+                    <p className="text-sm text-gray-500 mt-1">{t.tour_subtitle}</p>
+                  </div>
+                  {tourRoute && (
+                    <button onClick={() => { setTourRoute(null); setTourError(null); }}
+                      className="px-4 py-2 rounded-lg border border-gray-200 text-sm text-gray-600 hover:bg-gray-50 transition-colors">
+                      🔄 {t.tour_reset}
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              {/* Config panel */}
+              {!tourRoute && (
+                <>
+                  {/* Start / End / Coords file */}
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div className="bg-white rounded-xl border border-gray-100 shadow-sm p-5">
+                      <label className="block text-xs font-semibold text-gray-600 mb-2">🚩 {t.tour_start_label}</label>
+                      <input type="text" value={tourStart} onChange={e => setTourStart(e.target.value)}
+                        placeholder={t.tour_start_ph}
+                        className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-400" />
+                    </div>
+                    <div className="bg-white rounded-xl border border-gray-100 shadow-sm p-5">
+                      <label className="block text-xs font-semibold text-gray-600 mb-2">🏁 {t.tour_end_label}</label>
+                      <input type="text" value={tourEnd} onChange={e => setTourEnd(e.target.value)}
+                        placeholder={t.tour_end_ph}
+                        className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-400" />
+                    </div>
+                    <div className="bg-white rounded-xl border border-gray-100 shadow-sm p-5">
+                      <label className="block text-xs font-semibold text-gray-600 mb-2">📡 {t.tour_coords_title}</label>
+                      <p className="text-xs text-gray-400 mb-3">{t.tour_coords_desc}</p>
+                      {tourCoordsLabel ? (
+                        <div className="flex items-center gap-2">
+                          <span className="text-xs text-green-700 font-medium bg-green-50 border border-green-200 px-2 py-1 rounded-lg">{tourCoordsLabel}</span>
+                          <button onClick={() => { setTourCoordsMap(new Map()); setTourCoordsLabel(null); }}
+                            className="text-xs text-red-500 underline">{t.tour_coords_clear}</button>
+                        </div>
+                      ) : (
+                        <button onClick={() => tourCoordsFileRef.current?.click()}
+                          className="w-full px-3 py-2 border border-dashed border-gray-300 rounded-lg text-xs text-gray-500 hover:border-blue-400 hover:text-blue-600 transition-colors text-center">
+                          📂 {t.tour_coords_btn}
+                        </button>
+                      )}
+                      <input ref={tourCoordsFileRef} type="file" accept=".xlsx,.xls,.csv"
+                        className="hidden" onChange={e => { const f = e.target.files?.[0]; if (f) handleCoordsFile(f); }} />
+                    </div>
+                  </div>
+
+                  {/* POS selector */}
+                  <div className="bg-white rounded-xl border border-gray-100 shadow-sm overflow-hidden">
+                    <div className="px-5 py-4 border-b border-gray-100 flex items-center justify-between flex-wrap gap-3">
+                      <div>
+                        <h3 className="font-bold text-gray-900">📋 {t.tour_select_title}</h3>
+                        <p className={`text-sm mt-0.5 ${tourSelected.size >= MAX_STOPS ? "text-red-600 font-semibold" : "text-gray-500"}`}>
+                          {t.tour_selected(tourSelected.size)} / {MAX_STOPS}
+                          {tourSelected.size >= MAX_STOPS && <span className="ml-2">⚠️</span>}
+                        </p>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <input type="search" placeholder={t.tour_search_ph}
+                          value={tourSearch} onChange={e => setTourSearch(e.target.value)}
+                          className="border border-gray-200 rounded-lg px-3 py-1.5 text-sm w-56 focus:outline-none focus:ring-2 focus:ring-blue-500" />
+                        <button onClick={() => {
+                          const visible = filteredTourPdv.slice(0, MAX_STOPS);
+                          setTourSelected(new Set(visible.map(s => s.code)));
+                        }} className="px-3 py-1.5 text-xs rounded-lg border border-gray-200 text-gray-600 hover:bg-gray-50 transition-colors whitespace-nowrap">
+                          {t.tour_select_all}
+                        </button>
+                        <button onClick={() => setTourSelected(new Set())}
+                          className="px-3 py-1.5 text-xs rounded-lg border border-gray-200 text-gray-600 hover:bg-gray-50 transition-colors whitespace-nowrap">
+                          {t.tour_deselect_all}
+                        </button>
+                      </div>
+                    </div>
+                    <div className="overflow-x-auto max-h-96 overflow-y-auto">
+                      <table className="w-full text-sm">
+                        <thead className="sticky top-0 bg-gray-50 z-10">
+                          <tr className="border-b border-gray-100">
+                            <th className="px-4 py-3 w-10 text-center">✓</th>
+                            <th className="px-4 py-3 text-left font-semibold text-gray-600">{t.tour_pdv_col}</th>
+                            <th className="px-4 py-3 text-left font-semibold text-gray-600">{t.col_ville}</th>
+                            <th className="px-4 py-3 text-left font-semibold text-gray-600">{t.tour_priority_col}</th>
+                            <th className="px-4 py-3 text-right font-semibold text-gray-600">{t.col_dispo}</th>
+                            <th className="px-4 py-3 text-right font-semibold text-gray-600">{t.col_gas_mars}</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {filteredTourPdv.map((stop, i) => {
+                            const isChecked = tourSelected.has(stop.code);
+                            const disabled = !isChecked && tourSelected.size >= MAX_STOPS;
+                            return (
+                              <tr key={stop.code}
+                                className={`border-b border-gray-50 transition-colors cursor-pointer ${isChecked ? "bg-blue-50" : disabled ? "opacity-40" : i % 2 === 0 ? "bg-white hover:bg-blue-50/40" : "bg-gray-50/40 hover:bg-blue-50/40"}`}
+                                onClick={() => {
+                                  if (disabled) return;
+                                  setTourSelected(prev => {
+                                    const next = new Set(prev);
+                                    if (next.has(stop.code)) next.delete(stop.code);
+                                    else if (next.size < MAX_STOPS) next.add(stop.code);
+                                    return next;
+                                  });
+                                }}>
+                                <td className="px-4 py-2.5 text-center">
+                                  <input type="checkbox" readOnly checked={isChecked} disabled={disabled}
+                                    className="w-4 h-4 accent-blue-600 cursor-pointer" />
+                                </td>
+                                <td className="px-4 py-2.5">
+                                  <div className="font-semibold text-gray-900">{stop.name.toLowerCase().replace(/\b\w/g, c => c.toUpperCase())}</div>
+                                  <div className="text-xs text-gray-400">{stop.code}</div>
+                                </td>
+                                <td className="px-4 py-2.5 text-gray-600 font-medium">{capName(stop.town)}</td>
+                                <td className="px-4 py-2.5">
+                                  <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold ${stop.priorityColor}`}>{stop.priorityLabel}</span>
+                                </td>
+                                <td className="px-4 py-2.5 text-right">
+                                  <span className={`font-bold text-sm ${stop.portail >= 35 ? "text-green-600" : stop.portail >= 25 ? "text-orange-500" : "text-gray-500"}`}>
+                                    {stop.portail > 0 ? stop.portail.toLocaleString("fr-FR", { minimumFractionDigits: 2 }) + " €" : "—"}
+                                  </span>
+                                </td>
+                                <td className="px-4 py-2.5 text-right">
+                                  <span className={`font-bold ${stop.gasMars >= 20 ? "text-green-600" : stop.gasMars >= 10 ? "text-blue-600" : stop.gasMars > 0 ? "text-gray-700" : "text-red-400"}`}>{stop.gasMars}</span>
+                                </td>
+                              </tr>
+                            );
+                          })}
+                        </tbody>
+                      </table>
+                    </div>
+                    {tourSelected.size >= MAX_STOPS && (
+                      <div className="px-5 py-3 bg-amber-50 border-t border-amber-200 text-xs text-amber-700 font-medium">⚠️ {t.tour_max_warn}</div>
+                    )}
+                  </div>
+
+                  {/* Error */}
+                  {tourError && (
+                    <div className="bg-red-50 border border-red-200 rounded-xl p-4 text-sm text-red-700">{tourError}</div>
+                  )}
+
+                  {/* Geocoding info */}
+                  <div className="bg-blue-50 border border-blue-200 rounded-xl p-4 text-xs text-blue-700 flex items-start gap-2">
+                    <span>ℹ️</span>
+                    <span>{t.tour_geocoding_info}</span>
+                  </div>
+
+                  {/* Optimize button */}
+                  <div className="flex justify-center">
+                    <button onClick={handleOptimize} disabled={tourGeocoding || tourSelected.size === 0}
+                      className="px-8 py-3 bg-blue-600 hover:bg-blue-700 disabled:bg-gray-300 disabled:cursor-not-allowed text-white font-bold rounded-xl shadow-sm transition-colors text-sm flex items-center gap-2">
+                      {tourGeocoding ? (
+                        <><span className="animate-spin">⏳</span> {t.tour_geocoding}</>
+                      ) : (
+                        <>🗺️ {t.tour_optimize} ({tourSelected.size} PDV)</>
+                      )}
+                    </button>
+                  </div>
+                </>
+              )}
+
+              {/* Optimized route result */}
+              {tourRoute && (
+                <div className="space-y-4">
+                  {/* Summary */}
+                  <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                    <div className="bg-white rounded-xl border border-gray-100 shadow-sm p-4 text-center">
+                      <div className="text-2xl font-black text-blue-600">{tourRoute.length}</div>
+                      <div className="text-xs text-gray-500 mt-1">PDV</div>
+                    </div>
+                    <div className="bg-white rounded-xl border border-gray-100 shadow-sm p-4 text-center">
+                      <div className="text-2xl font-black text-green-600">{tourTotalDist} {t.tour_km}</div>
+                      <div className="text-xs text-gray-500 mt-1">{t.tour_total_dist}</div>
+                    </div>
+                    <div className="bg-white rounded-xl border border-gray-100 shadow-sm p-4 text-center">
+                      <div className="text-2xl font-black text-purple-600">{Math.floor(tourTotalTime / 60)}h{String(tourTotalTime % 60).padStart(2, "0")}</div>
+                      <div className="text-xs text-gray-500 mt-1">{t.tour_total_time}</div>
+                    </div>
+                    <div className="bg-white rounded-xl border border-gray-100 shadow-sm p-4 text-center">
+                      <div className="text-xs text-gray-500 mb-2">{t.tour_stop_start} : <strong>{tourStart}</strong></div>
+                      <div className="text-xs text-gray-500">{t.tour_stop_end} : <strong>{tourEnd}</strong></div>
+                    </div>
+                  </div>
+
+                  {/* Route table */}
+                  <div className="bg-white rounded-xl border border-gray-100 shadow-sm overflow-hidden">
+                    <div className="px-5 py-4 border-b border-gray-100 flex items-center justify-between flex-wrap gap-3">
+                      <h3 className="font-bold text-gray-900">🗺️ {t.tour_route_title}</h3>
+                      <a href={`https://www.waze.com/ul?navigate=yes&${tourRoute.map(s => `q=${encodeURIComponent(s.name + " " + s.town)}`).join("&")}`}
+                        target="_blank" rel="noopener noreferrer"
+                        className="inline-flex items-center gap-2 bg-[#33CCFF] hover:bg-[#00AADD] text-white text-xs font-bold px-4 py-2 rounded-lg transition-colors shadow-sm">
+                        <WazeIcon /> {t.tour_waze_full_route}
+                      </a>
+                    </div>
+                    <div className="overflow-x-auto">
+                      <table className="w-full text-sm">
+                        <thead>
+                          <tr className="bg-gray-50 border-b border-gray-100">
+                            <th className="px-4 py-3 text-left font-semibold text-gray-600 w-8">#</th>
+                            <th className="px-4 py-3 text-left font-semibold text-gray-600">{t.tour_pdv_col}</th>
+                            <th className="px-4 py-3 text-left font-semibold text-gray-600">{t.col_ville}</th>
+                            <th className="px-4 py-3 text-left font-semibold text-gray-600">{t.tour_priority_col}</th>
+                            <th className="px-4 py-3 text-right font-semibold text-gray-600">{t.col_dispo}</th>
+                            <th className="px-4 py-3 text-right font-semibold text-gray-600">{t.col_gas_mars}</th>
+                            <th className="px-4 py-3 text-right font-semibold text-gray-600">{t.tour_col_dist}</th>
+                            <th className="px-4 py-3 text-right font-semibold text-gray-600">{t.tour_col_time}</th>
+                            <th className="px-4 py-3 text-center font-semibold text-gray-600">Waze</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {/* Start row */}
+                          <tr className="border-b border-gray-100 bg-blue-50">
+                            <td className="px-4 py-2.5 text-center">🚩</td>
+                            <td colSpan={5} className="px-4 py-2.5 font-bold text-blue-700">{t.tour_stop_start} — {tourStart}</td>
+                            <td colSpan={3} />
+                          </tr>
+                          {tourRoute.map((stop, i) => (
+                            <tr key={stop.code}
+                              className={`border-b border-gray-50 hover:bg-blue-50 transition-colors ${i % 2 === 0 ? "bg-white" : "bg-gray-50/40"}`}>
+                              <td className="px-4 py-2.5 text-gray-400 font-mono text-xs font-bold">{i + 1}</td>
+                              <td className="px-4 py-2.5">
+                                <div className="font-semibold text-gray-900">{stop.name.toLowerCase().replace(/\b\w/g, c => c.toUpperCase())}</div>
+                                <div className="text-xs text-gray-400">{stop.code}</div>
+                              </td>
+                              <td className="px-4 py-2.5 text-gray-600 font-medium">{capName(stop.town)}</td>
+                              <td className="px-4 py-2.5">
+                                <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold ${stop.priorityColor}`}>{stop.priorityLabel}</span>
+                              </td>
+                              <td className="px-4 py-2.5 text-right">
+                                <span className={`font-bold text-sm ${stop.portail >= 35 ? "text-green-600" : stop.portail >= 25 ? "text-orange-500" : "text-gray-500"}`}>
+                                  {stop.portail > 0 ? stop.portail.toLocaleString("fr-FR", { minimumFractionDigits: 2 }) + " €" : "—"}
+                                </span>
+                              </td>
+                              <td className="px-4 py-2.5 text-right">
+                                <span className={`font-bold ${stop.gasMars >= 20 ? "text-green-600" : stop.gasMars >= 10 ? "text-blue-600" : stop.gasMars > 0 ? "text-gray-700" : "text-red-400"}`}>{stop.gasMars}</span>
+                              </td>
+                              <td className="px-4 py-2.5 text-right">
+                                {stop.distToNext !== null ? (
+                                  <span className="text-xs font-mono text-gray-600">{stop.distToNext} {t.tour_km}</span>
+                                ) : <span className="text-gray-300">—</span>}
+                              </td>
+                              <td className="px-4 py-2.5 text-right">
+                                {stop.timeToNext !== null ? (
+                                  <span className={`text-xs font-bold ${stop.timeToNext > 45 ? "text-orange-600" : stop.timeToNext > 20 ? "text-yellow-600" : "text-green-600"}`}>
+                                    {stop.timeToNext} {t.tour_min}
+                                  </span>
+                                ) : <span className="text-gray-300">—</span>}
+                              </td>
+                              <td className="px-4 py-2.5 text-center">
+                                <a href={stop.wazeUrl} target="_blank" rel="noopener noreferrer"
+                                  className="inline-flex items-center gap-1.5 bg-[#33CCFF] hover:bg-[#00AADD] text-white text-xs font-bold px-3 py-1.5 rounded-lg transition-colors shadow-sm">
+                                  <WazeIcon />{t.tour_waze_btn}
+                                </a>
+                              </td>
+                            </tr>
+                          ))}
+                          {/* End row */}
+                          <tr className="border-b border-gray-100 bg-green-50">
+                            <td className="px-4 py-2.5 text-center">🏁</td>
+                            <td colSpan={5} className="px-4 py-2.5 font-bold text-green-700">{t.tour_stop_end} — {tourEnd}</td>
+                            <td colSpan={3} />
+                          </tr>
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                </div>
+              )}
+            </div>
+          );
+        })()}
 
         {/* ═══ PORTAILS > 30€ ════════════════════════════════════════════════════ */}
         {tab === "portails" && (
