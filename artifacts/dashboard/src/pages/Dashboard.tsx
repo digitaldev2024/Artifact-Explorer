@@ -1,6 +1,7 @@
 import { useState, useMemo, useCallback, useRef } from "react";
 import * as XLSX from "xlsx";
 import defaultData from "@/data.json";
+import { getT, type Lang } from "@/i18n";
 import {
   BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip,
   ResponsiveContainer, LineChart, Line, ReferenceLine, Legend,
@@ -310,6 +311,9 @@ type Tab = "apercu" | "objectifs" | "plan" | "tournee" | "portails" | "top50" | 
 
 export default function Dashboard() {
   const [tab, setTab] = useState<Tab>("apercu");
+  const [lang, setLang] = useState<Lang>(() => (localStorage.getItem("dashboard_lang") as Lang) ?? "fr");
+  const toggleLang = () => setLang(l => { const n = l === "fr" ? "en" : "fr"; localStorage.setItem("dashboard_lang", n); return n; });
+  const t = useMemo(() => getT(lang), [lang]);
   const [settings, setSettings] = useState<Settings>(loadSettings);
   const [showSettings, setShowSettings] = useState(false);
   const [settingsPanel, setSettingsPanel] = useState<"commercial" | "objectifs">("commercial");
@@ -678,14 +682,14 @@ export default function Dashboard() {
   }, []);
 
   const tabs: { id: Tab; label: string; count?: number; dot?: boolean }[] = [
-    { id: "apercu",    label: "Aperçu" },
-    { id: "objectifs", label: "Objectifs Avril",    dot: true },
-    { id: "plan",      label: "Plan d'action",      dot: true },
-    { id: "tournee",   label: "Tournée",            count: tourneeData.length },
-    { id: "portails",  label: "Portails > 30€",    count: refData.portailsPlus30.length },
-    { id: "top50",     label: "Top 50 GA's",        count: refData.top50GAs.length },
-    { id: "stock",     label: "Stock SIM < 5",      count: refData.globalStats.stockFaibleCount },
-    { id: "import",    label: "Importer fichier",   dot: importedData !== null },
+    { id: "apercu",    label: t.tab_apercu },
+    { id: "objectifs", label: t.tab_objectifs,  dot: true },
+    { id: "plan",      label: t.tab_plan,        dot: true },
+    { id: "tournee",   label: t.tab_tournee,     count: tourneeData.length },
+    { id: "portails",  label: t.tab_portails,    count: refData.portailsPlus30.length },
+    { id: "top50",     label: t.tab_top50,       count: refData.top50GAs.length },
+    { id: "stock",     label: t.tab_stock,       count: refData.globalStats.stockFaibleCount },
+    { id: "import",    label: t.tab_import,      dot: importedData !== null },
   ];
 
   const saveSettings = () => {
@@ -713,11 +717,11 @@ export default function Dashboard() {
               <div className="flex gap-1">
                 <button onClick={() => setSettingsPanel("commercial")}
                   className={`px-4 py-1.5 rounded-full text-sm font-medium transition-colors ${settingsPanel === "commercial" ? "bg-blue-600 text-white" : "text-gray-500 hover:text-gray-700"}`}>
-                  👤 Commercial
+                  {t.settings_commercial_tab}
                 </button>
                 <button onClick={() => setSettingsPanel("objectifs")}
                   className={`px-4 py-1.5 rounded-full text-sm font-medium transition-colors ${settingsPanel === "objectifs" ? "bg-blue-600 text-white" : "text-gray-500 hover:text-gray-700"}`}>
-                  🎯 Objectifs
+                  {t.settings_objectifs_tab}
                 </button>
               </div>
               <button onClick={() => setShowSettings(false)} className="ml-auto text-gray-400 hover:text-gray-600 text-xl leading-none">✕</button>
@@ -726,12 +730,12 @@ export default function Dashboard() {
             <div className="px-6 py-5 space-y-4">
               {settingsPanel === "commercial" ? (
                 <>
-                  <p className="text-xs text-gray-400">Ces informations apparaissent dans le header et servent à filtrer le fichier Excel importé.</p>
+                  <p className="text-xs text-gray-400">{t.settings_filter_hint}</p>
                   {([
-                    { label: "Prénom", key: "prenom" as keyof Settings },
-                    { label: "Nom", key: "nom" as keyof Settings },
-                    { label: "Centre / Agence", key: "centre" as keyof Settings },
-                    { label: "Filtre Excel (nom dans la colonne commercial)", key: "filter" as keyof Settings },
+                    { label: t.settings_prenom, key: "prenom" as keyof Settings },
+                    { label: t.settings_nom, key: "nom" as keyof Settings },
+                    { label: t.settings_centre, key: "centre" as keyof Settings },
+                    { label: t.settings_filter, key: "filter" as keyof Settings },
                   ] as { label: string; key: keyof Settings }[]).map(({ label, key }) => (
                     <div key={key}>
                       <label className="block text-xs font-semibold text-gray-600 mb-1">{label}</label>
@@ -746,12 +750,12 @@ export default function Dashboard() {
                 </>
               ) : (
                 <>
-                  <p className="text-xs text-gray-400">Définissez les cibles et les poids (%) de chaque indicateur. La somme des poids doit être égale à 100.</p>
+                  <p className="text-xs text-gray-400">{t.settings_obj_hint}</p>
                   {([
                     { label: "GA's", targetKey: "gasTarget" as keyof Settings, weightKey: "gasWeight" as keyof Settings, icon: "📶" },
-                    { label: "PDV actifs", targetKey: "pdvTarget" as keyof Settings, weightKey: "pdvWeight" as keyof Settings, icon: "🏪" },
-                    { label: "SIM Pass vendues", targetKey: "simTarget" as keyof Settings, weightKey: "simWeight" as keyof Settings, icon: "📦" },
-                    { label: "PLV déployés", targetKey: "plvTarget" as keyof Settings, weightKey: "plvWeight" as keyof Settings, icon: "🧩" },
+                    { label: lang === "fr" ? "PDV actifs" : "Active POS", targetKey: "pdvTarget" as keyof Settings, weightKey: "pdvWeight" as keyof Settings, icon: "🏪" },
+                    { label: lang === "fr" ? "SIM Pass vendues" : "SIM Pass sold", targetKey: "simTarget" as keyof Settings, weightKey: "simWeight" as keyof Settings, icon: "📦" },
+                    { label: lang === "fr" ? "PLV déployés" : "PLV deployed", targetKey: "plvTarget" as keyof Settings, weightKey: "plvWeight" as keyof Settings, icon: "🧩" },
                   ] as { label: string; targetKey: keyof Settings; weightKey: keyof Settings; icon: string }[]).map(({ label, targetKey, weightKey, icon }) => (
                     <div key={label} className="flex items-center gap-3">
                       <span className="text-xl w-8 flex-shrink-0">{icon}</span>
@@ -759,7 +763,7 @@ export default function Dashboard() {
                         <div className="text-xs font-semibold text-gray-600 mb-1">{label}</div>
                         <div className="flex gap-2">
                           <div className="flex-1">
-                            <label className="text-xs text-gray-400">Objectif</label>
+                            <label className="text-xs text-gray-400">{t.settings_objectif}</label>
                             <input type="number" min={0}
                               value={editSettings[targetKey] as number}
                               onChange={e => setEditSettings(p => ({ ...p, [targetKey]: Number(e.target.value) }))}
@@ -767,7 +771,7 @@ export default function Dashboard() {
                             />
                           </div>
                           <div className="w-20">
-                            <label className="text-xs text-gray-400">Poids %</label>
+                            <label className="text-xs text-gray-400">{t.settings_poids}</label>
                             <input type="number" min={0} max={100}
                               value={editSettings[weightKey] as number}
                               onChange={e => setEditSettings(p => ({ ...p, [weightKey]: Number(e.target.value) }))}
@@ -779,7 +783,7 @@ export default function Dashboard() {
                     </div>
                   ))}
                   <div className="text-right text-xs font-semibold text-gray-500 pt-1">
-                    Total poids : <span className={`${editSettings.gasWeight + editSettings.pdvWeight + editSettings.simWeight + editSettings.plvWeight === 100 ? "text-green-600" : "text-red-500"}`}>
+                    {t.settings_total_poids} : <span className={`${editSettings.gasWeight + editSettings.pdvWeight + editSettings.simWeight + editSettings.plvWeight === 100 ? "text-green-600" : "text-red-500"}`}>
                       {editSettings.gasWeight + editSettings.pdvWeight + editSettings.simWeight + editSettings.plvWeight}%
                     </span>
                   </div>
@@ -788,8 +792,8 @@ export default function Dashboard() {
             </div>
 
             <div className="px-6 pb-5 flex justify-end gap-2">
-              <button onClick={() => setShowSettings(false)} className="px-4 py-2 rounded-lg border border-gray-200 text-sm text-gray-600 hover:bg-gray-50">Annuler</button>
-              <button onClick={saveSettings} className="px-5 py-2 rounded-lg bg-blue-600 text-white text-sm font-semibold hover:bg-blue-700">Enregistrer</button>
+              <button onClick={() => setShowSettings(false)} className="px-4 py-2 rounded-lg border border-gray-200 text-sm text-gray-600 hover:bg-gray-50">{t.settings_cancel}</button>
+              <button onClick={saveSettings} className="px-5 py-2 rounded-lg bg-blue-600 text-white text-sm font-semibold hover:bg-blue-700">{t.settings_save}</button>
             </div>
           </div>
         </div>
@@ -799,22 +803,26 @@ export default function Dashboard() {
       <div className="bg-white border-b border-gray-200 px-6 py-4">
         <div className="max-w-7xl mx-auto flex items-center justify-between gap-4 flex-wrap">
           <div className="min-w-0">
-            <h1 className="text-xl font-bold text-gray-900">Dashboard Commercial — Avril 2026</h1>
+            <h1 className="text-xl font-bold text-gray-900">{t.dashboard_title}</h1>
             <p className="text-sm text-gray-500 mt-0.5 truncate">
-              {settings.prenom} {settings.nom} · {settings.centre} · Référence : {importedData ? importedData.label : "Mars 2026"}
+              {settings.prenom} {settings.nom} · {settings.centre} · {t.ref_label} : {importedData ? importedData.label : t.ref_default}
             </p>
           </div>
           <div className="flex items-center gap-2 flex-shrink-0">
+            <button onClick={toggleLang}
+              className="flex items-center gap-1 px-3 py-1.5 rounded-lg border border-gray-200 text-sm font-semibold text-gray-600 hover:bg-gray-50 hover:border-gray-300 transition-colors">
+              {lang === "fr" ? "🇬🇧 EN" : "🇫🇷 FR"}
+            </button>
             <button onClick={() => openSettingsPanel("commercial")}
               className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-gray-200 text-sm text-gray-600 hover:bg-gray-50 hover:border-gray-300 transition-colors">
-              <span>👤</span><span className="hidden sm:inline">Commercial</span>
+              <span>👤</span><span className="hidden sm:inline">{t.btn_commercial}</span>
             </button>
             <button onClick={() => openSettingsPanel("objectifs")}
               className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-blue-200 text-sm text-blue-600 hover:bg-blue-50 hover:border-blue-300 transition-colors">
-              <span>🎯</span><span className="hidden sm:inline">Objectifs</span>
+              <span>🎯</span><span className="hidden sm:inline">{t.btn_objectifs}</span>
             </button>
             <div className={`flex items-center gap-2 bg-gradient-to-r ${scoreBg} text-white px-4 py-2 rounded-lg`}>
-              <span className="text-xs font-medium opacity-80">Score Avril</span>
+              <span className="text-xs font-medium opacity-80">{t.score_label}</span>
               <span className="text-xl font-black">{scoreTotal}/100</span>
             </div>
           </div>
@@ -852,16 +860,16 @@ export default function Dashboard() {
             <div className="bg-gradient-to-r from-slate-700 to-slate-800 rounded-xl p-5 text-white">
               <div className="flex items-start justify-between mb-4">
                 <div>
-                  <p className="text-slate-300 text-sm font-medium">Score Avril — Réalisé vs Objectifs</p>
+                  <p className="text-slate-300 text-sm font-medium">{t.apercu_score_title}</p>
                   <p className="text-5xl font-black mt-1">{scoreTotal}<span className="text-slate-400 text-2xl">/100</span></p>
                   <p className="text-slate-300 text-sm mt-2">
-                    Objectifs démarrés le 1er avril — réalisé actuel : <span className="text-white font-bold">0 GA's · 0 PDV · 0 SIM · 0 PLV</span>
+                    {t.apercu_objectifs_demarres} <span className="text-white font-bold">0 GA's · 0 PDV · 0 SIM · 0 PLV</span>
                   </p>
                 </div>
                 <div className="hidden md:block text-right">
-                  <div className="text-slate-400 text-xs mb-1">Référence Mars</div>
+                  <div className="text-slate-400 text-xs mb-1">{t.apercu_ref_mars}</div>
                   <div className="text-3xl font-black">{marchData.globalStats.totalGAsMars}</div>
-                  <div className="text-slate-400 text-sm">GA's réalisés</div>
+                  <div className="text-slate-400 text-sm">{t.apercu_gas_realises}</div>
                 </div>
               </div>
               <div className="grid grid-cols-4 gap-3">
@@ -882,22 +890,22 @@ export default function Dashboard() {
                 ))}
               </div>
               <p className="text-slate-400 text-xs mt-3">
-                Importez votre fichier Excel pour mettre à jour les réalisés →{" "}
-                <button onClick={() => setTab("import")} className="text-white underline">Onglet Import</button>
+                {t.apercu_import_cta}{" "}
+                <button onClick={() => setTab("import")} className="text-white underline">{t.apercu_import_link}</button>
               </p>
             </div>
 
             {/* Référence Mars */}
             <div className="bg-blue-50 border border-blue-200 rounded-xl p-4">
-              <p className="text-blue-800 font-semibold text-sm">Référence Mars 2026 — Base de travail pour Avril</p>
+              <p className="text-blue-800 font-semibold text-sm">{t.apercu_ref_section}</p>
               <div className="grid grid-cols-3 md:grid-cols-6 gap-3 mt-3">
                 {[
-                  { label: "GA's Mars",     v: marchData.globalStats.totalGAsMars },
-                  { label: "PDV actifs",    v: marchData.globalStats.actifsMars },
-                  { label: "Portail actif", v: marchData.globalStats.portailActive },
-                  { label: "PLV (recharge)",v: marchData.globalStats.portailRecharge },
-                  { label: "Portail > 30€", v: marchData.globalStats.portailsPlus30Count },
-                  { label: "Stock SIM < 5", v: marchData.globalStats.stockFaibleCount },
+                  { label: t.apercu_gas_mars,     v: marchData.globalStats.totalGAsMars },
+                  { label: t.apercu_pdv_actifs,    v: marchData.globalStats.actifsMars },
+                  { label: t.apercu_portail_actif, v: marchData.globalStats.portailActive },
+                  { label: t.apercu_plv_recharge,  v: marchData.globalStats.portailRecharge },
+                  { label: t.apercu_portail_30,    v: marchData.globalStats.portailsPlus30Count },
+                  { label: t.apercu_stock_sim,     v: marchData.globalStats.stockFaibleCount },
                 ].map(x => (
                   <div key={x.label} className="bg-white rounded-lg border border-blue-100 p-3 text-center">
                     <div className="text-blue-900 font-bold text-xl">{x.v}</div>
@@ -909,23 +917,23 @@ export default function Dashboard() {
 
             {/* KPI Grid */}
             <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
-              <KpiCard label="Total PDV"        value={g.totalPDV.toLocaleString("fr-FR")} sub="Points de vente"         icon="🏪" />
-              <KpiCard label="Actifs Mars"      value={g.actifsMars}                       sub={`${pct(g.actifsMars,g.totalPDV)}% du parc`} icon="✅" />
-              <KpiCard label="GA's Mars"        value={g.totalGAsMars.toLocaleString("fr-FR")} sub="+17% vs Février"      icon="📶" />
-              <KpiCard label="Portail Activé"   value={g.portailActive.toLocaleString("fr-FR")} sub="PDV avec portail actif" icon="🌐" />
-              <KpiCard label="PLV déployés"     value={g.portailRecharge.toLocaleString("fr-FR")} sub="Portails rechargés"  icon="🧩" />
-              <KpiCard label="QR Code Mars"     value={g.qrCode}                           sub="Transactions QR"          icon="📱" />
-              <KpiCard label="Portails > 30€"   value={g.portailsPlus30Count}              sub="Solde disponible > 30€"   icon="💰" />
-              <KpiCard label="SIM 0€ (stock)"   value={g.totalSim0.toLocaleString("fr-FR")} sub="Stock théorique"         icon="📦" />
-              <KpiCard label="SIM Pass 9,99€"   value={g.totalSimPass999.toLocaleString("fr-FR")} sub="Stock théorique"   icon="📦" />
-              <KpiCard label="Stock SIM < 5"    value={g.stockFaibleCount}                 sub="PDV en alerte"            icon="⚠️" alert={g.stockFaibleCount > 0} />
+              <KpiCard label={t.apercu_kpi_total_pdv}   value={g.totalPDV.toLocaleString("fr-FR")} sub={lang === "fr" ? "Points de vente" : "Points of sale"} icon="🏪" />
+              <KpiCard label={t.apercu_kpi_actifs}     value={g.actifsMars}                       sub={`${pct(g.actifsMars,g.totalPDV)}% ${lang === "fr" ? "du parc" : "of portfolio"}`} icon="✅" />
+              <KpiCard label={t.apercu_kpi_gas}        value={g.totalGAsMars.toLocaleString("fr-FR")} sub={t.apercu_gas_sub} icon="📶" />
+              <KpiCard label={t.apercu_kpi_portail}    value={g.portailActive.toLocaleString("fr-FR")} sub={t.apercu_portail_sub(g.portailActive)} icon="🌐" />
+              <KpiCard label={t.apercu_kpi_plv}        value={g.portailRecharge.toLocaleString("fr-FR")} sub={t.apercu_plv_sub} icon="🧩" />
+              <KpiCard label={t.apercu_kpi_qr}         value={g.qrCode}                           sub={t.apercu_qr_sub} icon="📱" />
+              <KpiCard label={t.apercu_portail_30}     value={g.portailsPlus30Count}              sub={`${lang === "fr" ? "Solde disponible" : "Available balance"} > 30€`} icon="💰" />
+              <KpiCard label={lang === "fr" ? "SIM 0€ (stock)" : "SIM 0€ (stock)"} value={g.totalSim0.toLocaleString("fr-FR")} sub={lang === "fr" ? "Stock théorique" : "Theoretical stock"} icon="📦" />
+              <KpiCard label="SIM Pass 9,99€"  value={g.totalSimPass999.toLocaleString("fr-FR")} sub={lang === "fr" ? "Stock théorique" : "Theoretical stock"} icon="📦" />
+              <KpiCard label={t.apercu_stock_sim}      value={g.stockFaibleCount}                 sub={lang === "fr" ? "PDV en alerte" : "POS in alert"} icon="⚠️" alert={g.stockFaibleCount > 0} />
             </div>
 
             {/* Charts */}
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
               <div className="bg-white rounded-xl border border-gray-100 shadow-sm p-5">
-                <h2 className="font-semibold text-gray-800 mb-1">Evolution GA's — Déc à Avr</h2>
-                <p className="text-xs text-gray-400 mb-4">Historique + réalisé avril (0) + objectif</p>
+                <h2 className="font-semibold text-gray-800 mb-1">{t.apercu_chart_evo_title}</h2>
+                <p className="text-xs text-gray-400 mb-4">{t.apercu_chart_evo_sub}</p>
                 <ResponsiveContainer width="100%" height={220}>
                   <LineChart data={evolutionGAs}>
                     <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
@@ -938,8 +946,8 @@ export default function Dashboard() {
                 </ResponsiveContainer>
               </div>
               <div className="bg-white rounded-xl border border-gray-100 shadow-sm p-5">
-                <h2 className="font-semibold text-gray-800 mb-1">Top 15 PDV — Mars vs Février</h2>
-                <p className="text-xs text-gray-400 mb-4">Meilleurs performers de référence</p>
+                <h2 className="font-semibold text-gray-800 mb-1">{t.apercu_chart_top_title}</h2>
+                <p className="text-xs text-gray-400 mb-4">{t.apercu_chart_top_sub}</p>
                 <ResponsiveContainer width="100%" height={220}>
                   <BarChart data={topGasChart} layout="vertical">
                     <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" horizontal={false} />
@@ -961,9 +969,9 @@ export default function Dashboard() {
           <div className="space-y-6">
             <div className={`bg-gradient-to-r ${scoreBg} rounded-xl p-6 text-white flex items-center justify-between`}>
               <div>
-                <p className="text-white/80 text-sm">Score pondéré — Avril 2026 (réalisé actuel : 0)</p>
+                <p className="text-white/80 text-sm">{t.obj_score_title}</p>
                 <p className="text-6xl font-black mt-1">{scoreTotal}<span className="text-3xl text-white/60">/100</span></p>
-                <p className="text-white/70 text-sm mt-2">Importez un fichier Excel pour mettre à jour les réalisés.</p>
+                <p className="text-white/70 text-sm mt-2">{t.obj_import_hint}</p>
               </div>
               <div className="hidden md:block w-32 h-32 rounded-full border-4 border-white/20 flex items-center justify-center bg-white/10">
                 <span className="text-4xl font-black">{scoreTotal}%</span>
@@ -972,10 +980,10 @@ export default function Dashboard() {
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               {[
-                { obj: OBJ.gas, v: avrilRealise.gas, note: "GA's réalisés en avril — objectif : 850. Poids le plus élevé (40%)." },
-                { obj: OBJ.pdv, v: avrilRealise.pdv, note: "Points de vente ayant réalisé au moins 1 GA en avril — objectif : 160." },
-                { obj: OBJ.sim, v: avrilRealise.sim, note: "SIM Pass vendues en avril — objectif : 50. Condition portail ≥ 35€." },
-                { obj: OBJ.plv, v: avrilRealise.plv, note: "PLV déployés en avril — objectif : 190 portails rechargés." },
+                { obj: OBJ.gas, v: avrilRealise.gas, note: t.obj_note_gas(OBJ.gas.target) },
+                { obj: OBJ.pdv, v: avrilRealise.pdv, note: t.obj_note_pdv(OBJ.pdv.target) },
+                { obj: OBJ.sim, v: avrilRealise.sim, note: t.obj_note_sim(OBJ.sim.target) },
+                { obj: OBJ.plv, v: avrilRealise.plv, note: t.obj_note_plv(OBJ.plv.target) },
               ].map(({ obj, v, note }) => {
                 const p = clamp(pct(v, obj.target));
                 const manque = Math.max(0, obj.target - v);
@@ -986,19 +994,19 @@ export default function Dashboard() {
                         <span className="text-2xl">{obj.icon}</span>
                         <div>
                           <div className="font-semibold text-gray-900 text-sm">{obj.label}</div>
-                          <div className="text-xs text-gray-400">Poids : {obj.weight}%</div>
+                          <div className="text-xs text-gray-400">{t.obj_poids} : {obj.weight}%</div>
                         </div>
                       </div>
                       <div className="text-right">
                         <div className="text-2xl font-black" style={{ color: obj.color }}>{p}%</div>
-                        <div className="text-xs text-gray-400">atteint</div>
+                        <div className="text-xs text-gray-400">{t.obj_atteint}</div>
                       </div>
                     </div>
                     <ProgressBar value={v} max={obj.target} color={obj.color} />
                     <div className="flex justify-between mt-2 text-xs">
                       <span className="text-gray-500"><span className="font-bold text-gray-800">{v}</span> / {obj.target}</span>
-                      {manque > 0 ? <span className="text-orange-500 font-medium">−{manque} à réaliser</span>
-                        : <span className="text-green-600 font-bold">Objectif atteint ✓</span>}
+                      {manque > 0 ? <span className="text-orange-500 font-medium">−{manque} {t.obj_a_realiser}</span>
+                        : <span className="text-green-600 font-bold">{t.obj_done}</span>}
                     </div>
                     <p className="text-xs text-gray-400 italic mt-2">{note}</p>
                   </div>
@@ -1007,7 +1015,7 @@ export default function Dashboard() {
             </div>
 
             <div className="bg-white rounded-xl border border-gray-100 shadow-sm p-5">
-              <h2 className="font-semibold text-gray-800 mb-4">Décomposition du score (weightage)</h2>
+              <h2 className="font-semibold text-gray-800 mb-4">{t.obj_decomp_title}</h2>
               <div className="space-y-4">
                 {[
                   { ...OBJ.gas, pts: Math.round(scoreGas), v: avrilRealise.gas },
@@ -1024,14 +1032,14 @@ export default function Dashboard() {
                       </div>
                       <ProgressBar value={o.v} max={o.target} color={o.color} />
                       <div className="flex justify-between mt-1 text-xs text-gray-400">
-                        <span>Réalisé : {o.v}</span>
-                        <span>Objectif : {o.target} (poids {o.weight}%)</span>
+                        <span>{t.obj_realise} : {o.v}</span>
+                        <span>{t.settings_objectif} : {o.target} ({t.obj_poids} {o.weight}%)</span>
                       </div>
                     </div>
                   </div>
                 ))}
                 <div className="border-t border-gray-100 pt-4 flex items-center justify-between">
-                  <span className="font-bold text-gray-800">Score total</span>
+                  <span className="font-bold text-gray-800">{t.settings_total_poids}</span>
                   <span className={`text-2xl font-black ${scoreColor}`}>{scoreTotal}/100</span>
                 </div>
               </div>
@@ -1045,19 +1053,19 @@ export default function Dashboard() {
 
             {/* Header */}
             <div className="bg-white rounded-xl border border-gray-100 shadow-sm p-5">
-              <h2 className="text-lg font-bold text-gray-900">Plan d'action — 0 → Objectifs Avril 2026</h2>
+              <h2 className="text-lg font-bold text-gray-900">{t.plan_title}</h2>
               <p className="text-sm text-gray-500 mt-1">
-                {JOURS_OUVRABLES_AVRIL} jours ouvrables · 4 semaines · Condition SIM : portail ≥ {PORTAIL_MIN_SIM}€
+                {JOURS_OUVRABLES_AVRIL} {t.plan_jours} · 4 {t.plan_semaines} · {t.plan_sim_cond} {PORTAIL_MIN_SIM}€
               </p>
             </div>
 
             {/* Cadence journalière */}
             <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
               {[
-                { label: "GA's / jour",         value: gasParJour,                    sub: `pour 850 en ${JOURS_OUVRABLES_AVRIL}j`, color: "text-blue-600",   bg: "bg-blue-50",   border: "border-blue-200" },
-                { label: "PDV actifs / sem.",    value: pdvParSemaine,                 sub: "pour 160 PDV en 4 sem.",               color: "text-green-600",  bg: "bg-green-50",  border: "border-green-200" },
-                { label: "SIM Pass / sem.",      value: simParSemaine,                 sub: "pour 50 SIM en 4 sem.",                color: "text-purple-600", bg: "bg-purple-50", border: "border-purple-200" },
-                { label: "PLV / sem.",           value: Math.ceil(OBJ.plv.target / 4), sub: "pour 190 PLV en 4 sem.",              color: "text-amber-600",  bg: "bg-amber-50",  border: "border-amber-200" },
+                { label: t.plan_gas_jour,  value: gasParJour,                    sub: t.plan_gas_jour_sub(OBJ.gas.target, JOURS_OUVRABLES_AVRIL), color: "text-blue-600",   bg: "bg-blue-50",   border: "border-blue-200" },
+                { label: t.plan_pdv_sem,   value: pdvParSemaine,                 sub: t.plan_pdv_sem_sub(OBJ.pdv.target),         color: "text-green-600",  bg: "bg-green-50",  border: "border-green-200" },
+                { label: t.plan_sim_sem,   value: simParSemaine,                 sub: t.plan_sim_sem_sub(OBJ.sim.target),         color: "text-purple-600", bg: "bg-purple-50", border: "border-purple-200" },
+                { label: t.plan_plv_sem,   value: Math.ceil(OBJ.plv.target / 4), sub: t.plan_plv_sem_sub(OBJ.plv.target),         color: "text-amber-600",  bg: "bg-amber-50",  border: "border-amber-200" },
               ].map(x => (
                 <div key={x.label} className={`${x.bg} border ${x.border} rounded-xl p-4 text-center`}>
                   <div className={`text-3xl font-black ${x.color}`}>{x.value}</div>
@@ -1069,14 +1077,14 @@ export default function Dashboard() {
 
             {/* Baromètre de pace semainier */}
             <div className="bg-white rounded-xl border border-gray-100 shadow-sm p-5">
-              <h3 className="font-bold text-gray-900 mb-4">📈 Baromètre de pace — Cibles cumulatives par semaine</h3>
+              <h3 className="font-bold text-gray-900 mb-4">📈 {t.plan_barometre_title}</h3>
               <div className="overflow-x-auto">
                 <table className="w-full text-sm">
                   <thead>
                     <tr className="border-b border-gray-100">
-                      <th className="py-2 px-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wide">Semaine</th>
+                      <th className="py-2 px-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wide">{t.plan_semaine}</th>
                       <th className="py-2 px-3 text-center text-xs font-semibold text-blue-600 uppercase tracking-wide">GA's</th>
-                      <th className="py-2 px-3 text-center text-xs font-semibold text-green-600 uppercase tracking-wide">PDV actifs</th>
+                      <th className="py-2 px-3 text-center text-xs font-semibold text-green-600 uppercase tracking-wide">{t.plan_pdv_actifs}</th>
                       <th className="py-2 px-3 text-center text-xs font-semibold text-purple-600 uppercase tracking-wide">SIM Pass</th>
                       <th className="py-2 px-3 text-center text-xs font-semibold text-amber-600 uppercase tracking-wide">PLV</th>
                     </tr>
@@ -1089,7 +1097,7 @@ export default function Dashboard() {
                         <tr key={s.label} className={`border-b border-gray-50 ${isLast ? "bg-gray-50 font-semibold" : ""}`}>
                           <td className="py-3 px-3">
                             <div className="font-semibold text-gray-800 text-sm">{s.label}</div>
-                            <div className="text-xs text-gray-400">{s.jours} j ouvrables</div>
+                            <div className="text-xs text-gray-400">{s.jours} {t.plan_jours}</div>
                           </td>
                           {[
                             { val: c.gas,  obj: OBJ.gas.target,  color: "bg-blue-100 text-blue-700" },
@@ -1114,7 +1122,7 @@ export default function Dashboard() {
 
             {/* Top 5 actions immédiates */}
             <div className="bg-white rounded-xl border border-gray-100 shadow-sm p-5">
-              <h3 className="font-bold text-gray-900 mb-4">🎯 Top 5 — Actions à faire en priorité absolue</h3>
+              <h3 className="font-bold text-gray-900 mb-4">🎯 {t.plan_top5_title}</h3>
               <div className="space-y-3">
                 {[
                   {
@@ -1163,7 +1171,7 @@ export default function Dashboard() {
             {/* Checklist interactive 4 semaines */}
             <div className="bg-white rounded-xl border border-gray-100 shadow-sm p-5">
               <div className="flex items-center justify-between flex-wrap gap-3 mb-4">
-                <h3 className="font-bold text-gray-900">✅ Checklist hebdomadaire</h3>
+                <h3 className="font-bold text-gray-900">✅ {t.plan_checklist_title}</h3>
                 <div className="flex items-center gap-2">
                   <div className="text-sm text-gray-500">{planChecklist[planSem].filter(x => checked[x.key]).length}/{planChecklist[planSem].length} actions</div>
                   <div className="w-24 h-2.5 bg-gray-100 rounded-full overflow-hidden">
@@ -1204,7 +1212,7 @@ export default function Dashboard() {
                     setChecked(next);
                     localStorage.setItem("plan_checklist", JSON.stringify(next));
                   }} className="text-xs text-gray-400 hover:text-red-500 mt-2 underline">
-                    Réinitialiser cette semaine
+                    {t.plan_reset_week}
                   </button>
                 )}
               </div>
@@ -1372,9 +1380,9 @@ export default function Dashboard() {
         {tab === "import" && (
           <div className="space-y-6 max-w-2xl mx-auto">
             <div className="bg-white rounded-xl border border-gray-100 shadow-sm p-5">
-              <h2 className="text-lg font-bold text-gray-900">Importer un fichier Excel</h2>
+              <h2 className="text-lg font-bold text-gray-900">{t.import_title}</h2>
               <p className="text-sm text-gray-500 mt-1">
-                Importer votre fichier de données mensuel (.xlsx). Le dashboard filtrera automatiquement les données de {settings.prenom} {settings.nom} et mettra à jour toutes les métriques.
+                {t.import_desc(settings.prenom, settings.nom)}
               </p>
             </div>
 
@@ -1387,9 +1395,9 @@ export default function Dashboard() {
                 className="border-2 border-dashed border-blue-300 rounded-xl p-10 text-center cursor-pointer hover:border-blue-500 hover:bg-blue-50 transition-colors"
               >
                 <div className="text-4xl mb-3">📂</div>
-                <p className="text-gray-700 font-medium">Glisser-déposer votre fichier Excel ici</p>
-                <p className="text-gray-400 text-sm mt-1">ou cliquer pour sélectionner</p>
-                <p className="text-gray-300 text-xs mt-3">Formats acceptés : .xlsx · .xls</p>
+                <p className="text-gray-700 font-medium">{t.import_drop}</p>
+                <p className="text-gray-400 text-sm mt-1">{t.import_click}</p>
+                <p className="text-gray-300 text-xs mt-3">{t.import_formats}</p>
                 <input ref={fileRef} type="file" accept=".xlsx,.xls" className="hidden" onChange={handleFileInput} />
               </div>
             )}
@@ -1397,16 +1405,16 @@ export default function Dashboard() {
             {importing && (
               <div className="bg-blue-50 border border-blue-200 rounded-xl p-6 text-center">
                 <div className="text-2xl mb-2 animate-pulse">⏳</div>
-                <p className="text-blue-700 font-medium">Lecture du fichier en cours…</p>
+                <p className="text-blue-700 font-medium">{t.import_loading}</p>
               </div>
             )}
 
             {importError && (
               <div className="bg-red-50 border border-red-200 rounded-xl p-5">
-                <p className="text-red-700 font-semibold">Erreur d'import</p>
+                <p className="text-red-700 font-semibold">{t.import_error_title}</p>
                 <p className="text-red-600 text-sm mt-1">{importError}</p>
                 <button onClick={() => { setImportError(null); fileRef.current?.click(); }}
-                  className="mt-3 text-sm text-blue-600 underline">Réessayer</button>
+                  className="mt-3 text-sm text-blue-600 underline">{t.import_retry}</button>
               </div>
             )}
 
@@ -1414,10 +1422,9 @@ export default function Dashboard() {
             {availableReps.length > 0 && !importPreview && (
               <div className="bg-amber-50 border border-amber-200 rounded-xl p-5 space-y-4">
                 <div>
-                  <p className="text-amber-800 font-bold text-base">Qui êtes-vous dans ce fichier ?</p>
+                  <p className="text-amber-800 font-bold text-base">{t.import_who}</p>
                   <p className="text-amber-700 text-sm mt-1">
-                    Votre profil actuel (<strong>{settings.prenom} {settings.nom}</strong>) n'a pas été trouvé dans ce fichier.
-                    Sélectionnez votre nom pour charger vos données :
+                    {t.import_not_found(settings.prenom, settings.nom)}
                   </p>
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -1429,7 +1436,7 @@ export default function Dashboard() {
                   ))}
                 </div>
                 <button onClick={() => { setAvailableReps([]); setRawRows(null); }}
-                  className="text-xs text-gray-400 underline hover:text-gray-600">Annuler</button>
+                  className="text-xs text-gray-400 underline hover:text-gray-600">{t.settings_cancel}</button>
               </div>
             )}
 
@@ -1437,22 +1444,22 @@ export default function Dashboard() {
             {importPreview && (
               <div className="space-y-4">
                 <div className="bg-green-50 border border-green-200 rounded-xl p-5">
-                  <p className="text-green-700 font-bold">Fichier analysé avec succès ✓</p>
-                  <p className="text-green-600 text-sm mt-1">{importPreview.globalStats.totalPDV} PDV trouvés pour {settings.prenom} {settings.nom} — {importPreview.label}</p>
+                  <p className="text-green-700 font-bold">{t.import_success}</p>
+                  <p className="text-green-600 text-sm mt-1">{importPreview.globalStats.totalPDV} PDV {t.import_found_for} {settings.prenom} {settings.nom} — {importPreview.label}</p>
                 </div>
                 <div className="bg-white rounded-xl border border-gray-100 shadow-sm p-5">
-                  <h3 className="font-semibold text-gray-800 mb-3">Aperçu des données</h3>
+                  <h3 className="font-semibold text-gray-800 mb-3">{t.import_preview_title}</h3>
                   <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
                     {[
-                      { label: "Total PDV",       v: importPreview.globalStats.totalPDV },
-                      { label: "PDV actifs",       v: importPreview.globalStats.actifsMars },
-                      { label: "GA's période",     v: importPreview.globalStats.totalGAsMars },
-                      { label: "Portail activé",   v: importPreview.globalStats.portailActive },
-                      { label: "PLV rechargés",    v: importPreview.globalStats.portailRecharge },
-                      { label: "Portails > 30€",   v: importPreview.globalStats.portailsPlus30Count },
-                      { label: "Éligibles SIM",    v: importPreview.globalStats.portailsPlus35Count },
-                      { label: "Stock SIM < 5",    v: importPreview.globalStats.stockFaibleCount },
-                      { label: "Top PDV",          v: importPreview.top50GAs.length },
+                      { label: t.apercu_kpi_total_pdv,  v: importPreview.globalStats.totalPDV },
+                      { label: t.apercu_kpi_actifs,      v: importPreview.globalStats.actifsMars },
+                      { label: "GA's",                   v: importPreview.globalStats.totalGAsMars },
+                      { label: t.apercu_kpi_portail,     v: importPreview.globalStats.portailActive },
+                      { label: t.apercu_kpi_plv,         v: importPreview.globalStats.portailRecharge },
+                      { label: t.apercu_portail_30,      v: importPreview.globalStats.portailsPlus30Count },
+                      { label: t.portails_eligibles,     v: importPreview.globalStats.portailsPlus35Count },
+                      { label: t.apercu_stock_sim,       v: importPreview.globalStats.stockFaibleCount },
+                      { label: "Top PDV",                v: importPreview.top50GAs.length },
                     ].map(x => (
                       <div key={x.label} className="bg-gray-50 rounded-lg p-3 text-center">
                         <div className="text-xl font-bold text-gray-900">{x.v}</div>
@@ -1464,11 +1471,11 @@ export default function Dashboard() {
                 <div className="flex gap-3">
                   <button onClick={confirmImport}
                     className="flex-1 bg-blue-600 hover:bg-blue-700 text-white font-semibold py-3 px-6 rounded-lg transition-colors">
-                    Appliquer ces données
+                    {t.import_apply}
                   </button>
                   <button onClick={() => { setImportPreview(null); setImportError(null); }}
                     className="px-6 py-3 border border-gray-200 rounded-lg text-gray-600 hover:bg-gray-50 transition-colors">
-                    Annuler
+                    {t.settings_cancel}
                   </button>
                 </div>
               </div>
@@ -1477,11 +1484,11 @@ export default function Dashboard() {
             {/* Current data info */}
             {importedData && !importPreview && (
               <div className="bg-blue-50 border border-blue-200 rounded-xl p-5">
-                <p className="text-blue-800 font-semibold">Données actuellement chargées : {importedData.label}</p>
+                <p className="text-blue-800 font-semibold">{t.import_current} : {importedData.label}</p>
                 <p className="text-blue-600 text-sm mt-1">{importedData.globalStats.totalPDV} PDV · {importedData.globalStats.totalGAsMars} GA's</p>
                 <button onClick={clearImport}
                   className="mt-3 text-sm text-red-600 underline hover:text-red-700">
-                  Revenir aux données Mars (par défaut)
+                  {t.import_clear}
                 </button>
               </div>
             )}
@@ -1496,16 +1503,16 @@ export default function Dashboard() {
             <div className="bg-white rounded-xl border border-gray-100 shadow-sm p-5">
               <div className="flex items-start justify-between flex-wrap gap-4">
                 <div>
-                  <h2 className="text-lg font-bold text-gray-900">Tournée Commerciale — par Zone</h2>
+                  <h2 className="text-lg font-bold text-gray-900">{t.tournee_title}</h2>
                   <p className="text-sm text-gray-500 mt-1">
-                    {tourneeData.length} PDV · {tourneeByZone.length} zones · triés par priorité dans chaque zone
+                    {tourneeData.length} PDV · {tourneeByZone.length} {t.tournee_zones} · {t.tournee_sorted}
                   </p>
                 </div>
                 <div className="flex items-center gap-3 flex-wrap text-xs">
                   {[
-                    { dot: "bg-green-400", label: "SIM éligible" },
-                    { dot: "bg-orange-400", label: `Recharge +${RECHARGE_DEMANDEE}€` },
-                    { dot: "bg-blue-400", label: "Portail / Performer" },
+                    { dot: "bg-green-400", label: t.tournee_legend_sim },
+                    { dot: "bg-orange-400", label: `${t.tournee_legend_recharge} +${RECHARGE_DEMANDEE}€` },
+                    { dot: "bg-blue-400", label: t.tournee_legend_portail },
                   ].map(x => (
                     <div key={x.label} className="flex items-center gap-1.5">
                       <span className={`w-2.5 h-2.5 rounded-full ${x.dot} inline-block`} />
@@ -1515,7 +1522,7 @@ export default function Dashboard() {
                 </div>
               </div>
               <div className="mt-4">
-                <input type="search" placeholder="Rechercher un PDV dans toute la tournée…"
+                <input type="search" placeholder={t.tournee_search_placeholder}
                   value={tourneeSearch} onChange={e => setTourneeSearch(e.target.value)}
                   className="border border-gray-200 rounded-lg px-3 py-2 text-sm w-full md:w-80 focus:outline-none focus:ring-2 focus:ring-blue-500" />
               </div>
@@ -1525,7 +1532,7 @@ export default function Dashboard() {
             {tourneeSearch ? (
               <div className="bg-white rounded-xl border border-gray-100 shadow-sm overflow-hidden">
                 <div className="px-5 py-3 bg-blue-50 border-b border-blue-100 text-sm text-blue-700 font-medium">
-                  {filteredTourneeDay.length} résultat(s) pour « {tourneeSearch} »
+                  {filteredTourneeDay.length} {t.tournee_results} « {tourneeSearch} »
                 </div>
                 <TourneeTable stops={filteredTourneeDay} showZone />
               </div>
@@ -1566,14 +1573,14 @@ export default function Dashboard() {
                           <span className="text-3xl">{ZONE_ICONS[tourneeByZone[tourneeDay].zone] ?? "📍"}</span>
                           <div>
                             <h3 className="font-bold text-gray-900 text-base">{tourneeByZone[tourneeDay].zone}</h3>
-                            <p className="text-sm text-gray-500">{tourneeByZone[tourneeDay].stops.length} PDV à visiter</p>
+                            <p className="text-sm text-gray-500">{tourneeByZone[tourneeDay].stops.length} {t.tournee_pdv_to_visit}</p>
                           </div>
                         </div>
                         <div className="flex gap-3">
                           {[
-                            { label: "SIM éligibles",   v: tourneeByZone[tourneeDay].stops.filter(s => s.priority === 1).length, color: "text-green-600", bg: "bg-green-50", border: "border-green-200" },
-                            { label: "Recharge +10€",   v: tourneeByZone[tourneeDay].stops.filter(s => s.priority === 2).length, color: "text-orange-600", bg: "bg-orange-50", border: "border-orange-200" },
-                            { label: "Portail/Perf.",   v: tourneeByZone[tourneeDay].stops.filter(s => s.priority >= 3).length,  color: "text-blue-600",   bg: "bg-blue-50",   border: "border-blue-200" },
+                            { label: t.tournee_legend_sim,      v: tourneeByZone[tourneeDay].stops.filter(s => s.priority === 1).length, color: "text-green-600",  bg: "bg-green-50",  border: "border-green-200" },
+                            { label: `${t.tournee_legend_recharge} +10€`, v: tourneeByZone[tourneeDay].stops.filter(s => s.priority === 2).length, color: "text-orange-600", bg: "bg-orange-50", border: "border-orange-200" },
+                            { label: t.tournee_legend_portail,  v: tourneeByZone[tourneeDay].stops.filter(s => s.priority >= 3).length,  color: "text-blue-600",   bg: "bg-blue-50",   border: "border-blue-200" },
                           ].map(x => (
                             <div key={x.label} className={`${x.bg} border ${x.border} rounded-lg px-3 py-2 text-center min-w-[70px]`}>
                               <div className={`text-xl font-black ${x.color}`}>{x.v}</div>
@@ -1611,8 +1618,7 @@ export default function Dashboard() {
             <div className="bg-gray-50 border border-gray-200 rounded-xl p-4 text-xs text-gray-500 flex items-start gap-3">
               <span className="text-lg">ℹ️</span>
               <span>
-                <strong className="text-gray-700">Waze :</strong> Sur mobile, ouvre directement l'app Waze avec navigation vers le PDV.
-                Sur ordinateur, ouvre Waze dans le navigateur. PDV triés par priorité SIM → recharge → performance.
+                <strong className="text-gray-700">Waze :</strong> {t.tournee_waze_hint}
               </span>
             </div>
           </div>
@@ -1623,14 +1629,14 @@ export default function Dashboard() {
           <div className="space-y-4">
             <div className="flex items-center justify-between flex-wrap gap-3">
               <div>
-                <h2 className="text-lg font-semibold text-gray-900">Portails avec solde &gt; 30€</h2>
+                <h2 className="text-lg font-semibold text-gray-900">{t.portails_title}</h2>
                 <p className="text-sm text-gray-500">
                   {refData.portailsPlus30.length} PDV ·{" "}
-                  <span className="text-green-600 font-medium">{portailEligibles35} éligibles SIM (≥ {PORTAIL_MIN_SIM}€)</span> ·{" "}
-                  <span className="text-yellow-600 font-medium">{portailProche35} à +{RECHARGE_DEMANDEE}€</span>
+                  <span className="text-green-600 font-medium">{portailEligibles35} {t.portails_eligibles} (≥ {PORTAIL_MIN_SIM}€)</span> ·{" "}
+                  <span className="text-yellow-600 font-medium">{portailProche35} {t.portails_proche}+{RECHARGE_DEMANDEE}€</span>
                 </p>
               </div>
-              <input type="search" placeholder="Rechercher…" value={portailSearch} onChange={e => setPortailSearch(e.target.value)}
+              <input type="search" placeholder={t.search_placeholder} value={portailSearch} onChange={e => setPortailSearch(e.target.value)}
                 className="border border-gray-200 rounded-lg px-3 py-2 text-sm w-56 focus:outline-none focus:ring-2 focus:ring-blue-500" />
             </div>
             <div className="bg-white rounded-xl border border-gray-100 shadow-sm overflow-hidden">
@@ -1638,8 +1644,10 @@ export default function Dashboard() {
                 <table className="w-full text-sm">
                   <thead>
                     <tr className="bg-gray-50 border-b border-gray-100">
-                      {["#","Point de vente","Ville","Dispo portail","GA's Mars","SIM éligible","Statut"].map(h => (
-                        <th key={h} className={`px-4 py-3 font-semibold text-gray-600 ${h === "#" ? "text-left" : h === "Dispo portail" || h === "GA's Mars" ? "text-right" : h === "SIM éligible" || h === "Statut" ? "text-center" : "text-left"}`}>{h}</th>
+                      {[
+                        "#", t.col_pdv, t.col_ville, t.col_dispo, "GA's Mars", t.col_sim_elig, t.col_statut
+                      ].map((h, hi) => (
+                        <th key={hi} className={`px-4 py-3 font-semibold text-gray-600 ${hi === 0 ? "text-left" : hi === 3 || hi === 4 ? "text-right" : hi === 5 || hi === 6 ? "text-center" : "text-left"}`}>{h}</th>
                       ))}
                     </tr>
                   </thead>
@@ -1662,10 +1670,10 @@ export default function Dashboard() {
                         </td>
                         <td className="px-4 py-2.5 text-center">
                           {r.portail >= PORTAIL_MIN_SIM
-                            ? <Badge color="bg-green-100 text-green-700">✓ Éligible</Badge>
+                            ? <Badge color="bg-green-100 text-green-700">✓ {t.eligible}</Badge>
                             : r.portail >= PORTAIL_MIN_SIM - RECHARGE_DEMANDEE
                             ? <Badge color="bg-yellow-100 text-yellow-700">+{RECHARGE_DEMANDEE}€</Badge>
-                            : <Badge color="bg-gray-100 text-gray-500">Non</Badge>}
+                            : <Badge color="bg-gray-100 text-gray-500">{t.non}</Badge>}
                         </td>
                         <td className="px-4 py-2.5 text-center">
                           <Badge color={r.actif === "Actif" ? "bg-green-100 text-green-700" : "bg-red-100 text-red-600"}>{r.actif}</Badge>
@@ -1675,7 +1683,7 @@ export default function Dashboard() {
                   </tbody>
                 </table>
               </div>
-              {filteredPortails.length === 0 && <div className="text-center py-12 text-gray-400">Aucun résultat</div>}
+              {filteredPortails.length === 0 && <div className="text-center py-12 text-gray-400">{t.no_results}</div>}
             </div>
           </div>
         )}
@@ -1685,10 +1693,10 @@ export default function Dashboard() {
           <div className="space-y-4">
             <div className="flex items-center justify-between flex-wrap gap-3">
               <div>
-                <h2 className="text-lg font-semibold text-gray-900">Top 50 PDV — GA's Mars 2026 (référence)</h2>
-                <p className="text-sm text-gray-500">Classement des meilleurs PDV à maintenir en avril</p>
+                <h2 className="text-lg font-semibold text-gray-900">{t.top50_title}</h2>
+                <p className="text-sm text-gray-500">{t.top50_sub}</p>
               </div>
-              <input type="search" placeholder="Rechercher…" value={top50Search} onChange={e => setTop50Search(e.target.value)}
+              <input type="search" placeholder={t.search_placeholder} value={top50Search} onChange={e => setTop50Search(e.target.value)}
                 className="border border-gray-200 rounded-lg px-3 py-2 text-sm w-56 focus:outline-none focus:ring-2 focus:ring-blue-500" />
             </div>
             <div className="bg-white rounded-xl border border-gray-100 shadow-sm overflow-hidden">
@@ -1696,8 +1704,8 @@ export default function Dashboard() {
                 <table className="w-full text-sm">
                   <thead>
                     <tr className="bg-gray-50 border-b border-gray-100">
-                      {["#","Point de vente","Ville","Déc","Jan","Fév","Mars","Total","Portail"].map(h => (
-                        <th key={h} className={`px-4 py-3 font-semibold text-gray-600 ${["Déc","Jan","Fév","Mars","Total","Portail"].includes(h) ? "text-right" : "text-left"}`}>{h}</th>
+                      {["#", t.col_pdv, t.col_ville, "Déc","Jan","Fév","Mars","Total","Portail"].map((h, hi) => (
+                        <th key={hi} className={`px-4 py-3 font-semibold text-gray-600 ${hi >= 3 ? "text-right" : "text-left"}`}>{h}</th>
                       ))}
                     </tr>
                   </thead>
@@ -1730,7 +1738,7 @@ export default function Dashboard() {
                   </tbody>
                 </table>
               </div>
-              {filteredTop50.length === 0 && <div className="text-center py-12 text-gray-400">Aucun résultat</div>}
+              {filteredTop50.length === 0 && <div className="text-center py-12 text-gray-400">{t.no_results}</div>}
             </div>
           </div>
         )}
@@ -1741,9 +1749,9 @@ export default function Dashboard() {
             {/* Résumé */}
             <div className="grid grid-cols-3 gap-4">
               {[
-                { label: "Stock total < 5", count: refData.stockFaible.length, icon: "⚠️", color: "bg-red-50 border-red-200", textColor: "text-red-600", desc: "Toutes SIM confondues" },
-                { label: "SIM Pass 9,99€ < 5", count: refData.stockSim9Faible.length, icon: "📦", color: "bg-orange-50 border-orange-200", textColor: "text-orange-600", desc: "SIM Pass 9,99€ spécifique" },
-                { label: "SIM Pass 14,99€ < 5", count: refData.stockSim14Faible.length, icon: "📦", color: "bg-yellow-50 border-yellow-200", textColor: "text-yellow-600", desc: "SIM Pass 14,99€ spécifique" },
+                { label: t.stock_total_label, count: refData.stockFaible.length, icon: "⚠️", color: "bg-red-50 border-red-200", textColor: "text-red-600", desc: t.stock_total_desc },
+                { label: t.stock_sim9_label, count: refData.stockSim9Faible.length, icon: "📦", color: "bg-orange-50 border-orange-200", textColor: "text-orange-600", desc: "SIM Pass 9,99€" },
+                { label: t.stock_sim14_label, count: refData.stockSim14Faible.length, icon: "📦", color: "bg-yellow-50 border-yellow-200", textColor: "text-yellow-600", desc: "SIM Pass 14,99€" },
               ].map(x => (
                 <div key={x.label} className={`border rounded-xl p-4 text-center ${x.color}`}>
                   <div className="text-2xl mb-1">{x.icon}</div>
@@ -1757,8 +1765,8 @@ export default function Dashboard() {
             {/* Section 1 — Stock total < 5 */}
             <div className="space-y-2">
               <div className="flex items-center gap-3">
-                <div className="bg-red-100 border border-red-200 rounded-lg px-3 py-1.5 text-sm font-bold text-red-700">⚠️ Stock total &lt; 5</div>
-                <span className="text-sm text-gray-500">{refData.stockFaible.length} PDV — toutes SIM confondues</span>
+                <div className="bg-red-100 border border-red-200 rounded-lg px-3 py-1.5 text-sm font-bold text-red-700">⚠️ {t.stock_total_label}</div>
+                <span className="text-sm text-gray-500">{refData.stockFaible.length} PDV — {t.stock_total_desc}</span>
               </div>
               <StockTable rows={refData.stockFaible} highlightCol={null} borderColor="border-red-100" headBg="bg-red-50" headText="text-red-700" />
             </div>
@@ -1766,8 +1774,8 @@ export default function Dashboard() {
             {/* Section 2 — SIM Pass 9,99€ < 5 */}
             <div className="space-y-2">
               <div className="flex items-center gap-3">
-                <div className="bg-orange-100 border border-orange-200 rounded-lg px-3 py-1.5 text-sm font-bold text-orange-700">📦 SIM Pass 9,99€ &lt; 5</div>
-                <span className="text-sm text-gray-500">{refData.stockSim9Faible.length} PDV — stock SIM 9,99€ en alerte</span>
+                <div className="bg-orange-100 border border-orange-200 rounded-lg px-3 py-1.5 text-sm font-bold text-orange-700">📦 {t.stock_sim9_label}</div>
+                <span className="text-sm text-gray-500">{refData.stockSim9Faible.length} PDV — {t.stock_sim9_desc}</span>
               </div>
               <StockTable rows={refData.stockSim9Faible} highlightCol="sim9" borderColor="border-orange-100" headBg="bg-orange-50" headText="text-orange-700" />
             </div>
@@ -1775,8 +1783,8 @@ export default function Dashboard() {
             {/* Section 3 — SIM Pass 14,99€ < 5 */}
             <div className="space-y-2">
               <div className="flex items-center gap-3">
-                <div className="bg-yellow-100 border border-yellow-200 rounded-lg px-3 py-1.5 text-sm font-bold text-yellow-700">📦 SIM Pass 14,99€ &lt; 5</div>
-                <span className="text-sm text-gray-500">{refData.stockSim14Faible.length} PDV — stock SIM 14,99€ en alerte</span>
+                <div className="bg-yellow-100 border border-yellow-200 rounded-lg px-3 py-1.5 text-sm font-bold text-yellow-700">📦 {t.stock_sim14_label}</div>
+                <span className="text-sm text-gray-500">{refData.stockSim14Faible.length} PDV — {t.stock_sim14_desc}</span>
               </div>
               <StockTable rows={refData.stockSim14Faible} highlightCol="sim14" borderColor="border-yellow-100" headBg="bg-yellow-50" headText="text-yellow-700" />
             </div>
