@@ -1,7 +1,7 @@
 import { useState, useMemo, useCallback, useRef } from "react";
 import * as XLSX from "xlsx";
 import defaultData from "@/data.json";
-import { getT, type Lang } from "@/i18n";
+import { getT, type Lang, type T } from "@/i18n";
 import {
   BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip,
   ResponsiveContainer, LineChart, Line, ReferenceLine, Legend,
@@ -192,23 +192,24 @@ const WazeIcon = () => (
   </svg>
 );
 
-function TourneeTable({ stops, showZone }: {
+function TourneeTable({ stops, showZone, t }: {
   stops: { code: string; name: string; town: string; portail: number; gasMars: number; actif: string; priority: 1|2|3|4; priorityLabel: string; priorityColor: string; objectifVisite: string; wazeUrl: string; zone: string }[];
   showZone: boolean;
+  t: T;
 }) {
-  if (stops.length === 0) return <div className="p-8 text-center text-gray-400 text-sm">Aucun PDV dans cette zone</div>;
+  if (stops.length === 0) return <div className="p-8 text-center text-gray-400 text-sm">{t.tournee_empty_zone}</div>;
   return (
     <div className="overflow-x-auto">
       <table className="w-full text-sm">
         <thead>
           <tr className="bg-gray-50 border-b border-gray-100">
             <th className="px-4 py-3 text-left font-semibold text-gray-600 w-8">#</th>
-            <th className="px-4 py-3 text-left font-semibold text-gray-600">Point de vente</th>
-            {showZone && <th className="px-4 py-3 text-left font-semibold text-gray-600">Ville</th>}
-            <th className="px-4 py-3 text-left font-semibold text-gray-600">Priorité</th>
-            <th className="px-4 py-3 text-left font-semibold text-gray-600">Objectif de la visite</th>
-            <th className="px-4 py-3 text-right font-semibold text-gray-600">Portail</th>
-            <th className="px-4 py-3 text-right font-semibold text-gray-600">GA's Mars</th>
+            <th className="px-4 py-3 text-left font-semibold text-gray-600">{t.col_pdv}</th>
+            {showZone && <th className="px-4 py-3 text-left font-semibold text-gray-600">{t.col_ville}</th>}
+            <th className="px-4 py-3 text-left font-semibold text-gray-600">{t.col_priority}</th>
+            <th className="px-4 py-3 text-left font-semibold text-gray-600">{t.col_objectif_visite}</th>
+            <th className="px-4 py-3 text-right font-semibold text-gray-600">{t.col_dispo}</th>
+            <th className="px-4 py-3 text-right font-semibold text-gray-600">{t.col_gas_mars}</th>
             <th className="px-4 py-3 text-center font-semibold text-gray-600">Waze</th>
           </tr>
         </thead>
@@ -247,20 +248,23 @@ function TourneeTable({ stops, showZone }: {
   );
 }
 
-function StockTable({ rows, highlightCol, borderColor, headBg, headText }: {
+function StockTable({ rows, highlightCol, borderColor, headBg, headText, t }: {
   rows: { code: string; name: string; town: string; sim0: number; sim9: number; sim14: number; sim19: number; total: number }[];
   highlightCol: "sim9" | "sim14" | null;
   borderColor: string; headBg: string; headText: string;
+  t: T;
 }) {
-  if (rows.length === 0) return <div className="bg-white rounded-xl border border-gray-100 p-6 text-center text-gray-400 text-sm">Aucun PDV en alerte dans cette catégorie</div>;
+  if (rows.length === 0) return <div className="bg-white rounded-xl border border-gray-100 p-6 text-center text-gray-400 text-sm">{t.stock_empty}</div>;
+  const rightCols = ["SIM 0€","SIM 9,99€","SIM 14,99€","SIM 19,99€"];
+  const headers = [t.col_pdv, t.col_ville, "SIM 0€", "SIM 9,99€", "SIM 14,99€", "SIM 19,99€", t.col_total];
   return (
     <div className={`bg-white rounded-xl border ${borderColor} shadow-sm overflow-hidden`}>
       <div className="overflow-x-auto">
         <table className="w-full text-sm">
           <thead>
             <tr className={`${headBg} border-b ${borderColor}`}>
-              {["Point de vente","Ville","SIM 0€","SIM 9,99€","SIM 14,99€","SIM 19,99€","Total"].map(h => (
-                <th key={h} className={`px-4 py-3 font-semibold ${headText} ${["SIM 0€","SIM 9,99€","SIM 14,99€","SIM 19,99€","Total"].includes(h) ? "text-right" : "text-left"}`}>{h}</th>
+              {headers.map(h => (
+                <th key={h} className={`px-4 py-3 font-semibold ${headText} ${rightCols.includes(h) || h === t.col_total ? "text-right" : "text-left"}`}>{h}</th>
               ))}
             </tr>
           </thead>
@@ -343,10 +347,10 @@ export default function Dashboard() {
 
   // Objectifs dérivés des settings (modifiables)
   const OBJ = {
-    gas: { target: settings.gasTarget, weight: settings.gasWeight, label: "GA's",            icon: "📶", color: "#3b82f6" },
-    pdv: { target: settings.pdvTarget, weight: settings.pdvWeight, label: "PDV actifs",       icon: "🏪", color: "#10b981" },
-    sim: { target: settings.simTarget, weight: settings.simWeight, label: "SIM Pass vendues", icon: "📦", color: "#8b5cf6" },
-    plv: { target: settings.plvTarget, weight: settings.plvWeight, label: "PLV déployés",     icon: "🧩", color: "#f59e0b" },
+    gas: { target: settings.gasTarget, weight: settings.gasWeight, label: "GA's",          icon: "📶", color: "#3b82f6" },
+    pdv: { target: settings.pdvTarget, weight: settings.pdvWeight, label: t.obj_pdv_label, icon: "🏪", color: "#10b981" },
+    sim: { target: settings.simTarget, weight: settings.simWeight, label: t.obj_sim_label, icon: "📦", color: "#8b5cf6" },
+    plv: { target: settings.plvTarget, weight: settings.plvWeight, label: t.obj_plv_label, icon: "🧩", color: "#f59e0b" },
   };
 
   // Active data: imported > default (March)
@@ -383,10 +387,10 @@ export default function Dashboard() {
 
   // ── Plan d'action — données semainier ────────────────────────────────────
   const planSemaines = [
-    { label: "S1 · 1–7 avr",   jours: 5 },
-    { label: "S2 · 8–14 avr",  jours: 5 },
-    { label: "S3 · 15–25 avr", jours: 4 },
-    { label: "S4 · 22–30 avr", jours: 7 },
+    { label: t.plan_s1_label, jours: 5 },
+    { label: t.plan_s2_label, jours: 5 },
+    { label: t.plan_s3_label, jours: 4 },
+    { label: t.plan_s4_label, jours: 7 },
   ];
   const planCibles = planSemaines.reduce<{ gas: number; pdv: number; sim: number; plv: number }[]>((acc, s) => {
     const prev = acc[acc.length - 1] ?? { gas: 0, pdv: 0, sim: 0, plv: 0 };
@@ -400,50 +404,50 @@ export default function Dashboard() {
   }, []);
   const planChecklist: { key: string; label: string; icon: string }[][] = [
     [
-      { key: "s1_stock",       icon: "📦", label: `Réassortir les ${g.stockFaibleCount} PDV avec stock SIM < 5` },
-      { key: "s1_sim_elig",   icon: "📶", label: `Contacter les ${portailEligibles35} PDV éligibles SIM (portail ≥ ${PORTAIL_MIN_SIM}€)` },
-      { key: "s1_top10",      icon: "🏆", label: "Visiter les 10 meilleurs PDV GA's de mars — maintenir leur cadence" },
-      { key: "s1_recharge",   icon: "⚡", label: `Proposer +${RECHARGE_DEMANDEE}€ aux ${portailProche35} PDV proches de ${PORTAIL_MIN_SIM}€` },
-      { key: "s1_inactifs",   icon: "🔄", label: `Identifier et relancer ${g.inactifsAvecPortail} PDV inactifs ayant un portail actif` },
-      { key: "s1_plv",        icon: "🧩", label: "Déployer PLV dans les PDV visités dès la première visite" },
-      { key: "s1_bilan",      icon: "📋", label: "Bilan S1 vendredi : GA's atteints ? PDV actifs ? SIM vendues ?" },
+      { key: "s1_stock",      icon: "📦", label: t.checklist_s1_stock(g.stockFaibleCount) },
+      { key: "s1_sim_elig",   icon: "📶", label: t.checklist_s1_sim_elig(portailEligibles35, PORTAIL_MIN_SIM) },
+      { key: "s1_top10",      icon: "🏆", label: t.checklist_s1_top10 },
+      { key: "s1_recharge",   icon: "⚡", label: t.checklist_s1_recharge(RECHARGE_DEMANDEE, portailProche35, PORTAIL_MIN_SIM) },
+      { key: "s1_inactifs",   icon: "🔄", label: t.checklist_s1_inactifs(g.inactifsAvecPortail) },
+      { key: "s1_plv",        icon: "🧩", label: t.checklist_s1_plv },
+      { key: "s1_bilan",      icon: "📋", label: t.checklist_s1_bilan },
     ],
     [
-      { key: "s2_suivi_sim",  icon: "📦", label: "Relancer les PDV éligibles SIM pas encore convertis en S1" },
-      { key: "s2_top50",      icon: "🏆", label: "Couvrir les 50 meilleurs PDV mars — 1 visite chacun minimum" },
-      { key: "s2_recharge",   icon: "⚡", label: "Finaliser les recharges portail → rendre max de PDV éligibles SIM" },
-      { key: "s2_nouveaux",   icon: "🆕", label: "Activer 20 nouveaux PDV (minimum 1 GA chacun)" },
-      { key: "s2_plv_zone",   icon: "🧩", label: "Focus PLV Zone Dijon + Zone Chalon (plus denses)" },
-      { key: "s2_ga_rythme",  icon: "📶", label: `Maintenir ≥ ${gasParJour} GA's/jour — point quotidien chiffres` },
-      { key: "s2_bilan",      icon: "📋", label: `Bilan S2 : vérifier cumul ≥ ${planCibles[1]?.gas ?? 0} GA's · ${planCibles[1]?.pdv ?? 0} PDV` },
+      { key: "s2_suivi_sim",  icon: "📦", label: t.checklist_s2_suivi_sim },
+      { key: "s2_top50",      icon: "🏆", label: t.checklist_s2_top50 },
+      { key: "s2_recharge",   icon: "⚡", label: t.checklist_s2_recharge },
+      { key: "s2_nouveaux",   icon: "🆕", label: t.checklist_s2_nouveaux },
+      { key: "s2_plv_zone",   icon: "🧩", label: t.checklist_s2_plv_zone },
+      { key: "s2_ga_rythme",  icon: "📶", label: t.checklist_s2_ga_rythme(gasParJour) },
+      { key: "s2_bilan",      icon: "📋", label: t.checklist_s2_bilan(planCibles[1]?.gas ?? 0, planCibles[1]?.pdv ?? 0) },
     ],
     [
-      { key: "s3_pdv_inter",  icon: "🏪", label: "Visites PDV intermédiaires (portail 15-30€) — booster GA's" },
-      { key: "s3_sim_relance",icon: "📦", label: "Relance SIM Pass sur tous les PDV éligibles non encore acheteurs" },
-      { key: "s3_plv",        icon: "🧩", label: `Accélérer PLV → cap ${planCibles[2]?.plv ?? 127} PLV cumulés fin S3 (objectif ${OBJ.plv.target})` },
-      { key: "s3_zones",      icon: "🌊", label: "Couvrir Zone Nevers/Cosne + Zone Auxerre/Sens cette semaine" },
-      { key: "s3_actifs",     icon: "✅", label: `Valider ≥ ${planCibles[2]?.pdv ?? 0} PDV actifs cumul — pointer la liste` },
-      { key: "s3_bilan",      icon: "📋", label: `Bilan S3 : cumul GA's ≥ ${planCibles[2]?.gas ?? 0} · SIM ≥ ${planCibles[2]?.sim ?? 0}` },
+      { key: "s3_pdv_inter",   icon: "🏪", label: t.checklist_s3_pdv_inter },
+      { key: "s3_sim_relance", icon: "📦", label: t.checklist_s3_sim_relance },
+      { key: "s3_plv",         icon: "🧩", label: t.checklist_s3_plv(planCibles[2]?.plv ?? 127, OBJ.plv.target) },
+      { key: "s3_zones",       icon: "🌊", label: t.checklist_s3_zones },
+      { key: "s3_actifs",      icon: "✅", label: t.checklist_s3_actifs(planCibles[2]?.pdv ?? 0) },
+      { key: "s3_bilan",       icon: "📋", label: t.checklist_s3_bilan(planCibles[2]?.gas ?? 0, planCibles[2]?.sim ?? 0) },
     ],
     [
-      { key: "s4_sprint_gas", icon: "🚀", label: `Sprint GA's : combler l'écart vers 850 (${gasParJour}/jour minimum)` },
-      { key: "s4_sim_final",  icon: "📦", label: "Fermer les 50 SIM Pass — relancer tout PDV éligible non converti" },
-      { key: "s4_pdv_160",    icon: "🏪", label: "Confirmer 160 PDV actifs — appel téléphonique si non visité" },
-      { key: "s4_plv_close",  icon: "🧩", label: "Compléter 190 PLV avant le 28 avril" },
-      { key: "s4_zone_macon", icon: "🌾", label: "Zone Mâcon/Bresse — dernière tournée de la semaine" },
-      { key: "s4_verif_data", icon: "📊", label: "Importer fichier Excel final — vérifier tous les indicateurs" },
-      { key: "s4_bilan",      icon: "🎯", label: "Bilan final : score /100 · préparer rapport mai" },
+      { key: "s4_sprint_gas", icon: "🚀", label: t.checklist_s4_sprint_gas(gasParJour) },
+      { key: "s4_sim_final",  icon: "📦", label: t.checklist_s4_sim_final },
+      { key: "s4_pdv_160",    icon: "🏪", label: t.checklist_s4_pdv_160 },
+      { key: "s4_plv_close",  icon: "🧩", label: t.checklist_s4_plv_close },
+      { key: "s4_zone_macon", icon: "🌾", label: t.checklist_s4_zone_macon },
+      { key: "s4_verif_data", icon: "📊", label: t.checklist_s4_verif_data },
+      { key: "s4_bilan",      icon: "🎯", label: t.checklist_s4_bilan },
     ],
   ];
 
   // Evolution chart (Mars reference + April target)
   const evolutionGAs = [
-    { mois: "Déc", gas: marchData.globalStats.totalGAsDec, type: "historique" },
-    { mois: "Jan", gas: marchData.globalStats.totalGAsJan, type: "historique" },
-    { mois: "Fév", gas: marchData.globalStats.totalGAsFev, type: "historique" },
-    { mois: "Mars", gas: marchData.globalStats.totalGAsMars, type: "historique" },
-    { mois: "Avr réalisé", gas: avrilRealise.gas, type: "realise" },
-    { mois: "Avr objectif", gas: OBJ.gas.target, type: "objectif" },
+    { mois: t.month_dec,         gas: marchData.globalStats.totalGAsDec,  type: "historique" },
+    { mois: t.month_jan,         gas: marchData.globalStats.totalGAsJan,  type: "historique" },
+    { mois: t.month_feb,         gas: marchData.globalStats.totalGAsFev,  type: "historique" },
+    { mois: t.month_mars,        gas: marchData.globalStats.totalGAsMars, type: "historique" },
+    { mois: t.chart_avr_realise, gas: avrilRealise.gas,                   type: "realise" },
+    { mois: t.chart_avr_objectif, gas: OBJ.gas.target,                   type: "objectif" },
   ];
 
   const topGasChart = useMemo(() =>
@@ -498,16 +502,16 @@ export default function Dashboard() {
       let score = 0;
 
       if (r.portail >= PORTAIL_MIN_SIM) {
-        priority = 1; priorityLabel = "SIM éligible"; priorityColor = "bg-green-100 text-green-700";
-        objectifVisite = `Vente SIM Pass + GA's (portail ${r.portail.toFixed(2)}€ ≥ ${PORTAIL_MIN_SIM}€)`;
+        priority = 1; priorityLabel = t.prio_sim_elig; priorityColor = "bg-green-100 text-green-700";
+        objectifVisite = t.obj_visite_sim(r.portail.toFixed(2), PORTAIL_MIN_SIM);
         score = 100 + r.gasMars;
       } else if (r.portail >= PORTAIL_MIN_SIM - RECHARGE_DEMANDEE) {
-        priority = 2; priorityLabel = `Recharge +${RECHARGE_DEMANDEE}€`; priorityColor = "bg-orange-100 text-orange-700";
-        objectifVisite = `Demander +${RECHARGE_DEMANDEE}€ → éligible SIM (portail ${r.portail.toFixed(2)}€)`;
+        priority = 2; priorityLabel = t.prio_recharge(RECHARGE_DEMANDEE); priorityColor = "bg-orange-100 text-orange-700";
+        objectifVisite = t.obj_visite_recharge(RECHARGE_DEMANDEE, r.portail.toFixed(2));
         score = 80 + r.gasMars;
       } else {
-        priority = 3; priorityLabel = "Portail actif"; priorityColor = "bg-blue-100 text-blue-700";
-        objectifVisite = `GA's + PLV (portail ${r.portail.toFixed(2)}€)`;
+        priority = 3; priorityLabel = t.prio_portail_actif; priorityColor = "bg-blue-100 text-blue-700";
+        objectifVisite = t.obj_visite_portail(r.portail.toFixed(2));
         score = 60 + r.gasMars;
       }
       if (r.gasMars >= 20) score += 20;
@@ -530,8 +534,8 @@ export default function Dashboard() {
       const wazeUrl = `https://waze.com/ul?q=${encodeURIComponent(r.name + " " + r.town)}&navigate=yes`;
       byCode.set(r.code, {
         code: r.code, name: r.name, town: r.town, portail: r.portail, gasMars: r.mars, actif: r.actif,
-        priority: 3, priorityLabel: "Top performer", priorityColor: "bg-blue-100 text-blue-700",
-        objectifVisite: `Maintenir + booster les GA's (réf. Mars : ${r.mars} GA's)`,
+        priority: 3, priorityLabel: t.prio_top_performer, priorityColor: "bg-blue-100 text-blue-700",
+        objectifVisite: t.obj_visite_top(r.mars),
         score: 50 + r.mars, wazeUrl, zone,
       });
     }
@@ -583,7 +587,7 @@ export default function Dashboard() {
   // ── Import handlers ──────────────────────────────────────────────────────
   const handleFile = useCallback(async (file: File) => {
     if (!file.name.endsWith(".xlsx") && !file.name.endsWith(".xls")) {
-      setImportError("Format non supporté. Veuillez importer un fichier .xlsx ou .xls");
+      setImportError(t.import_format_error);
       return;
     }
     setImporting(true);
@@ -595,7 +599,7 @@ export default function Dashboard() {
       const buffer = await file.arrayBuffer();
       const wb = XLSX.read(new Uint8Array(buffer), { type: "array" });
       const sheetName = wb.SheetNames.find(n => n === "DATA") ?? wb.SheetNames[0];
-      if (!sheetName) throw new Error("Aucune feuille trouvée dans le fichier.");
+      if (!sheetName) throw new Error(t.import_no_sheet);
       const ws = wb.Sheets[sheetName];
       const rows = XLSX.utils.sheet_to_json(ws, { defval: "" }) as any[];
 
@@ -628,11 +632,11 @@ export default function Dashboard() {
         setAvailableReps(reps);
       }
     } catch (e: any) {
-      setImportError(e.message ?? "Erreur lors de la lecture du fichier.");
+      setImportError(e.message ?? t.import_read_error);
     } finally {
       setImporting(false);
     }
-  }, [settings]);
+  }, [settings, t]);
 
   const handlePickRep = useCallback((repName: string) => {
     if (!rawRows) return;
@@ -1127,32 +1131,32 @@ export default function Dashboard() {
                 {[
                   {
                     rank: 1, color: "bg-red-500", badgeColor: "bg-red-50 border-red-200",
-                    title: `Réassortir ${g.stockFaibleCount} PDV en rupture imminente (stock < 5 SIM)`,
-                    detail: "Sans stock, aucune vente SIM possible. C'est le prérequis à tout le reste.",
+                    title: t.top5_a1_title(g.stockFaibleCount),
+                    detail: t.top5_a1_detail,
                     icon: "📦",
                   },
                   {
                     rank: 2, color: "bg-green-500", badgeColor: "bg-green-50 border-green-200",
-                    title: `Contacter immédiatement les ${portailEligibles35} PDV éligibles SIM (portail ≥ ${PORTAIL_MIN_SIM}€)`,
-                    detail: `50 SIM sur ${portailEligibles35} éligibles = taux de conversion de ${Math.ceil(50/Math.max(portailEligibles35,1)*100)}% seulement. Objectif atteignable dès S1-S2.`,
+                    title: t.top5_a2_title(portailEligibles35, PORTAIL_MIN_SIM),
+                    detail: t.top5_a2_detail(portailEligibles35, Math.ceil(OBJ.sim.target/Math.max(portailEligibles35,1)*100)),
                     icon: "📶",
                   },
                   {
                     rank: 3, color: "bg-blue-500", badgeColor: "bg-blue-50 border-blue-200",
-                    title: `Maintenir les ${refData.top50GAs.length} meilleurs PDV GA's de mars en activité`,
-                    detail: `Ils ont généré ${refData.top50GAs.reduce((s,r)=>s+r.mars,0)} GA's en mars. Maintenir cette base = 70%+ de l'objectif GA's.`,
+                    title: t.top5_a3_title(refData.top50GAs.length),
+                    detail: t.top5_a3_detail(refData.top50GAs.reduce((s,r)=>s+r.mars,0)),
                     icon: "🏆",
                   },
                   {
                     rank: 4, color: "bg-orange-500", badgeColor: "bg-orange-50 border-orange-200",
-                    title: `Demander +${RECHARGE_DEMANDEE}€ aux ${portailProche35} PDV proches de ${PORTAIL_MIN_SIM}€`,
-                    detail: `Convertir ces PDV en éligibles SIM = +${portailProche35} PDV supplémentaires pour vendre des SIM Pass.`,
+                    title: t.top5_a4_title(RECHARGE_DEMANDEE, portailProche35, PORTAIL_MIN_SIM),
+                    detail: t.top5_a4_detail(portailProche35),
                     icon: "⚡",
                   },
                   {
                     rank: 5, color: "bg-amber-400", badgeColor: "bg-amber-50 border-amber-200",
-                    title: `Réactiver ${g.inactifsAvecPortail} PDV inactifs ayant un portail actif`,
-                    detail: `Chaque PDV réactivé = +1 PDV actif ET des GA's supplémentaires. Double impact sur le score.`,
+                    title: t.top5_a5_title(g.inactifsAvecPortail),
+                    detail: t.top5_a5_detail,
                     icon: "🔄",
                   },
                 ].map(a => (
@@ -1224,21 +1228,21 @@ export default function Dashboard() {
                 <div className="bg-blue-100 rounded-lg p-3 text-2xl flex-shrink-0">📶</div>
                 <div className="flex-1">
                   <div className="flex items-center justify-between flex-wrap gap-2">
-                    <h3 className="font-bold text-gray-900">GA's — 0 → 850 (40% du score)</h3>
-                    <Badge color="bg-blue-100 text-blue-700">{gasParJour} GA's / jour ouvré</Badge>
+                    <h3 className="font-bold text-gray-900">{t.plan_gas_axe_title(OBJ.gas.target, OBJ.gas.weight)}</h3>
+                    <Badge color="bg-blue-100 text-blue-700">{t.plan_gas_day_badge(gasParJour)}</Badge>
                   </div>
                   <div className="mt-3 space-y-2 text-sm">
                     <div className="flex items-start gap-2">
                       <span className="text-blue-500 font-bold flex-shrink-0 mt-0.5">1.</span>
-                      <span className="text-gray-700"><strong>Top 50 PDV performants</strong> (référence Mars) : visiter en priorité les {refData.top50GAs.length} meilleurs PDV de mars. Ils représentent le volume le plus concentré. En maintenant leur cadence de mars, ils peuvent générer ~{refData.top50GAs.reduce((s,r)=>s+r.mars,0)} GA's.</span>
+                      <span className="text-gray-700"><strong>{t.plan_gas_p1_title(refData.top50GAs.length)}</strong>{t.plan_gas_p1_text(refData.top50GAs.length, refData.top50GAs.reduce((s,r)=>s+r.mars,0))}</span>
                     </div>
                     <div className="flex items-start gap-2">
                       <span className="text-blue-500 font-bold flex-shrink-0 mt-0.5">2.</span>
-                      <span className="text-gray-700"><strong>Réactiver {g.inactifsAvecPortail} PDV inactifs</strong> qui ont un portail actif. Même 1 GA par PDV = +{g.inactifsAvecPortail} GA's potentiels, soit {Math.round(g.inactifsAvecPortail / OBJ.gas.target * 100)}% de l'objectif.</span>
+                      <span className="text-gray-700"><strong>{t.plan_gas_p2_title(g.inactifsAvecPortail)}</strong>{t.plan_gas_p2_text(g.inactifsAvecPortail, Math.round(g.inactifsAvecPortail / OBJ.gas.target * 100))}</span>
                     </div>
                     <div className="flex items-start gap-2">
                       <span className="text-blue-500 font-bold flex-shrink-0 mt-0.5">3.</span>
-                      <span className="text-gray-700"><strong>Portails &gt; 30€</strong> : {g.portailsPlus30Count} PDV ont du crédit disponible non utilisé — levier direct pour déclencher des GA's.</span>
+                      <span className="text-gray-700"><strong>{t.plan_gas_p3_title}</strong>{t.plan_gas_p3_text(g.portailsPlus30Count)}</span>
                     </div>
                   </div>
                 </div>
@@ -1251,21 +1255,21 @@ export default function Dashboard() {
                 <div className="bg-green-100 rounded-lg p-3 text-2xl flex-shrink-0">🏪</div>
                 <div className="flex-1">
                   <div className="flex items-center justify-between flex-wrap gap-2">
-                    <h3 className="font-bold text-gray-900">PDV actifs — 0 → 160 (25% du score)</h3>
-                    <Badge color="bg-green-100 text-green-700">{pdvParSemaine} PDV à activer / semaine</Badge>
+                    <h3 className="font-bold text-gray-900">{t.plan_pdv_axe_title(OBJ.pdv.target, OBJ.pdv.weight)}</h3>
+                    <Badge color="bg-green-100 text-green-700">{t.plan_pdv_week_badge(pdvParSemaine)}</Badge>
                   </div>
                   <div className="mt-3 space-y-2 text-sm">
                     <div className="flex items-start gap-2">
                       <span className="text-green-500 font-bold flex-shrink-0 mt-0.5">1.</span>
-                      <span className="text-gray-700"><strong>Base solide de mars</strong> : 190 PDV étaient actifs en mars. Maintenir cette base = objectif dépassé dès la 1ère semaine si les PDV reproduisent leur comportement.</span>
+                      <span className="text-gray-700"><strong>{t.plan_pdv_p1_title}</strong>{t.plan_pdv_p1_text(marchData.globalStats.actifsMars)}</span>
                     </div>
                     <div className="flex items-start gap-2">
                       <span className="text-green-500 font-bold flex-shrink-0 mt-0.5">2.</span>
-                      <span className="text-gray-700"><strong>Objectif 40 PDV / semaine</strong> à confirmer actifs (au moins 1 GA). Répartir les visites terrain sur 4 semaines : semaine 1 focus Top 50, semaine 2-3 PDV intermédiaires, semaine 4 nouveaux PDV.</span>
+                      <span className="text-gray-700"><strong>{t.plan_pdv_p2_title(pdvParSemaine)}</strong>{t.plan_pdv_p2_text}</span>
                     </div>
                     <div className="flex items-start gap-2">
                       <span className="text-green-500 font-bold flex-shrink-0 mt-0.5">3.</span>
-                      <span className="text-gray-700"><strong>263 PDV ont un portail activé</strong> — cibler ceux qui n'ont pas fait de GA en mars pour les convertir en actifs avril.</span>
+                      <span className="text-gray-700"><strong>{t.plan_pdv_p3_title(marchData.globalStats.portailActive)}</strong>{t.plan_pdv_p3_text}</span>
                     </div>
                   </div>
                 </div>
@@ -1278,44 +1282,44 @@ export default function Dashboard() {
                 <div className="bg-purple-100 rounded-lg p-3 text-2xl flex-shrink-0">📦</div>
                 <div className="flex-1">
                   <div className="flex items-center justify-between flex-wrap gap-2">
-                    <h3 className="font-bold text-gray-900">SIM Pass — 0 → 50 vendues (25% du score)</h3>
-                    <Badge color="bg-purple-100 text-purple-700">{simParSemaine} SIM / semaine</Badge>
+                    <h3 className="font-bold text-gray-900">{t.plan_sim_axe_title(OBJ.sim.target, OBJ.sim.weight)}</h3>
+                    <Badge color="bg-purple-100 text-purple-700">{t.plan_sim_week_badge(simParSemaine)}</Badge>
                   </div>
                   <div className="mt-3 space-y-2 text-sm">
                     <div className="flex items-start gap-2 p-3 bg-amber-50 border border-amber-200 rounded-lg">
                       <span className="text-amber-500 font-bold flex-shrink-0">⚡</span>
                       <span className="text-gray-700">
-                        <strong>Condition obligatoire : portail ≥ {PORTAIL_MIN_SIM}€</strong> pour vendre une SIM Pass.
+                        <strong>{t.plan_sim_condition(PORTAIL_MIN_SIM)}</strong>
                       </span>
                     </div>
                     <div className="grid grid-cols-3 gap-3 my-2">
                       <div className="bg-green-50 border border-green-200 rounded-lg p-3 text-center">
                         <div className="text-green-700 font-black text-2xl">{portailEligibles35}</div>
-                        <div className="text-green-700 text-xs font-medium mt-1">PDV éligibles maintenant</div>
-                        <div className="text-green-600 text-xs">Portail ≥ {PORTAIL_MIN_SIM}€</div>
+                        <div className="text-green-700 text-xs font-medium mt-1">{t.plan_sim_elig_now}</div>
+                        <div className="text-green-600 text-xs">{t.col_dispo} ≥ {PORTAIL_MIN_SIM}€</div>
                       </div>
                       <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-3 text-center">
                         <div className="text-yellow-700 font-black text-2xl">{portailProche35}</div>
-                        <div className="text-yellow-700 text-xs font-medium mt-1">PDV à +{RECHARGE_DEMANDEE}€</div>
-                        <div className="text-yellow-600 text-xs">Entre {PORTAIL_MIN_SIM - RECHARGE_DEMANDEE}€ et {PORTAIL_MIN_SIM}€</div>
+                        <div className="text-yellow-700 text-xs font-medium mt-1">{t.plan_sim_at_topup(RECHARGE_DEMANDEE)}</div>
+                        <div className="text-yellow-600 text-xs">{t.plan_sim_range(PORTAIL_MIN_SIM - RECHARGE_DEMANDEE, PORTAIL_MIN_SIM)}</div>
                       </div>
                       <div className="bg-blue-50 border border-blue-200 rounded-lg p-3 text-center">
                         <div className="text-blue-700 font-black text-2xl">{portailEligibles35 + portailProche35}</div>
-                        <div className="text-blue-700 text-xs font-medium mt-1">Total mobilisables</div>
-                        <div className="text-blue-600 text-xs">Dont {portailProche35} avec recharge {RECHARGE_DEMANDEE}€</div>
+                        <div className="text-blue-700 text-xs font-medium mt-1">{t.plan_sim_total_mob}</div>
+                        <div className="text-blue-600 text-xs">{t.plan_sim_total_sub(portailProche35, RECHARGE_DEMANDEE)}</div>
                       </div>
                     </div>
                     <div className="flex items-start gap-2">
                       <span className="text-purple-500 font-bold flex-shrink-0 mt-0.5">1.</span>
-                      <span className="text-gray-700"><strong>Contacter immédiatement les {portailEligibles35} PDV éligibles</strong> pour proposer les SIM Pass. 50 ventes sur {portailEligibles35} PDV = taux de conversion de seulement {Math.ceil(50/portailEligibles35 * 100)}%.</span>
+                      <span className="text-gray-700"><strong>{t.plan_sim_p1_title(portailEligibles35)}</strong>{t.plan_sim_p1_text(portailEligibles35, OBJ.sim.target, Math.ceil(OBJ.sim.target/Math.max(portailEligibles35,1)*100))}</span>
                     </div>
                     <div className="flex items-start gap-2">
                       <span className="text-purple-500 font-bold flex-shrink-0 mt-0.5">2.</span>
-                      <span className="text-gray-700"><strong>Demander {RECHARGE_DEMANDEE}€ aux {portailProche35} PDV proches</strong> pour les rendre éligibles rapidement. Argument : crédit supplémentaire = plus de ventes SIM = plus de revenus.</span>
+                      <span className="text-gray-700"><strong>{t.plan_sim_p2_title(RECHARGE_DEMANDEE, portailProche35)}</strong>{t.plan_sim_p2_text}</span>
                     </div>
                     <div className="flex items-start gap-2">
                       <span className="text-red-500 font-bold flex-shrink-0 mt-0.5">⚠</span>
-                      <span className="text-gray-700"><strong>{g.stockFaibleCount} PDV en rupture imminente</strong> (stock &lt; 5 SIM) — réassortir avant toute visite commerciale SIM.</span>
+                      <span className="text-gray-700"><strong>{t.plan_sim_p3_title(g.stockFaibleCount)}</strong>{t.plan_sim_p3_text}</span>
                     </div>
                   </div>
                 </div>
@@ -1328,21 +1332,21 @@ export default function Dashboard() {
                 <div className="bg-amber-100 rounded-lg p-3 text-2xl flex-shrink-0">🧩</div>
                 <div className="flex-1">
                   <div className="flex items-center justify-between flex-wrap gap-2">
-                    <h3 className="font-bold text-gray-900">PLV déployés — 0 → 190 (10% du score)</h3>
-                    <Badge color="bg-amber-100 text-amber-700">{Math.ceil(OBJ.plv.target / 4)} PLV / semaine</Badge>
+                    <h3 className="font-bold text-gray-900">{t.plan_plv_axe_title(OBJ.plv.target, OBJ.plv.weight)}</h3>
+                    <Badge color="bg-amber-100 text-amber-700">{t.plan_plv_week_badge(Math.ceil(OBJ.plv.target / 4))}</Badge>
                   </div>
                   <div className="mt-3 space-y-2 text-sm">
                     <div className="flex items-start gap-2">
                       <span className="text-amber-500 font-bold flex-shrink-0 mt-0.5">1.</span>
-                      <span className="text-gray-700"><strong>En mars : 96 portails rechargés</strong> (référence PLV). L'objectif est 190 — il faut doubler. Objectif : 48 PLV déployés par semaine.</span>
+                      <span className="text-gray-700"><strong>{t.plan_plv_p1_title}</strong>{t.plan_plv_p1_text(OBJ.plv.target, Math.ceil(OBJ.plv.target / 4))}</span>
                     </div>
                     <div className="flex items-start gap-2">
                       <span className="text-amber-500 font-bold flex-shrink-0 mt-0.5">2.</span>
-                      <span className="text-gray-700"><strong>{g.portailActive - g.portailRecharge} PDV ont le portail activé mais n'ont jamais rechargé</strong> — potentiel direct pour faire monter le compteur PLV en les incitant à recharger.</span>
+                      <span className="text-gray-700"><strong>{t.plan_plv_p2_title(g.portailActive - g.portailRecharge)}</strong>{t.plan_plv_p2_text}</span>
                     </div>
                     <div className="flex items-start gap-2">
                       <span className="text-amber-500 font-bold flex-shrink-0 mt-0.5">3.</span>
-                      <span className="text-gray-700"><strong>Lier PLV et SIM</strong> : un PDV avec portail rechargé ≥ 35€ cumule PLV + éligibilité SIM. Prioriser ces cibles pour un double effet sur le score.</span>
+                      <span className="text-gray-700"><strong>{t.plan_plv_p3_title}</strong>{t.plan_plv_p3_text(PORTAIL_MIN_SIM)}</span>
                     </div>
                   </div>
                 </div>
@@ -1351,13 +1355,13 @@ export default function Dashboard() {
 
             {/* Planning 4 semaines */}
             <div className="bg-white rounded-xl border border-gray-100 shadow-sm p-5">
-              <h3 className="font-bold text-gray-900 mb-4">Planning type — 4 semaines Avril</h3>
+              <h3 className="font-bold text-gray-900 mb-4">{t.plan_planning_title}</h3>
               <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
                 {[
-                  { sem: "S1 — 1-7 Avr",   focus: "Réassortiment SIM + Top 50 GA's",  actions: [`Réassortir ${g.stockFaibleCount} PDV en rupture`, `Visiter les ${portailEligibles35} PDV éligibles SIM`, "Confirmer les 50 meilleurs PDV Mars"], color: "border-red-300 bg-red-50" },
-                  { sem: "S2 — 8-14 Avr",  focus: "Recharges portail + SIM Pass",      actions: [`Demander ${RECHARGE_DEMANDEE}€ aux ${portailProche35} PDV proches 35€`, "Vente SIM Pass sur éligibles", "Réactiver 40 PDV inactifs"], color: "border-orange-300 bg-orange-50" },
-                  { sem: "S3 — 15-21 Avr", focus: "Montée en puissance GA's + PLV",    actions: ["Visites PDV intermédiaires", "Booster portails rechargés → 190 PLV", "Suivi et relance des actifs"], color: "border-blue-300 bg-blue-50" },
-                  { sem: "S4 — 22-30 Avr", focus: "Sprint final — fermeture mois",     actions: ["Relance des PDV proches d'une vente SIM", "Consolidation GA's pour atteindre 850", "Bilan et prép. données mai"], color: "border-green-300 bg-green-50" },
+                  { sem: t.plan_s1_sem, focus: t.plan_s1_focus, actions: [t.plan_s1_a1(g.stockFaibleCount), t.plan_s1_a2(portailEligibles35), t.plan_s1_a3], color: "border-red-300 bg-red-50" },
+                  { sem: t.plan_s2_sem, focus: t.plan_s2_focus, actions: [t.plan_s2_a1(RECHARGE_DEMANDEE, portailProche35), t.plan_s2_a2, t.plan_s2_a3], color: "border-orange-300 bg-orange-50" },
+                  { sem: t.plan_s3_sem, focus: t.plan_s3_focus, actions: [t.plan_s3_a1, t.plan_s3_a2(OBJ.plv.target), t.plan_s3_a3], color: "border-blue-300 bg-blue-50" },
+                  { sem: t.plan_s4_sem, focus: t.plan_s4_focus, actions: [t.plan_s4_a1, t.plan_s4_a2(OBJ.gas.target), t.plan_s4_a3], color: "border-green-300 bg-green-50" },
                 ].map(s => (
                   <div key={s.sem} className={`border rounded-xl p-4 ${s.color}`}>
                     <div className="font-bold text-gray-800 text-sm">{s.sem}</div>
@@ -1534,7 +1538,7 @@ export default function Dashboard() {
                 <div className="px-5 py-3 bg-blue-50 border-b border-blue-100 text-sm text-blue-700 font-medium">
                   {filteredTourneeDay.length} {t.tournee_results} « {tourneeSearch} »
                 </div>
-                <TourneeTable stops={filteredTourneeDay} showZone />
+                <TourneeTable stops={filteredTourneeDay} showZone t={t} />
               </div>
             ) : (
               <>
@@ -1605,7 +1609,7 @@ export default function Dashboard() {
                             <span className="font-semibold text-gray-800 text-sm">📍 {capName(town)}</span>
                             <span className="text-xs text-gray-500">{townStops.length} PDV</span>
                           </div>
-                          <TourneeTable stops={townStops} showZone={false} />
+                          <TourneeTable stops={townStops} showZone={false} t={t} />
                         </div>
                       ));
                     })()}
@@ -1768,7 +1772,7 @@ export default function Dashboard() {
                 <div className="bg-red-100 border border-red-200 rounded-lg px-3 py-1.5 text-sm font-bold text-red-700">⚠️ {t.stock_total_label}</div>
                 <span className="text-sm text-gray-500">{refData.stockFaible.length} PDV — {t.stock_total_desc}</span>
               </div>
-              <StockTable rows={refData.stockFaible} highlightCol={null} borderColor="border-red-100" headBg="bg-red-50" headText="text-red-700" />
+              <StockTable rows={refData.stockFaible} highlightCol={null} borderColor="border-red-100" headBg="bg-red-50" headText="text-red-700" t={t} />
             </div>
 
             {/* Section 2 — SIM Pass 9,99€ < 5 */}
@@ -1777,7 +1781,7 @@ export default function Dashboard() {
                 <div className="bg-orange-100 border border-orange-200 rounded-lg px-3 py-1.5 text-sm font-bold text-orange-700">📦 {t.stock_sim9_label}</div>
                 <span className="text-sm text-gray-500">{refData.stockSim9Faible.length} PDV — {t.stock_sim9_desc}</span>
               </div>
-              <StockTable rows={refData.stockSim9Faible} highlightCol="sim9" borderColor="border-orange-100" headBg="bg-orange-50" headText="text-orange-700" />
+              <StockTable rows={refData.stockSim9Faible} highlightCol="sim9" borderColor="border-orange-100" headBg="bg-orange-50" headText="text-orange-700" t={t} />
             </div>
 
             {/* Section 3 — SIM Pass 14,99€ < 5 */}
@@ -1786,7 +1790,7 @@ export default function Dashboard() {
                 <div className="bg-yellow-100 border border-yellow-200 rounded-lg px-3 py-1.5 text-sm font-bold text-yellow-700">📦 {t.stock_sim14_label}</div>
                 <span className="text-sm text-gray-500">{refData.stockSim14Faible.length} PDV — {t.stock_sim14_desc}</span>
               </div>
-              <StockTable rows={refData.stockSim14Faible} highlightCol="sim14" borderColor="border-yellow-100" headBg="bg-yellow-50" headText="text-yellow-700" />
+              <StockTable rows={refData.stockSim14Faible} highlightCol="sim14" borderColor="border-yellow-100" headBg="bg-yellow-50" headText="text-yellow-700" t={t} />
             </div>
           </div>
         )}

@@ -78,6 +78,11 @@ const translations = {
     obj_note_sim: (t: number) => `SIM Pass vendues en avril — objectif : ${t}. Condition portail ≥ 35€.`,
     obj_note_plv: (t: number) => `PLV déployés en avril — objectif : ${t} portails rechargés.`,
 
+    // OBJ labels
+    obj_pdv_label: "PDV actifs",
+    obj_sim_label: "SIM Pass vendues",
+    obj_plv_label: "PLV déployés",
+
     // Plan d'action
     plan_title: "Plan d'action — 0 → Objectifs Avril 2026",
     plan_jours: "j ouvrables",
@@ -97,6 +102,42 @@ const translations = {
     plan_top5_title: "Top 5 — Actions à faire en priorité absolue",
     plan_checklist_title: "Checklist hebdomadaire",
     plan_reset_week: "Réinitialiser cette semaine",
+
+    // planSemaines labels (baromètre + sélecteur)
+    plan_s1_label: "S1 · 1–7 avr",
+    plan_s2_label: "S2 · 8–14 avr",
+    plan_s3_label: "S3 · 15–21 avr",
+    plan_s4_label: "S4 · 22–30 avr",
+
+    // Chart month labels
+    month_dec: "Déc",
+    month_jan: "Jan",
+    month_feb: "Fév",
+    month_mars: "Mars",
+    chart_avr_realise: "Avr réalisé",
+    chart_avr_objectif: "Avr objectif",
+
+    // Priority labels (tournée)
+    prio_sim_elig: "SIM éligible",
+    prio_recharge: (n: number) => `Recharge +${n}€`,
+    prio_portail_actif: "Portail actif",
+    prio_top_performer: "Top performer",
+
+    // objectifVisite texts (tournée)
+    obj_visite_sim: (portail: string, min: number) => `Vente SIM Pass + GA's (portail ${portail}€ ≥ ${min}€)`,
+    obj_visite_recharge: (recharge: number, portail: string) => `Demander +${recharge}€ → éligible SIM (portail ${portail}€)`,
+    obj_visite_portail: (portail: string) => `GA's + PLV (portail ${portail}€)`,
+    obj_visite_top: (mars: number) => `Maintenir + booster les GA's (réf. Mars : ${mars} GA's)`,
+
+    // TourneeTable columns & empty state
+    col_priority: "Priorité",
+    col_objectif_visite: "Objectif de la visite",
+    col_gas_mars: "GA's Mars",
+    tournee_empty_zone: "Aucun PDV dans cette zone",
+
+    // StockTable empty state
+    stock_empty: "Aucun PDV en alerte dans cette catégorie",
+    col_total: "Total",
 
     // Tournée
     tournee_title: "Tournée Commerciale — par Zone",
@@ -151,6 +192,123 @@ const translations = {
     import_apply: "Appliquer ces données",
     import_current: "Données actuellement chargées",
     import_clear: "Revenir aux données Mars (par défaut)",
+    import_format_error: "Format non supporté. Veuillez importer un fichier .xlsx ou .xls",
+    import_no_sheet: "Aucune feuille trouvée dans le fichier.",
+    import_read_error: "Erreur lors de la lecture du fichier.",
+    import_pdv_not_found: (label: string, filter: string) => `Aucun PDV trouvé pour ${label} dans ce fichier. Vérifiez le filtre « ${filter} ».`,
+
+    // Plan axes — GA's
+    plan_gas_axe_title: (target: number, weight: number) => `GA's — 0 → ${target} (${weight}% du score)`,
+    plan_gas_day_badge: (n: number) => `${n} GA's / jour ouvré`,
+    plan_gas_p1_title: (n: number) => `Top ${n} PDV performants`,
+    plan_gas_p1_text: (count: number, total: number) => ` (référence Mars) : visiter en priorité les ${count} meilleurs PDV de mars. Ils représentent le volume le plus concentré. En maintenant leur cadence de mars, ils peuvent générer ~${total} GA's.`,
+    plan_gas_p2_title: (n: number) => `Réactiver ${n} PDV inactifs`,
+    plan_gas_p2_text: (n: number, pct: number) => ` qui ont un portail actif. Même 1 GA par PDV = +${n} GA's potentiels, soit ${pct}% de l'objectif.`,
+    plan_gas_p3_title: "Portails > 30€",
+    plan_gas_p3_text: (n: number) => ` : ${n} PDV ont du crédit disponible non utilisé — levier direct pour déclencher des GA's.`,
+
+    // Plan axes — PDV
+    plan_pdv_axe_title: (target: number, weight: number) => `PDV actifs — 0 → ${target} (${weight}% du score)`,
+    plan_pdv_week_badge: (n: number) => `${n} PDV à activer / semaine`,
+    plan_pdv_p1_title: "Base solide de mars",
+    plan_pdv_p1_text: (n: number) => ` : ${n} PDV étaient actifs en mars. Maintenir cette base = objectif dépassé dès la 1ère semaine si les PDV reproduisent leur comportement.`,
+    plan_pdv_p2_title: (n: number) => `Objectif ${n} PDV / semaine`,
+    plan_pdv_p2_text: " à confirmer actifs (au moins 1 GA). Répartir les visites terrain sur 4 semaines : semaine 1 focus Top 50, semaine 2-3 PDV intermédiaires, semaine 4 nouveaux PDV.",
+    plan_pdv_p3_title: (n: number) => `${n} PDV ont un portail activé`,
+    plan_pdv_p3_text: " — cibler ceux qui n'ont pas fait de GA en mars pour les convertir en actifs avril.",
+
+    // Plan axes — SIM
+    plan_sim_axe_title: (target: number, weight: number) => `SIM Pass — 0 → ${target} vendues (${weight}% du score)`,
+    plan_sim_week_badge: (n: number) => `${n} SIM / semaine`,
+    plan_sim_condition: (min: number) => `Condition obligatoire : portail ≥ ${min}€ pour vendre une SIM Pass.`,
+    plan_sim_elig_now: "PDV éligibles maintenant",
+    plan_sim_at_topup: (n: number) => `PDV à +${n}€`,
+    plan_sim_range: (min: number, max: number) => `Entre ${min}€ et ${max}€`,
+    plan_sim_total_mob: "Total mobilisables",
+    plan_sim_total_sub: (n: number, r: number) => `Dont ${n} avec recharge ${r}€`,
+    plan_sim_p1_title: (n: number) => `Contacter immédiatement les ${n} PDV éligibles`,
+    plan_sim_p1_text: (n: number, target: number, pct: number) => ` pour proposer les SIM Pass. ${target} ventes sur ${n} PDV = taux de conversion de seulement ${pct}%.`,
+    plan_sim_p2_title: (r: number, proche: number) => `Demander ${r}€ aux ${proche} PDV proches`,
+    plan_sim_p2_text: " pour les rendre éligibles rapidement. Argument : crédit supplémentaire = plus de ventes SIM = plus de revenus.",
+    plan_sim_p3_title: (n: number) => `${n} PDV en rupture imminente`,
+    plan_sim_p3_text: " (stock < 5 SIM) — réassortir avant toute visite commerciale SIM.",
+
+    // Plan axes — PLV
+    plan_plv_axe_title: (target: number, weight: number) => `PLV déployés — 0 → ${target} (${weight}% du score)`,
+    plan_plv_week_badge: (n: number) => `${n} PLV / semaine`,
+    plan_plv_p1_title: "En mars : 96 portails rechargés",
+    plan_plv_p1_text: (target: number, perWeek: number) => ` (référence PLV). L'objectif est ${target} — il faut doubler. Objectif : ${perWeek} PLV déployés par semaine.`,
+    plan_plv_p2_title: (n: number) => `${n} PDV ont le portail activé mais n'ont jamais rechargé`,
+    plan_plv_p2_text: " — potentiel direct pour faire monter le compteur PLV en les incitant à recharger.",
+    plan_plv_p3_title: "Lier PLV et SIM",
+    plan_plv_p3_text: (min: number) => ` : un PDV avec portail rechargé ≥ ${min}€ cumule PLV + éligibilité SIM. Prioriser ces cibles pour un double effet sur le score.`,
+
+    // Planning type 4 semaines
+    plan_planning_title: "Planning type — 4 semaines Avril",
+    plan_s1_sem: "S1 — 1-7 Avr",
+    plan_s1_focus: "Réassortiment SIM + Top 50 GA's",
+    plan_s1_a1: (n: number) => `Réassortir ${n} PDV en rupture`,
+    plan_s1_a2: (n: number) => `Visiter les ${n} PDV éligibles SIM`,
+    plan_s1_a3: "Confirmer les 50 meilleurs PDV Mars",
+    plan_s2_sem: "S2 — 8-14 Avr",
+    plan_s2_focus: "Recharges portail + SIM Pass",
+    plan_s2_a1: (r: number, n: number) => `Demander ${r}€ aux ${n} PDV proches 35€`,
+    plan_s2_a2: "Vente SIM Pass sur éligibles",
+    plan_s2_a3: "Réactiver 40 PDV inactifs",
+    plan_s3_sem: "S3 — 15-21 Avr",
+    plan_s3_focus: "Montée en puissance GA's + PLV",
+    plan_s3_a1: "Visites PDV intermédiaires",
+    plan_s3_a2: (n: number) => `Booster portails rechargés → ${n} PLV`,
+    plan_s3_a3: "Suivi et relance des actifs",
+    plan_s4_sem: "S4 — 22-30 Avr",
+    plan_s4_focus: "Sprint final — fermeture mois",
+    plan_s4_a1: "Relance des PDV proches d'une vente SIM",
+    plan_s4_a2: (n: number) => `Consolidation GA's pour atteindre ${n}`,
+    plan_s4_a3: "Bilan et prép. données mai",
+
+    // Top 5 actions
+    top5_a1_title: (n: number) => `Réassortir ${n} PDV en rupture imminente (stock < 5 SIM)`,
+    top5_a1_detail: "Sans stock, aucune vente SIM possible. C'est le prérequis à tout le reste.",
+    top5_a2_title: (n: number, min: number) => `Contacter immédiatement les ${n} PDV éligibles SIM (portail ≥ ${min}€)`,
+    top5_a2_detail: (n: number, pct: number) => `50 SIM sur ${n} éligibles = taux de conversion de ${pct}% seulement. Objectif atteignable dès S1-S2.`,
+    top5_a3_title: (n: number) => `Maintenir les ${n} meilleurs PDV GA's de mars en activité`,
+    top5_a3_detail: (total: number) => `Ils ont généré ${total} GA's en mars. Maintenir cette base = 70%+ de l'objectif GA's.`,
+    top5_a4_title: (r: number, n: number, min: number) => `Demander +${r}€ aux ${n} PDV proches de ${min}€`,
+    top5_a4_detail: (n: number) => `Convertir ces PDV en éligibles SIM = +${n} PDV supplémentaires pour vendre des SIM Pass.`,
+    top5_a5_title: (n: number) => `Réactiver ${n} PDV inactifs ayant un portail actif`,
+    top5_a5_detail: "Chaque PDV réactivé = +1 PDV actif ET des GA's supplémentaires. Double impact sur le score.",
+
+    // Checklist — S1
+    checklist_s1_stock: (n: number) => `Réassortir les ${n} PDV avec stock SIM < 5`,
+    checklist_s1_sim_elig: (n: number, min: number) => `Contacter les ${n} PDV éligibles SIM (portail ≥ ${min}€)`,
+    checklist_s1_top10: "Visiter les 10 meilleurs PDV GA's de mars — maintenir leur cadence",
+    checklist_s1_recharge: (r: number, n: number, min: number) => `Proposer +${r}€ aux ${n} PDV proches de ${min}€`,
+    checklist_s1_inactifs: (n: number) => `Identifier et relancer ${n} PDV inactifs ayant un portail actif`,
+    checklist_s1_plv: "Déployer PLV dans les PDV visités dès la première visite",
+    checklist_s1_bilan: "Bilan S1 vendredi : GA's atteints ? PDV actifs ? SIM vendues ?",
+    // Checklist — S2
+    checklist_s2_suivi_sim: "Relancer les PDV éligibles SIM pas encore convertis en S1",
+    checklist_s2_top50: "Couvrir les 50 meilleurs PDV mars — 1 visite chacun minimum",
+    checklist_s2_recharge: "Finaliser les recharges portail → rendre max de PDV éligibles SIM",
+    checklist_s2_nouveaux: "Activer 20 nouveaux PDV (minimum 1 GA chacun)",
+    checklist_s2_plv_zone: "Focus PLV Zone Dijon + Zone Chalon (plus denses)",
+    checklist_s2_ga_rythme: (n: number) => `Maintenir ≥ ${n} GA's/jour — point quotidien chiffres`,
+    checklist_s2_bilan: (gas: number, pdv: number) => `Bilan S2 : vérifier cumul ≥ ${gas} GA's · ${pdv} PDV`,
+    // Checklist — S3
+    checklist_s3_pdv_inter: "Visites PDV intermédiaires (portail 15-30€) — booster GA's",
+    checklist_s3_sim_relance: "Relance SIM Pass sur tous les PDV éligibles non encore acheteurs",
+    checklist_s3_plv: (cible: number, obj: number) => `Accélérer PLV → cap ${cible} PLV cumulés fin S3 (objectif ${obj})`,
+    checklist_s3_zones: "Couvrir Zone Nevers/Cosne + Zone Auxerre/Sens cette semaine",
+    checklist_s3_actifs: (n: number) => `Valider ≥ ${n} PDV actifs cumul — pointer la liste`,
+    checklist_s3_bilan: (gas: number, sim: number) => `Bilan S3 : cumul GA's ≥ ${gas} · SIM ≥ ${sim}`,
+    // Checklist — S4
+    checklist_s4_sprint_gas: (n: number) => `Sprint GA's : combler l'écart vers 850 (${n}/jour minimum)`,
+    checklist_s4_sim_final: "Fermer les 50 SIM Pass — relancer tout PDV éligible non converti",
+    checklist_s4_pdv_160: "Confirmer 160 PDV actifs — appel téléphonique si non visité",
+    checklist_s4_plv_close: "Compléter 190 PLV avant le 28 avril",
+    checklist_s4_zone_macon: "Zone Mâcon/Bresse — dernière tournée de la semaine",
+    checklist_s4_verif_data: "Importer fichier Excel final — vérifier tous les indicateurs",
+    checklist_s4_bilan: "Bilan final : score /100 · préparer rapport mai",
 
     // Common
     search_placeholder: "Rechercher…",
@@ -239,6 +397,11 @@ const translations = {
     obj_note_sim: (t: number) => `SIM Pass sold in April — target: ${t}. Condition: portal ≥ 35€.`,
     obj_note_plv: (t: number) => `PLV deployed in April — target: ${t} recharged portals.`,
 
+    // OBJ labels
+    obj_pdv_label: "Active stores",
+    obj_sim_label: "SIM Pass sold",
+    obj_plv_label: "PLV deployed",
+
     // Plan d'action
     plan_title: "Action Plan — 0 → April 2026 Targets",
     plan_jours: "working days",
@@ -258,6 +421,42 @@ const translations = {
     plan_top5_title: "Top 5 — Absolute priority actions",
     plan_checklist_title: "Weekly Checklist",
     plan_reset_week: "Reset this week",
+
+    // planSemaines labels
+    plan_s1_label: "W1 · Apr 1–7",
+    plan_s2_label: "W2 · Apr 8–14",
+    plan_s3_label: "W3 · Apr 15–21",
+    plan_s4_label: "W4 · Apr 22–30",
+
+    // Chart month labels
+    month_dec: "Dec",
+    month_jan: "Jan",
+    month_feb: "Feb",
+    month_mars: "Mar",
+    chart_avr_realise: "Apr actual",
+    chart_avr_objectif: "Apr target",
+
+    // Priority labels (tournée)
+    prio_sim_elig: "SIM eligible",
+    prio_recharge: (n: number) => `Top-up +${n}€`,
+    prio_portail_actif: "Active portal",
+    prio_top_performer: "Top performer",
+
+    // objectifVisite texts (tournée)
+    obj_visite_sim: (portail: string, min: number) => `SIM Pass sale + GA's (portal ${portail}€ ≥ ${min}€)`,
+    obj_visite_recharge: (recharge: number, portail: string) => `Request +${recharge}€ → SIM eligible (portal ${portail}€)`,
+    obj_visite_portail: (portail: string) => `GA's + PLV (portal ${portail}€)`,
+    obj_visite_top: (mars: number) => `Maintain + boost GA's (ref. March: ${mars} GA's)`,
+
+    // TourneeTable columns & empty state
+    col_priority: "Priority",
+    col_objectif_visite: "Visit objective",
+    col_gas_mars: "March GA's",
+    tournee_empty_zone: "No stores in this zone",
+
+    // StockTable empty state
+    stock_empty: "No stores on alert in this category",
+    col_total: "Total",
 
     // Tournée
     tournee_title: "Commercial Tour — by Zone",
@@ -312,6 +511,123 @@ const translations = {
     import_apply: "Apply this data",
     import_current: "Currently loaded data",
     import_clear: "Revert to March data (default)",
+    import_format_error: "Unsupported format. Please import a .xlsx or .xls file",
+    import_no_sheet: "No sheet found in the file.",
+    import_read_error: "Error reading the file.",
+    import_pdv_not_found: (label: string, filter: string) => `No POS found for ${label} in this file. Check the filter "${filter}".`,
+
+    // Plan axes — GA's
+    plan_gas_axe_title: (target: number, weight: number) => `GA's — 0 → ${target} (${weight}% of score)`,
+    plan_gas_day_badge: (n: number) => `${n} GA's / working day`,
+    plan_gas_p1_title: (n: number) => `Top ${n} best-performing stores`,
+    plan_gas_p1_text: (count: number, total: number) => ` (March reference): priority visits to the top ${count} March stores. They represent the most concentrated volume. Maintaining their March pace can generate ~${total} GA's.`,
+    plan_gas_p2_title: (n: number) => `Reactivate ${n} inactive stores`,
+    plan_gas_p2_text: (n: number, pct: number) => ` that have an active portal. Even 1 GA per store = +${n} potential GA's, i.e. ${pct}% of the target.`,
+    plan_gas_p3_title: "Portals > 30€",
+    plan_gas_p3_text: (n: number) => `: ${n} stores have unused available credit — a direct lever to trigger GA's.`,
+
+    // Plan axes — PDV
+    plan_pdv_axe_title: (target: number, weight: number) => `Active stores — 0 → ${target} (${weight}% of score)`,
+    plan_pdv_week_badge: (n: number) => `${n} stores to activate / week`,
+    plan_pdv_p1_title: "Strong March base",
+    plan_pdv_p1_text: (n: number) => `: ${n} stores were active in March. Maintaining this base = target exceeded from week 1 if stores replicate their behaviour.`,
+    plan_pdv_p2_title: (n: number) => `Target ${n} stores / week`,
+    plan_pdv_p2_text: " to confirm active (at least 1 GA). Spread field visits over 4 weeks: week 1 Top 50 focus, weeks 2–3 mid-tier stores, week 4 new stores.",
+    plan_pdv_p3_title: (n: number) => `${n} stores have an activated portal`,
+    plan_pdv_p3_text: " — target those with no GA in March to convert them into April actives.",
+
+    // Plan axes — SIM
+    plan_sim_axe_title: (target: number, weight: number) => `SIM Pass — 0 → ${target} sold (${weight}% of score)`,
+    plan_sim_week_badge: (n: number) => `${n} SIM / week`,
+    plan_sim_condition: (min: number) => `Mandatory condition: portal ≥ ${min}€ to sell a SIM Pass.`,
+    plan_sim_elig_now: "Stores eligible now",
+    plan_sim_at_topup: (n: number) => `Stores at +${n}€`,
+    plan_sim_range: (min: number, max: number) => `Between ${min}€ and ${max}€`,
+    plan_sim_total_mob: "Total reachable",
+    plan_sim_total_sub: (n: number, r: number) => `Including ${n} with ${r}€ top-up`,
+    plan_sim_p1_title: (n: number) => `Contact the ${n} eligible stores immediately`,
+    plan_sim_p1_text: (n: number, target: number, pct: number) => ` to offer SIM Pass. ${target} sales across ${n} stores = a conversion rate of only ${pct}%.`,
+    plan_sim_p2_title: (r: number, proche: number) => `Request ${r}€ from ${proche} nearby stores`,
+    plan_sim_p2_text: " to make them eligible quickly. Argument: extra credit = more SIM sales = more revenue.",
+    plan_sim_p3_title: (n: number) => `${n} stores near stock-out`,
+    plan_sim_p3_text: " (stock < 5 SIM) — restock before any SIM commercial visit.",
+
+    // Plan axes — PLV
+    plan_plv_axe_title: (target: number, weight: number) => `PLV deployed — 0 → ${target} (${weight}% of score)`,
+    plan_plv_week_badge: (n: number) => `${n} PLV / week`,
+    plan_plv_p1_title: "In March: 96 portals recharged",
+    plan_plv_p1_text: (target: number, perWeek: number) => ` (PLV reference). The target is ${target} — it must be doubled. Target: ${perWeek} PLV deployed per week.`,
+    plan_plv_p2_title: (n: number) => `${n} stores have the portal activated but have never recharged`,
+    plan_plv_p2_text: " — direct potential to increase the PLV counter by encouraging them to recharge.",
+    plan_plv_p3_title: "Link PLV and SIM",
+    plan_plv_p3_text: (min: number) => `: a store with portal recharged ≥ ${min}€ accumulates PLV + SIM eligibility. Prioritize these targets for a double effect on the score.`,
+
+    // Planning type 4 semaines
+    plan_planning_title: "Typical schedule — 4 April weeks",
+    plan_s1_sem: "W1 — Apr 1-7",
+    plan_s1_focus: "SIM restocking + Top 50 GA's",
+    plan_s1_a1: (n: number) => `Restock ${n} out-of-stock stores`,
+    plan_s1_a2: (n: number) => `Visit ${n} SIM-eligible stores`,
+    plan_s1_a3: "Confirm the top 50 March stores",
+    plan_s2_sem: "W2 — Apr 8-14",
+    plan_s2_focus: "Portal top-ups + SIM Pass",
+    plan_s2_a1: (r: number, n: number) => `Request ${r}€ from ${n} stores near 35€`,
+    plan_s2_a2: "SIM Pass sale on eligible stores",
+    plan_s2_a3: "Reactivate 40 inactive stores",
+    plan_s3_sem: "W3 — Apr 15-21",
+    plan_s3_focus: "GA's & PLV ramp-up",
+    plan_s3_a1: "Intermediate store visits",
+    plan_s3_a2: (n: number) => `Boost recharged portals → ${n} PLV`,
+    plan_s3_a3: "Follow-up and reactivation of actives",
+    plan_s4_sem: "W4 — Apr 22-30",
+    plan_s4_focus: "Final sprint — month close",
+    plan_s4_a1: "Follow-up of stores close to a SIM sale",
+    plan_s4_a2: (n: number) => `Consolidate GA's to reach ${n}`,
+    plan_s4_a3: "Review and prepare May data",
+
+    // Top 5 actions
+    top5_a1_title: (n: number) => `Restock ${n} stores near stock-out (SIM stock < 5)`,
+    top5_a1_detail: "Without stock, no SIM sale is possible. This is the prerequisite for everything else.",
+    top5_a2_title: (n: number, min: number) => `Contact the ${n} SIM-eligible stores immediately (portal ≥ ${min}€)`,
+    top5_a2_detail: (n: number, pct: number) => `50 SIM across ${n} eligible stores = only ${pct}% conversion rate. Target achievable from weeks 1–2.`,
+    top5_a3_title: (n: number) => `Keep the top ${n} March GA's stores active`,
+    top5_a3_detail: (total: number) => `They generated ${total} GA's in March. Maintaining this base = 70%+ of the GA's target.`,
+    top5_a4_title: (r: number, n: number, min: number) => `Request +${r}€ from ${n} stores close to ${min}€`,
+    top5_a4_detail: (n: number) => `Converting these stores to SIM eligible = +${n} additional stores to sell SIM Pass.`,
+    top5_a5_title: (n: number) => `Reactivate ${n} inactive stores with an active portal`,
+    top5_a5_detail: "Each reactivated store = +1 active store AND additional GA's. Double impact on score.",
+
+    // Checklist — S1
+    checklist_s1_stock: (n: number) => `Restock ${n} stores with SIM stock < 5`,
+    checklist_s1_sim_elig: (n: number, min: number) => `Contact ${n} SIM-eligible stores (portal ≥ ${min}€)`,
+    checklist_s1_top10: "Visit the top 10 March GA's stores — maintain their pace",
+    checklist_s1_recharge: (r: number, n: number, min: number) => `Offer +${r}€ to ${n} stores close to ${min}€`,
+    checklist_s1_inactifs: (n: number) => `Identify and reactivate ${n} inactive stores with an active portal`,
+    checklist_s1_plv: "Deploy PLV in visited stores from the first visit",
+    checklist_s1_bilan: "W1 review Friday: GA's reached? Active stores? SIM sold?",
+    // Checklist — S2
+    checklist_s2_suivi_sim: "Follow up SIM-eligible stores not yet converted in W1",
+    checklist_s2_top50: "Cover the top 50 March stores — 1 visit each minimum",
+    checklist_s2_recharge: "Finalize portal top-ups → make max stores SIM eligible",
+    checklist_s2_nouveaux: "Activate 20 new stores (minimum 1 GA each)",
+    checklist_s2_plv_zone: "PLV focus: Dijon Zone + Chalon Zone (densest areas)",
+    checklist_s2_ga_rythme: (n: number) => `Maintain ≥ ${n} GA's/day — daily figures check`,
+    checklist_s2_bilan: (gas: number, pdv: number) => `W2 review: check cumulative ≥ ${gas} GA's · ${pdv} stores`,
+    // Checklist — S3
+    checklist_s3_pdv_inter: "Intermediate POS visits (portal 15-30€) — boost GA's",
+    checklist_s3_sim_relance: "SIM Pass follow-up on all eligible stores not yet buyers",
+    checklist_s3_plv: (cible: number, obj: number) => `Accelerate PLV → ${cible} cumulative PLV by end of W3 (target ${obj})`,
+    checklist_s3_zones: "Cover Nevers/Cosne Zone + Auxerre/Sens Zone this week",
+    checklist_s3_actifs: (n: number) => `Validate ≥ ${n} cumulative active stores — check the list`,
+    checklist_s3_bilan: (gas: number, sim: number) => `W3 review: cumulative GA's ≥ ${gas} · SIM ≥ ${sim}`,
+    // Checklist — S4
+    checklist_s4_sprint_gas: (n: number) => `GA's sprint: close the gap to 850 (${n}/day minimum)`,
+    checklist_s4_sim_final: "Close the 50 SIM Pass — reactivate every eligible unconverted store",
+    checklist_s4_pdv_160: "Confirm 160 active stores — phone call if not visited",
+    checklist_s4_plv_close: "Complete 190 PLV before April 28",
+    checklist_s4_zone_macon: "Mâcon/Bresse Zone — last tour of the week",
+    checklist_s4_verif_data: "Import final Excel file — check all indicators",
+    checklist_s4_bilan: "Final review: score /100 · prepare May report",
 
     // Common
     search_placeholder: "Search…",
