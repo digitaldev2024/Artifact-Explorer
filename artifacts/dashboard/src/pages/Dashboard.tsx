@@ -463,6 +463,7 @@ export default function Dashboard() {
   const [tourCoordsMap, setTourCoordsMap] = useState<Map<string, { lat: number; lng: number }>>(new Map());
   const tourCoordsFileRef = useRef<HTMLInputElement>(null);
   const [tourCoordsLabel, setTourCoordsLabel] = useState<string | null>(null);
+  const [tourCitySearch, setTourCitySearch] = useState("");
 
   // Objectifs dérivés des settings (modifiables)
   const OBJ = {
@@ -698,12 +699,40 @@ export default function Dashboard() {
     ), [refData.portailsPlus30, portailSearch]);
 
   // Plan de tournée — computed values (hooks must be at component level)
-  const filteredTourPdv = useMemo(() =>
-    tourneeData.filter(s =>
-      tourSearch === "" ||
-      s.name.toLowerCase().includes(tourSearch.toLowerCase()) ||
-      s.town.toLowerCase().includes(tourSearch.toLowerCase())
-    ), [tourneeData, tourSearch]);
+
+  // All distinct cities, sorted by average priority then by PDV count
+  const tourCities = useMemo(() => {
+    const map = new Map<string, { count: number; selectedCount: number; prioritySum: number }>();
+    for (const s of tourneeData) {
+      const key = s.town.toLowerCase();
+      if (!map.has(key)) map.set(key, { count: 0, selectedCount: 0, prioritySum: 0 });
+      const e = map.get(key)!;
+      e.count++;
+      e.prioritySum += s.priority;
+      if (tourSelected.has(s.code)) e.selectedCount++;
+    }
+    return Array.from(map.entries())
+      .map(([town, e]) => ({
+        town,
+        displayName: town.split(" ").map(w => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase()).join(" "),
+        count: e.count,
+        selectedCount: e.selectedCount,
+        avgPriority: e.prioritySum / e.count,
+      }))
+      .sort((a, b) => a.avgPriority - b.avgPriority || b.count - a.count);
+  }, [tourneeData, tourSelected]);
+
+  const filteredTourPdv = useMemo(() => {
+    const q = tourSearch.toLowerCase();
+    return tourneeData.filter(s => {
+      if (!q) return true;
+      return (
+        s.name.toLowerCase().includes(q) ||
+        s.town.toLowerCase().includes(q)
+      );
+    });
+  }, [tourneeData, tourSearch]);
+
   const tourTotalDist = tourRoute ? Math.round(tourRoute.reduce((s, r) => s + (r.distToNext ?? 0), 0)) : 0;
   const tourTotalTime = tourRoute ? tourRoute.reduce((s, r) => s + (r.timeToNext ?? 0), 0) : 0;
 
@@ -1904,33 +1933,92 @@ export default function Dashboard() {
                     </div>
                   </div>
 
-                  {/* POS selector */}
+                  {/* ── City chips panel ─────────────────────────────────── */}
                   <div className="bg-white rounded-xl border border-gray-100 shadow-sm overflow-hidden">
-                    <div className="px-5 py-4 border-b border-gray-100 flex items-center justify-between flex-wrap gap-3">
-                      <div>
-                        <h3 className="font-bold text-gray-900">📋 {t.tour_select_title}</h3>
-                        <p className={`text-sm mt-0.5 ${tourSelected.size >= MAX_STOPS ? "text-red-600 font-semibold" : "text-gray-500"}`}>
+                    <div className="px-5 py-4 border-b border-gray-100">
+                      <div className="flex items-center justify-between flex-wrap gap-3 mb-3">
+                        <div>
+                          <h3 className="font-bold text-gray-900">🏙️ {t.tour_city_panel_title}</h3>
+                          <p className="text-xs text-gray-400 mt-0.5">{t.tour_city_panel_hint}</p>
+                        </div>
+                        <p className={`text-sm font-semibold ${tourSelected.size >= MAX_STOPS ? "text-red-600" : "text-blue-700"}`}>
                           {t.tour_selected(tourSelected.size)} / {MAX_STOPS}
-                          {tourSelected.size >= MAX_STOPS && <span className="ml-2">⚠️</span>}
+                          {tourSelected.size >= MAX_STOPS && <span className="ml-1">⚠️</span>}
                         </p>
                       </div>
-                      <div className="flex items-center gap-2">
-                        <input type="search" placeholder={t.tour_search_ph}
-                          value={tourSearch} onChange={e => setTourSearch(e.target.value)}
-                          className="border border-gray-200 rounded-lg px-3 py-1.5 text-sm w-56 focus:outline-none focus:ring-2 focus:ring-blue-500" />
-                        <button onClick={() => {
-                          const visible = filteredTourPdv.slice(0, MAX_STOPS);
-                          setTourSelected(new Set(visible.map(s => s.code)));
-                        }} className="px-3 py-1.5 text-xs rounded-lg border border-gray-200 text-gray-600 hover:bg-gray-50 transition-colors whitespace-nowrap">
-                          {t.tour_select_all}
-                        </button>
+                      {/* City chips — filtered by tourCitySearch */}
+                      <div className="mb-3">
+                        <input type="search" placeholder={t.tour_city_search_ph}
+                          value={tourCitySearch} onChange={e => setTourCitySearch(e.target.value)}
+                          className="border border-gray-200 rounded-lg px-3 py-1.5 text-sm w-full focus:outline-none focus:ring-2 focus:ring-blue-500 mb-3" />
+                        <div className="flex flex-wrap gap-2">
+                          {tourCities
+                            .filter(c => !tourCitySearch || c.displayName.toLowerCase().includes(tourCitySearch.toLowerCase()))
+                            .map(c => {
+                              const allSel = c.selectedCount === c.count;
+                              const partialSel = c.selectedCount > 0 && c.selectedCount < c.count;
+                              const pdvsInCity = tourneeData.filter(s => s.town.toLowerCase() === c.town);
+                              const slotsLeft = MAX_STOPS - tourSelected.size;
+                              const canAddAll = slotsLeft >= c.count - c.selectedCount;
+                              return (
+                                <button key={c.town}
+                                  onClick={() => {
+                                    setTourSelected(prev => {
+                                      const next = new Set(prev);
+                                      if (allSel) {
+                                        pdvsInCity.forEach(s => next.delete(s.code));
+                                      } else {
+                                        let slots = MAX_STOPS - next.size;
+                                        for (const s of pdvsInCity) {
+                                          if (!next.has(s.code) && slots > 0) { next.add(s.code); slots--; }
+                                        }
+                                      }
+                                      return next;
+                                    });
+                                    setTourSearch("");
+                                  }}
+                                  disabled={!allSel && slotsLeft === 0}
+                                  title={!canAddAll && !allSel ? `Seulement ${slotsLeft} place${slotsLeft > 1 ? "s" : ""} restante${slotsLeft > 1 ? "s" : ""}` : undefined}
+                                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold border transition-all
+                                    ${allSel
+                                      ? "bg-green-100 border-green-400 text-green-800 ring-2 ring-green-300"
+                                      : partialSel
+                                        ? "bg-orange-100 border-orange-400 text-orange-800 ring-1 ring-orange-300"
+                                        : slotsLeft === 0
+                                          ? "bg-gray-50 border-gray-200 text-gray-400 cursor-not-allowed"
+                                          : "bg-gray-50 border-gray-200 text-gray-700 hover:bg-blue-50 hover:border-blue-300 hover:text-blue-800 cursor-pointer"
+                                    }`}>
+                                  <span>{c.displayName}</span>
+                                  <span className={`px-1.5 py-0.5 rounded-full text-xs font-bold
+                                    ${allSel ? "bg-green-200 text-green-900" : partialSel ? "bg-orange-200 text-orange-900" : "bg-gray-200 text-gray-700"}`}>
+                                    {partialSel ? t.tour_city_partial(c.selectedCount, c.count) : c.count}
+                                  </span>
+                                </button>
+                              );
+                            })}
+                        </div>
+                      </div>
+                      {/* Quick actions */}
+                      <div className="flex items-center gap-2 flex-wrap">
                         <button onClick={() => setTourSelected(new Set())}
-                          className="px-3 py-1.5 text-xs rounded-lg border border-gray-200 text-gray-600 hover:bg-gray-50 transition-colors whitespace-nowrap">
+                          className="px-3 py-1.5 text-xs rounded-lg border border-gray-200 text-gray-600 hover:bg-gray-50 transition-colors">
                           {t.tour_deselect_all}
                         </button>
                       </div>
                     </div>
-                    <div className="overflow-x-auto max-h-96 overflow-y-auto">
+
+                    {/* ── PDV filter table ───────────────────────────────────── */}
+                    <div className="px-5 py-3 border-b border-gray-100 flex items-center gap-2">
+                      <input type="search" placeholder={t.tour_search_ph}
+                        value={tourSearch} onChange={e => setTourSearch(e.target.value)}
+                        className="border border-gray-200 rounded-lg px-3 py-1.5 text-sm flex-1 focus:outline-none focus:ring-2 focus:ring-blue-500" />
+                      {tourSearch && (
+                        <button onClick={() => setTourSearch("")}
+                          className="text-xs text-gray-400 hover:text-gray-700 px-2">✕</button>
+                      )}
+                    </div>
+
+                    <div className="overflow-x-auto max-h-80 overflow-y-auto">
                       <table className="w-full text-sm">
                         <thead className="sticky top-0 bg-gray-50 z-10">
                           <tr className="border-b border-gray-100">
@@ -1988,6 +2076,48 @@ export default function Dashboard() {
                       <div className="px-5 py-3 bg-amber-50 border-t border-amber-200 text-xs text-amber-700 font-medium">⚠️ {t.tour_max_warn}</div>
                     )}
                   </div>
+
+                  {/* ── Suggest more cities when < 25 ─────────────────────── */}
+                  {tourSelected.size > 0 && tourSelected.size < MAX_STOPS && (() => {
+                    const slotsLeft = MAX_STOPS - tourSelected.size;
+                    const suggestions = tourCities.filter(c => c.selectedCount < c.count);
+                    if (suggestions.length === 0) return null;
+                    return (
+                      <div className="bg-blue-50 border border-blue-200 rounded-xl overflow-hidden">
+                        <div className="px-5 py-4 border-b border-blue-200">
+                          <h3 className="font-bold text-blue-900 text-sm">➕ {t.tour_city_add_title}</h3>
+                          <p className="text-xs text-blue-700 mt-1">{t.tour_city_add_hint(tourSelected.size)}</p>
+                        </div>
+                        <div className="p-4 flex flex-wrap gap-2">
+                          {suggestions.map(c => {
+                            const pdvsInCity = tourneeData.filter(s => s.town.toLowerCase() === c.town);
+                            const toAdd = pdvsInCity.filter(s => !tourSelected.has(s.code));
+                            const willAdd = Math.min(toAdd.length, slotsLeft);
+                            if (willAdd === 0) return null;
+                            return (
+                              <button key={c.town}
+                                onClick={() => {
+                                  setTourSelected(prev => {
+                                    const next = new Set(prev);
+                                    let slots = MAX_STOPS - next.size;
+                                    for (const s of pdvsInCity) {
+                                      if (!next.has(s.code) && slots > 0) { next.add(s.code); slots--; }
+                                    }
+                                    return next;
+                                  });
+                                }}
+                                className="inline-flex items-center gap-2 px-4 py-2 rounded-xl border border-blue-300 bg-white hover:bg-blue-100 text-sm font-semibold text-blue-800 transition-colors shadow-sm">
+                                <span>📍 {c.displayName}</span>
+                                <span className="bg-blue-100 border border-blue-200 text-blue-700 text-xs font-bold px-2 py-0.5 rounded-full">
+                                  {t.tour_city_add_btn(willAdd)}
+                                </span>
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    );
+                  })()}
 
                   {/* Error */}
                   {tourError && (

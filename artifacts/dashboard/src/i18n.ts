@@ -350,6 +350,14 @@ const translations = {
     tour_priority_col: "Priorité",
     tour_pdv_col: "Point de vente",
     tour_reset: "Nouveau plan",
+    tour_city_panel_title: "Sélection par ville",
+    tour_city_panel_hint: "Cliquez sur une ville pour ajouter/retirer tous ses PDV · vert = tout sélectionné · orange = partiel",
+    tour_city_add_title: "Ajouter des villes pour compléter la tournée",
+    tour_city_add_hint: (n: number) => `Il reste ${25 - n} place${25 - n > 1 ? "s" : ""} disponible${25 - n > 1 ? "s" : ""} — ajoutez des villes ci-dessous :`,
+    tour_city_add_btn: (n: number) => `+ ${n} PDV`,
+    tour_city_search_ph: "Filtrer par ville ou par nom de PDV…",
+    tour_city_all_pdv: (n: number) => `${n} PDV`,
+    tour_city_partial: (sel: number, total: number) => `${sel}/${total}`,
 
     // Common
     search_placeholder: "Rechercher…",
@@ -710,6 +718,14 @@ const translations = {
     tour_priority_col: "Priority",
     tour_pdv_col: "Point of sale",
     tour_reset: "New plan",
+    tour_city_panel_title: "Select by city",
+    tour_city_panel_hint: "Click a city to add/remove all its POS · green = all selected · orange = partial",
+    tour_city_add_title: "Add cities to complete the tour",
+    tour_city_add_hint: (n: number) => `${25 - n} slot${25 - n > 1 ? "s" : ""} remaining — add cities below:`,
+    tour_city_add_btn: (n: number) => `+ ${n} POS`,
+    tour_city_search_ph: "Filter by city or POS name…",
+    tour_city_all_pdv: (n: number) => `${n} POS`,
+    tour_city_partial: (sel: number, total: number) => `${sel}/${total}`,
 
     // Common
     search_placeholder: "Search…",
