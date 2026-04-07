@@ -163,6 +163,28 @@ async function geocodeNominatim(query: string): Promise<{ lat: number; lng: numb
   return null;
 }
 
+/**
+ * Applique un micro-décalage déterministe aux PDV d'une même ville
+ * pour que le nearest-neighbor et les distances intra-ville soient significatifs.
+ * Rayon de ~300 m à ~900 m autour du centroïde de la ville.
+ */
+function intraCityOffset(
+  base: { lat: number; lng: number },
+  code: string,
+  indexInTown: number,
+): { lat: number; lng: number } {
+  // Hash déterministe basé sur le code PDV
+  let h = 0;
+  for (let i = 0; i < code.length; i++) h = (h * 31 + code.charCodeAt(i)) >>> 0;
+  // Angle unique par PDV, rayon entre 300 m et 900 m
+  const angle = ((h % 360) + indexInTown * 47) * (Math.PI / 180);
+  const radiusDeg = (0.003 + (h % 7) * 0.001); // ~330m–1050m en latitude
+  return {
+    lat: base.lat + radiusDeg * Math.cos(angle),
+    lng: base.lng + radiusDeg * Math.sin(angle) / Math.cos(base.lat * Math.PI / 180),
+  };
+}
+
 /** Pause pour respecter le rate limit Nominatim (1 req/s) */
 function sleep(ms: number) { return new Promise(r => setTimeout(r, ms)); }
 
@@ -462,6 +484,7 @@ export default function Dashboard() {
   const [tourSearch, setTourSearch] = useState("");
   const [tourActiveCities, setTourActiveCities] = useState<Set<string>>(new Set()); // lowercase town keys
   const [tourCityInput, setTourCityInput] = useState("");
+  const [tourGeolocating, setTourGeolocating] = useState(false);
   const [tourCoordsMap, setTourCoordsMap] = useState<Map<string, { lat: number; lng: number }>>(new Map());
   const tourCoordsFileRef = useRef<HTMLInputElement>(null);
   const [tourCoordsLabel, setTourCoordsLabel] = useState<string | null>(null);
@@ -924,18 +947,29 @@ export default function Dashboard() {
       const selectedStops = tourneeData.filter(s => tourSelected.has(s.code));
       const stopsWithCoords: (typeof selectedStops[0] & { lat: number; lng: number })[] = [];
 
+      // Track per-town index to spread intra-city stops around centroid
+      const townIndexMap = new Map<string, number>();
+
       for (const stop of selectedStops) {
-        // Priority: coords file > TOWN_COORDS > Nominatim
+        // Priority: coords file (exact) > TOWN_COORDS + offset > Nominatim + offset
         if (tourCoordsMap.has(stop.code)) {
+          // Exact GPS coords from file — use as-is
           stopsWithCoords.push({ ...stop, ...tourCoordsMap.get(stop.code)! });
         } else {
           const upper = stop.town.toUpperCase();
+          const townIdx = townIndexMap.get(upper) ?? 0;
+          townIndexMap.set(upper, townIdx + 1);
+
           if (TOWN_COORDS[upper]) {
-            stopsWithCoords.push({ ...stop, ...TOWN_COORDS[upper] });
+            const base = TOWN_COORDS[upper];
+            // Apply intra-city offset so same-town PDVs have distinct positions
+            const coords = intraCityOffset(base, stop.code, townIdx);
+            stopsWithCoords.push({ ...stop, ...coords });
           } else {
             await sleep(1100);
-            const coords = await geocodeNominatim(stop.town);
-            if (!coords) { setTourError(t.tour_err_geocoding(stop.town)); setTourGeocoding(false); return; }
+            const base = await geocodeNominatim(stop.town);
+            if (!base) { setTourError(t.tour_err_geocoding(stop.town)); setTourGeocoding(false); return; }
+            const coords = intraCityOffset(base, stop.code, townIdx);
             stopsWithCoords.push({ ...stop, ...coords });
           }
         }
@@ -966,6 +1000,43 @@ export default function Dashboard() {
       setTourGeocoding(false);
     }
   }, [tourSelected, tourneeData, tourStart, tourEnd, tourCoordsMap, t]);
+
+  const handleGeolocate = useCallback(() => {
+    if (!("geolocation" in navigator)) {
+      setTourError(t.tour_geolocate_error);
+      return;
+    }
+    setTourGeolocating(true);
+    setTourError(null);
+    navigator.geolocation.getCurrentPosition(
+      async (pos) => {
+        const { latitude: lat, longitude: lng } = pos.coords;
+        try {
+          const url = `https://nominatim.openstreetmap.org/reverse?lat=${lat}&lon=${lng}&format=json&accept-language=fr`;
+          const res = await fetch(url, { headers: { "User-Agent": "DashboardCommercial/1.0" } });
+          const data = await res.json();
+          // Try to get city name from address (city > town > village > county)
+          const addr = data.address ?? {};
+          const city = addr.city ?? addr.town ?? addr.village ?? addr.county ?? addr.municipality ?? "";
+          if (city) {
+            setTourStart(city);
+          } else {
+            // Fallback: use lat,lng as string (won't geocode well but shows the attempt)
+            setTourStart(`${lat.toFixed(4)}, ${lng.toFixed(4)}`);
+          }
+        } catch {
+          setTourError(t.tour_geolocate_error);
+        } finally {
+          setTourGeolocating(false);
+        }
+      },
+      () => {
+        setTourError(t.tour_geolocate_error);
+        setTourGeolocating(false);
+      },
+      { timeout: 10000, maximumAge: 60000 },
+    );
+  }, [t]);
 
   const tabs: { id: Tab; label: string; count?: number; dot?: boolean }[] = [
     { id: "apercu",       label: t.tab_apercu },
@@ -1939,9 +2010,21 @@ export default function Dashboard() {
                   <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                     <div className="bg-white rounded-xl border border-gray-100 shadow-sm p-5">
                       <label className="block text-xs font-semibold text-gray-600 mb-2">🚩 {t.tour_start_label}</label>
-                      <input type="text" value={tourStart} onChange={e => setTourStart(e.target.value)}
-                        placeholder={t.tour_start_ph}
-                        className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-400" />
+                      <div className="flex gap-2">
+                        <input type="text" value={tourStart} onChange={e => setTourStart(e.target.value)}
+                          placeholder={t.tour_start_ph}
+                          className="flex-1 border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-400" />
+                        <button
+                          onClick={handleGeolocate}
+                          disabled={tourGeolocating}
+                          title={t.tour_geolocate_btn}
+                          className="px-3 py-2 bg-blue-50 hover:bg-blue-100 disabled:opacity-50 disabled:cursor-not-allowed border border-blue-200 rounded-lg text-blue-700 text-sm font-semibold transition-colors flex items-center gap-1.5 whitespace-nowrap">
+                          {tourGeolocating
+                            ? <><span className="animate-spin text-base">⏳</span> {t.tour_geolocating}</>
+                            : <>📍 {t.tour_geolocate_btn}</>
+                          }
+                        </button>
+                      </div>
                     </div>
                     <div className="bg-white rounded-xl border border-gray-100 shadow-sm p-5">
                       <label className="block text-xs font-semibold text-gray-600 mb-2">🏁 {t.tour_end_label}</label>
