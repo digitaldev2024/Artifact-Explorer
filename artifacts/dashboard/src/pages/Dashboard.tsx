@@ -199,19 +199,30 @@ function parseExcelData(rawRows: any[], settings: Settings): DashboardData {
   const sum = (col: string) => stef.reduce((s: number, r: any) => s + Number(r[col] || 0), 0);
   const count = (pred: (r: any) => boolean) => stef.filter(pred).length;
 
-  // Detect the most recent month available in the file — prefer Avril over Mars.
-  // Check if the column exists AND has non-zero data for at least one row.
-  const firstRow = stef[0] as Record<string, unknown>;
-  const colExistsAvril = "Ga's Avril" in firstRow;
-  const hasAvril = colExistsAvril && stef.some((r: any) => Number(r["Ga's Avril"]) > 0);
-  const gasCol    = hasAvril ? "Ga's Avril" : (firstRow["Ga's Mars"] !== undefined ? "Ga's Mars" : "Ga's Mars");
-  const actifCol  = hasAvril
-    ? (firstRow["Actif / Inactif Avril"] !== undefined ? "Actif / Inactif Avril" : "Actif / Inactif Mars")
-    : "Actif / Inactif Mars";
-  const qrCol     = hasAvril
-    ? (firstRow["Transaction QR code Avril"] !== undefined ? "Transaction QR code Avril" : "Transaction QR code Mars")
-    : "Transaction QR code Mars";
-  const monthLabel = hasAvril ? "Avril 2026" : "Mars 2026";
+  // Flexible column finder — apostrophe-agnostic, case-insensitive.
+  // Excel files may use ' (U+2019) or ' (U+0027) or other variants.
+  const normStr = (s: string) => s.replace(/[''‛`´']/g, "'").toLowerCase().trim();
+  const allCols = Object.keys(stef[0] as object);
+  const findCol = (...keywords: string[]): string | null => {
+    const nKw = keywords.map(normStr);
+    return allCols.find(c => nKw.every(kw => normStr(c).includes(kw))) ?? null;
+  };
+
+  const gasAvrilCol = findCol("ga", "avril");
+  const gasMarsCol  = findCol("ga", "mars") ?? "Ga's Mars";
+  const hasAvril    = gasAvrilCol !== null && stef.some((r: any) => Number(r[gasAvrilCol]) > 0);
+  const gasCol      = hasAvril ? gasAvrilCol! : gasMarsCol;
+
+  const actifAvrilCol = findCol("actif", "inactif", "avril");
+  const actifMarsCol  = findCol("actif", "inactif", "mars") ?? "Actif / Inactif Mars";
+  const actifCol      = hasAvril && actifAvrilCol ? actifAvrilCol : actifMarsCol;
+
+  const qrAvrilCol  = findCol("transaction", "qr", "avril");
+  const qrMarsCol   = findCol("transaction", "qr", "mars") ?? "Transaction QR code Mars";
+  const qrCol       = hasAvril && qrAvrilCol ? qrAvrilCol : qrMarsCol;
+
+  const monthLabel  = hasAvril ? "Avril 2026" : "Mars 2026";
+  console.log("[parseExcelData] cols détectés →", { gasCol, actifCol, qrCol, monthLabel });
 
   const gasFevCol = "Ga's Février";
   const gasJanCol = "Ga's Janvier";
@@ -1925,7 +1936,7 @@ export default function Dashboard() {
               <div className="space-y-4">
                 <div className="bg-green-50 border border-green-200 rounded-xl p-5">
                   <p className="text-green-700 font-bold">{t.import_success}</p>
-                  <p className="text-green-600 text-sm mt-1">{importPreview.globalStats.totalPDV} PDV {t.import_found_for} {settings.prenom} {settings.nom} — {importPreview.label}</p>
+                  <p className="text-green-600 text-sm mt-1">{importPreview.globalStats.totalPDV} {t.import_found_for} {settings.prenom} {settings.nom} — {importPreview.label}</p>
                 </div>
                 <div className="bg-white rounded-xl border border-gray-100 shadow-sm p-5">
                   <h3 className="font-semibold text-gray-800 mb-3">{t.import_preview_title}</h3>
