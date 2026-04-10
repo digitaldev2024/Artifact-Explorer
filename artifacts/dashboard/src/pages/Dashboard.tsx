@@ -457,6 +457,7 @@ export default function Dashboard() {
   const [importPreview, setImportPreview] = useState<DashboardData | null>(null);
   const [rawRows, setRawRows] = useState<any[] | null>(null);
   const [availableReps, setAvailableReps] = useState<string[]>([]);
+  const [importSuccess, setImportSuccess] = useState<string | null>(null);
   // PLV déployés en avril — saisi manuellement (non présent dans le fichier Excel)
   const [plvRealise, setPlvRealise] = useState<number>(() => {
     try { return Number(localStorage.getItem("dashboard_plv_realise") ?? "0"); } catch { return 0; }
@@ -813,6 +814,17 @@ export default function Dashboard() {
     ), [refData.top50GAs, top50Search]);
 
   // ── Import handlers ──────────────────────────────────────────────────────
+
+  // Directly applies imported data — no intermediate "confirm" step needed
+  const applyImport = useCallback((parsed: DashboardData) => {
+    localStorage.setItem("dashboard_imported_data", JSON.stringify(parsed));
+    setImportedData(parsed);
+    setImportPreview(null);
+    setImportSuccess(`${parsed.rep} — ${parsed.label} (${parsed.globalStats.totalPDV} PDV · ${parsed.globalStats.totalGAsMars} GA's)`);
+    setTab("apercu");
+    setTimeout(() => setImportSuccess(null), 6000);
+  }, []);
+
   const handleFile = useCallback(async (file: File) => {
     if (!file.name.endsWith(".xlsx") && !file.name.endsWith(".xls")) {
       setImportError(t.import_format_error);
@@ -846,29 +858,33 @@ export default function Dashboard() {
       ).length;
 
       if (reps.length === 1) {
-        // Only one commercial in the file — auto-select
+        // Only one commercial in the file — auto-select & auto-confirm immediately
         const onlySettings = { ...settings, filter: reps[0].toLowerCase() };
         const parsed = parseExcelData(rows, onlySettings);
-        setImportPreview(parsed);
+        localStorage.setItem("dashboard_settings", JSON.stringify(onlySettings));
+        setSettings(onlySettings);
+        setEditSettings(onlySettings);
+        applyImport(parsed);
       } else if (matchCount > 0) {
-        // Current filter matches someone in the file → auto-select
+        // Current filter matches someone in the file → auto-select & auto-confirm immediately
         const parsed = parseExcelData(rows, settings);
-        setImportPreview(parsed);
+        applyImport(parsed);
       } else {
         // Filter doesn't match anyone → show picker so each commercial selects themselves
         setRawRows(rows);
         setAvailableReps(reps);
+        setTab("import");
       }
     } catch (e: any) {
       setImportError(e.message ?? t.import_read_error);
+      setTab("import");
     } finally {
       setImporting(false);
     }
-  }, [settings, t]);
+  }, [settings, t, applyImport]);
 
   const handlePickRep = useCallback((repName: string) => {
     if (!rawRows) return;
-    // Use the full name as filter (includes() will match it exactly in the rep column)
     const filter = repName.toLowerCase();
     const parts = repName.trim().split(/\s+/);
     const prenom = parts.length > 1 ? parts[parts.length - 1] : parts[0];
@@ -876,17 +892,16 @@ export default function Dashboard() {
     const updatedSettings = { ...settings, filter, prenom, nom, centre: settings.centre };
     try {
       const parsed = parseExcelData(rawRows, updatedSettings);
-      // Save the new commercial identity
       localStorage.setItem("dashboard_settings", JSON.stringify(updatedSettings));
       setSettings(updatedSettings);
       setEditSettings(updatedSettings);
       setRawRows(null);
       setAvailableReps([]);
-      setImportPreview(parsed);
+      applyImport(parsed);
     } catch (e: any) {
       setImportError(e.message ?? "Impossible de charger les données pour ce commercial.");
     }
-  }, [rawRows, settings]);
+  }, [rawRows, settings, applyImport]);
 
   const handleDrop = useCallback((e: React.DragEvent) => {
     e.preventDefault();
@@ -1225,6 +1240,19 @@ export default function Dashboard() {
         {/* ═══ APERÇU ════════════════════════════════════════════════════════════ */}
         {tab === "apercu" && (
           <div className="space-y-6">
+            {/* Import success toast */}
+            {importSuccess && (
+              <div className="bg-green-50 border border-green-300 rounded-xl px-5 py-3 flex items-center justify-between shadow-sm">
+                <div className="flex items-center gap-3">
+                  <span className="text-green-600 text-xl">✅</span>
+                  <div>
+                    <p className="text-green-800 font-semibold text-sm">{lang === "fr" ? "Fichier importé avec succès" : "File imported successfully"}</p>
+                    <p className="text-green-600 text-xs mt-0.5">{importSuccess}</p>
+                  </div>
+                </div>
+                <button onClick={() => setImportSuccess(null)} className="text-green-400 hover:text-green-600 text-lg leading-none">✕</button>
+              </div>
+            )}
             {/* Avril réalisé banner */}
             <div className="bg-gradient-to-r from-slate-700 to-slate-800 rounded-xl p-5 text-white">
               <div className="flex items-start justify-between mb-4">
