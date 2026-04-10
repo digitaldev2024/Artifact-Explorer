@@ -505,7 +505,6 @@ export default function Dashboard() {
 
   // Active data: imported > default (March)
   const refData = (importedData ?? defaultData) as unknown as DashboardData;
-  const marchData = defaultData as unknown as DashboardData;
 
   // April realized — PLV entered manually; others come from imported April file (0 until then)
   const avrilRealise = {
@@ -598,10 +597,10 @@ export default function Dashboard() {
 
   // Evolution chart (Mars reference + April target)
   const evolutionGAs = [
-    { mois: t.month_dec,         gas: marchData.globalStats.totalGAsDec,  type: "historique" },
-    { mois: t.month_jan,         gas: marchData.globalStats.totalGAsJan,  type: "historique" },
-    { mois: t.month_feb,         gas: marchData.globalStats.totalGAsFev,  type: "historique" },
-    { mois: t.month_mars,        gas: marchData.globalStats.totalGAsMars, type: "historique" },
+    { mois: t.month_dec,         gas: g.totalGAsDec,  type: "historique" },
+    { mois: t.month_jan,         gas: g.totalGAsJan,  type: "historique" },
+    { mois: t.month_feb,         gas: g.totalGAsFev,  type: "historique" },
+    { mois: t.month_mars,        gas: g.totalGAsMars, type: "historique" },
     { mois: t.chart_avr_realise, gas: avrilRealise.gas,                   type: "realise" },
     { mois: t.chart_avr_objectif, gas: OBJ.gas.target,                   type: "objectif" },
   ];
@@ -1237,8 +1236,8 @@ export default function Dashboard() {
                   </p>
                 </div>
                 <div className="hidden md:block text-right">
-                  <div className="text-slate-400 text-xs mb-1">{t.apercu_ref_mars}</div>
-                  <div className="text-3xl font-black">{marchData.globalStats.totalGAsMars}</div>
+                  <div className="text-slate-400 text-xs mb-1">{refData.label ?? t.apercu_ref_mars}</div>
+                  <div className="text-3xl font-black">{g.totalGAsMars}</div>
                   <div className="text-slate-400 text-sm">{t.apercu_gas_realises}</div>
                 </div>
               </div>
@@ -1302,17 +1301,28 @@ export default function Dashboard() {
               </p>
             </div>
 
-            {/* Référence Mars */}
+            {/* Référence — données du fichier importé ou Mars par défaut */}
             <div className="bg-blue-50 border border-blue-200 rounded-xl p-4">
-              <p className="text-blue-800 font-semibold text-sm">{t.apercu_ref_section}</p>
-              <div className="grid grid-cols-3 md:grid-cols-6 gap-3 mt-3">
+              <div className="flex items-center justify-between mb-3">
+                <p className="text-blue-800 font-semibold text-sm">
+                  {importedData
+                    ? (lang === "fr" ? `Référence ${importedData.label} — Base de travail` : `${importedData.label} Reference — Working base`)
+                    : t.apercu_ref_section}
+                </p>
+                {!importedData && (
+                  <button onClick={() => setTab("import")} className="text-xs text-blue-500 hover:text-blue-700 underline">
+                    {lang === "fr" ? "Importer mon fichier →" : "Import my file →"}
+                  </button>
+                )}
+              </div>
+              <div className="grid grid-cols-3 md:grid-cols-6 gap-3">
                 {[
-                  { label: t.apercu_gas_mars,     v: marchData.globalStats.totalGAsMars },
-                  { label: t.apercu_pdv_actifs,    v: marchData.globalStats.actifsMars },
-                  { label: t.apercu_portail_actif, v: marchData.globalStats.portailActive },
-                  { label: t.apercu_plv_recharge,  v: marchData.globalStats.portailRecharge },
-                  { label: t.apercu_portail_30,    v: marchData.globalStats.portailsPlus30Count },
-                  { label: t.apercu_stock_sim,     v: marchData.globalStats.stockFaibleCount },
+                  { label: t.apercu_gas_mars,     v: g.totalGAsMars },
+                  { label: t.apercu_pdv_actifs,    v: g.actifsMars },
+                  { label: t.apercu_portail_actif, v: g.portailActive },
+                  { label: t.apercu_plv_recharge,  v: g.portailRecharge },
+                  { label: t.apercu_portail_30,    v: g.portailsPlus30Count },
+                  { label: t.apercu_stock_sim,     v: g.stockFaibleCount },
                 ].map(x => (
                   <div key={x.label} className="bg-white rounded-lg border border-blue-100 p-3 text-center">
                     <div className="text-blue-900 font-bold text-xl">{x.v}</div>
@@ -1689,7 +1699,7 @@ export default function Dashboard() {
                   <div className="mt-3 space-y-2 text-sm">
                     <div className="flex items-start gap-2">
                       <span className="text-green-500 font-bold flex-shrink-0 mt-0.5">1.</span>
-                      <span className="text-gray-700"><strong>{t.plan_pdv_p1_title}</strong>{t.plan_pdv_p1_text(marchData.globalStats.actifsMars)}</span>
+                      <span className="text-gray-700"><strong>{t.plan_pdv_p1_title}</strong>{t.plan_pdv_p1_text(g.actifsMars)}</span>
                     </div>
                     <div className="flex items-start gap-2">
                       <span className="text-green-500 font-bold flex-shrink-0 mt-0.5">2.</span>
@@ -1697,7 +1707,7 @@ export default function Dashboard() {
                     </div>
                     <div className="flex items-start gap-2">
                       <span className="text-green-500 font-bold flex-shrink-0 mt-0.5">3.</span>
-                      <span className="text-gray-700"><strong>{t.plan_pdv_p3_title(marchData.globalStats.portailActive)}</strong>{t.plan_pdv_p3_text}</span>
+                      <span className="text-gray-700"><strong>{t.plan_pdv_p3_title(g.portailActive)}</strong>{t.plan_pdv_p3_text}</span>
                     </div>
                   </div>
                 </div>
