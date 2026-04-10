@@ -52,6 +52,11 @@ interface StockRow {
   code: string; name: string; town: string; rep: string;
   sim0: number; sim9: number; sim14: number; sim19: number; total: number;
 }
+interface AllPdvRow {
+  code: string; name: string; town: string;
+  portail: number; gasMars: number; actif: string;
+}
+
 interface DashboardData {
   rep: string; label: string;
   _gasCol?: string;
@@ -62,6 +67,7 @@ interface DashboardData {
   stockFaible: StockRow[];
   stockSim9Faible: StockRow[];
   stockSim14Faible: StockRow[];
+  allPdv?: AllPdvRow[];
 }
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
@@ -299,7 +305,17 @@ function parseExcelData(rawRows: any[], settings: Settings): DashboardData {
     .map(mapStockRow)
     .sort((a: any, b: any) => a.sim14 - b.sim14);
 
-  return { rep: repLabel, label: monthLabel, _gasCol: gasCol, _allGasCols: allGasCols, globalStats, top50GAs, portailsPlus30, stockFaible, stockSim9Faible, stockSim14Faible };
+  // All PDV (complete list for tour planning city view)
+  const allPdv: AllPdvRow[] = stef.map((r: any) => ({
+    code: r.current_shop_code,
+    name: r.current_shop_name,
+    town: (r.current_shop_town ?? "").toLowerCase(),
+    portail: Number(r["Dispo portail €"] || 0),
+    gasMars: Number(r[gasCol] || 0),
+    actif: r[actifCol] || "",
+  }));
+
+  return { rep: repLabel, label: monthLabel, _gasCol: gasCol, _allGasCols: allGasCols, globalStats, top50GAs, portailsPlus30, stockFaible, stockSim9Faible, stockSim14Faible, allPdv };
 }
 
 // ── Load from localStorage or default ────────────────────────────────────────
@@ -734,6 +750,42 @@ export default function Dashboard() {
     return Array.from(byCode.values()).sort((a, b) => b.score - a.score);
   }, [refData]);
 
+  // ALL PDV for tour planning city view (uses refData.allPdv if available, falls back to tourneeData)
+  const allPdvForTour = useMemo<TourneeStop[]>(() => {
+    const source = refData.allPdv;
+    if (!source || source.length === 0) return tourneeData; // fallback for old cached data
+    return source.map((r) => {
+      let priority: 1 | 2 | 3 | 4;
+      let priorityLabel: string;
+      let priorityColor: string;
+      let objectifVisite: string;
+      let score = 0;
+      if (r.portail >= PORTAIL_MIN_SIM) {
+        priority = 1; priorityLabel = t.prio_sim_elig; priorityColor = "bg-green-100 text-green-700";
+        objectifVisite = t.obj_visite_sim(r.portail.toFixed(2), PORTAIL_MIN_SIM);
+        score = 100 + r.gasMars;
+      } else if (r.portail > 30) {
+        priority = 2; priorityLabel = t.prio_recharge(RECHARGE_DEMANDEE); priorityColor = "bg-orange-100 text-orange-700";
+        objectifVisite = t.obj_visite_recharge(RECHARGE_DEMANDEE, r.portail.toFixed(2));
+        score = 80 + r.gasMars;
+      } else if (r.portail > 0) {
+        priority = 3; priorityLabel = t.prio_portail_actif; priorityColor = "bg-blue-100 text-blue-700";
+        objectifVisite = t.obj_visite_portail(r.portail.toFixed(2));
+        score = 40 + r.gasMars;
+      } else {
+        priority = 4; priorityLabel = lang === "fr" ? "Sans portail" : "No portal"; priorityColor = "bg-gray-100 text-gray-500";
+        objectifVisite = lang === "fr" ? "Visite de suivi" : "Follow-up visit";
+        score = r.gasMars;
+      }
+      if (r.gasMars >= 20) score += 20;
+      else if (r.gasMars >= 10) score += 10;
+      if (r.actif === "Actif") score += 5;
+      const zone = ZONE_MAP[r.town.toUpperCase()] ?? ZONE_MAP[r.town] ?? `📍 ${r.town.charAt(0).toUpperCase() + r.town.slice(1).toLowerCase()}`;
+      const wazeUrl = `https://waze.com/ul?q=${encodeURIComponent(r.name + " " + r.town)}&navigate=yes`;
+      return { code: r.code, name: r.name, town: r.town, portail: r.portail, gasMars: r.gasMars, actif: r.actif, priority, priorityLabel, priorityColor, objectifVisite, score, wazeUrl, zone };
+    }).sort((a, b) => b.score - a.score);
+  }, [refData, tourneeData, t, lang]);
+
   // Groupement par zone géographique
   const tourneeByZone = useMemo(() => {
     const map = new Map<string, TourneeStop[]>();
@@ -771,10 +823,10 @@ export default function Dashboard() {
 
   // Plan de tournée — computed values (hooks must be at component level)
 
-  // All distinct cities sorted by avg priority then PDV count
+  // All distinct cities sorted by avg priority then PDV count — uses ALL PDV
   const tourCities = useMemo(() => {
     const map = new Map<string, { count: number; selectedCount: number; prioritySum: number }>();
-    for (const s of tourneeData) {
+    for (const s of allPdvForTour) {
       const key = s.town.toLowerCase();
       if (!map.has(key)) map.set(key, { count: 0, selectedCount: 0, prioritySum: 0 });
       const e = map.get(key)!;
@@ -791,18 +843,18 @@ export default function Dashboard() {
         avgPriority: e.prioritySum / e.count,
       }))
       .sort((a, b) => a.avgPriority - b.avgPriority || b.count - a.count);
-  }, [tourneeData, tourSelected]);
+  }, [allPdvForTour, tourSelected]);
 
-  // PDVs filtered: if active cities chosen → show only those; then optional text filter
+  // PDVs filtered: if active cities chosen → show only those; then optional text filter — ALL PDV
   const filteredTourPdv = useMemo(() => {
-    let list = tourneeData;
+    let list = allPdvForTour;
     if (tourActiveCities.size > 0) {
       list = list.filter(s => tourActiveCities.has(s.town.toLowerCase()));
     }
     const q = tourSearch.toLowerCase();
     if (q) list = list.filter(s => s.name.toLowerCase().includes(q) || s.town.toLowerCase().includes(q));
     return list;
-  }, [tourneeData, tourActiveCities, tourSearch]);
+  }, [allPdvForTour, tourActiveCities, tourSearch]);
 
   // Helper: add a city to active cities and pre-select all its PDVs
   const addTourCity = useCallback((town: string) => {
@@ -812,42 +864,38 @@ export default function Dashboard() {
     setTourCityInput("");
   }, []);
 
-  // Select all PDV from a given city (up to MAX_STOPS)
+  // Select all PDV from a given city (up to MAX_STOPS) — uses ALL PDV
   const selectAllCityPdv = useCallback((town: string) => {
     const key = town.toLowerCase();
     setTourSelected(prev => {
       const next = new Set(prev);
-      const pdvs = tourneeData.filter(s => s.town.toLowerCase() === key);
+      const pdvs = allPdvForTour.filter(s => s.town.toLowerCase() === key);
       let slots = 25 - next.size;
       for (const s of pdvs) { if (!next.has(s.code) && slots > 0) { next.add(s.code); slots--; } }
       return next;
     });
-  }, [tourneeData]);
+  }, [allPdvForTour]);
 
   // Deselect all PDV from a given city
   const deselectAllCityPdv = useCallback((town: string) => {
     const key = town.toLowerCase();
     setTourSelected(prev => {
       const next = new Set(prev);
-      tourneeData.filter(s => s.town.toLowerCase() === key).forEach(s => next.delete(s.code));
+      allPdvForTour.filter(s => s.town.toLowerCase() === key).forEach(s => next.delete(s.code));
       return next;
     });
-  }, [tourneeData]);
+  }, [allPdvForTour]);
 
   // Helper: remove a city from active cities and deselect its PDVs
   const removeTourCity = useCallback((town: string) => {
     const key = town.toLowerCase();
-    setTourActiveCities(prev => {
-      const next = new Set(prev);
-      next.delete(key);
-      return next;
-    });
+    setTourActiveCities(prev => { const next = new Set(prev); next.delete(key); return next; });
     setTourSelected(prev => {
       const next = new Set(prev);
-      tourneeData.filter(s => s.town.toLowerCase() === key).forEach(s => next.delete(s.code));
+      allPdvForTour.filter(s => s.town.toLowerCase() === key).forEach(s => next.delete(s.code));
       return next;
     });
-  }, [tourneeData]);
+  }, [allPdvForTour]);
 
   const tourTotalDist = tourRoute ? Math.round(tourRoute.reduce((s, r) => s + (r.distToNext ?? 0), 0)) : 0;
   const tourTotalTime = tourRoute ? tourRoute.reduce((s, r) => s + (r.timeToNext ?? 0), 0) : 0;
@@ -1015,8 +1063,8 @@ export default function Dashboard() {
       const endCoords = await geocodeWithFallback(tourEnd);
       if (!endCoords) { setTourError(t.tour_err_geocoding(tourEnd)); setTourGeocoding(false); return; }
 
-      // Get coordinates for selected stops
-      const selectedStops = tourneeData.filter(s => tourSelected.has(s.code));
+      // Get coordinates for selected stops — from ALL PDV
+      const selectedStops = allPdvForTour.filter(s => tourSelected.has(s.code));
       const stopsWithCoords: (typeof selectedStops[0] & { lat: number; lng: number })[] = [];
 
       // Track per-town index to spread intra-city stops around centroid
@@ -1071,7 +1119,7 @@ export default function Dashboard() {
     } finally {
       setTourGeocoding(false);
     }
-  }, [tourSelected, tourneeData, tourStart, tourEnd, tourCoordsMap, tourGpsCoords, t]);
+  }, [tourSelected, allPdvForTour, tourStart, tourEnd, tourCoordsMap, tourGpsCoords, t]);
 
   const handleGeolocate = useCallback(() => {
     if (!("geolocation" in navigator)) {
