@@ -520,6 +520,7 @@ export default function Dashboard() {
   const [tourActiveCities, setTourActiveCities] = useState<Set<string>>(new Set()); // lowercase town keys
   const [tourCityInput, setTourCityInput] = useState("");
   const [tourGeolocating, setTourGeolocating] = useState(false);
+  const [tourGpsCoords, setTourGpsCoords] = useState<{ lat: number; lng: number } | null>(null);
   const [tourCoordsMap, setTourCoordsMap] = useState<Map<string, { lat: number; lng: number }>>(new Map());
   const tourCoordsFileRef = useRef<HTMLInputElement>(null);
   const [tourCoordsLabel, setTourCoordsLabel] = useState<string | null>(null);
@@ -534,6 +535,9 @@ export default function Dashboard() {
 
   // Active data: imported > default (March)
   const refData = (importedData ?? defaultData) as unknown as DashboardData;
+  // Dynamic month label derived from imported file (Avril or Mars)
+  const monthShort = refData.label?.toLowerCase().includes("avril") ? (lang === "fr" ? "Avril" : "April") : (lang === "fr" ? "Mars" : "March");
+  const monthUpper = monthShort.toUpperCase();
 
   // April realized — all entered manually and persisted in localStorage
   const avrilRealise = {
@@ -994,7 +998,8 @@ export default function Dashboard() {
         return geocodeNominatim(query);
       };
 
-      const startCoords = await geocodeWithFallback(tourStart);
+      // Use exact GPS coords from geolocation if available, otherwise geocode the city name
+      const startCoords = tourGpsCoords ?? await geocodeWithFallback(tourStart);
       if (!startCoords) { setTourError(t.tour_err_geocoding(tourStart)); setTourGeocoding(false); return; }
 
       const endCoords = await geocodeWithFallback(tourEnd);
@@ -1056,7 +1061,7 @@ export default function Dashboard() {
     } finally {
       setTourGeocoding(false);
     }
-  }, [tourSelected, tourneeData, tourStart, tourEnd, tourCoordsMap, t]);
+  }, [tourSelected, tourneeData, tourStart, tourEnd, tourCoordsMap, tourGpsCoords, t]);
 
   const handleGeolocate = useCallback(() => {
     if (!("geolocation" in navigator)) {
@@ -1068,21 +1073,18 @@ export default function Dashboard() {
     navigator.geolocation.getCurrentPosition(
       async (pos) => {
         const { latitude: lat, longitude: lng } = pos.coords;
+        // Save exact GPS coords — used directly by handleOptimize (no city geocoding needed)
+        setTourGpsCoords({ lat, lng });
         try {
           const url = `https://nominatim.openstreetmap.org/reverse?lat=${lat}&lon=${lng}&format=json&accept-language=fr`;
           const res = await fetch(url, { headers: { "User-Agent": "DashboardCommercial/1.0" } });
           const data = await res.json();
-          // Try to get city name from address (city > town > village > county)
           const addr = data.address ?? {};
           const city = addr.city ?? addr.town ?? addr.village ?? addr.county ?? addr.municipality ?? "";
-          if (city) {
-            setTourStart(city);
-          } else {
-            // Fallback: use lat,lng as string (won't geocode well but shows the attempt)
-            setTourStart(`${lat.toFixed(4)}, ${lng.toFixed(4)}`);
-          }
+          // Display city name in the input for readability, but GPS coords are already stored
+          setTourStart(city || `${lat.toFixed(5)}, ${lng.toFixed(5)}`);
         } catch {
-          setTourError(t.tour_geolocate_error);
+          setTourStart(`${lat.toFixed(5)}, ${lng.toFixed(5)}`);
         } finally {
           setTourGeolocating(false);
         }
@@ -1091,7 +1093,7 @@ export default function Dashboard() {
         setTourError(t.tour_geolocate_error);
         setTourGeolocating(false);
       },
-      { timeout: 10000, maximumAge: 60000 },
+      { timeout: 15000, maximumAge: 30000, enableHighAccuracy: true },
     );
   }, [t]);
 
@@ -1389,12 +1391,12 @@ export default function Dashboard() {
               </div>
               <div className="grid grid-cols-3 md:grid-cols-6 gap-3">
                 {[
-                  { label: t.apercu_gas_mars,     v: g.totalGAsMars },
-                  { label: t.apercu_pdv_actifs,    v: g.actifsMars },
-                  { label: t.apercu_portail_actif, v: g.portailActive },
-                  { label: t.apercu_plv_recharge,  v: g.portailRecharge },
-                  { label: t.apercu_portail_30,    v: g.portailsPlus30Count },
-                  { label: t.apercu_stock_sim,     v: g.stockFaibleCount },
+                  { label: `GA's ${monthShort}`,        v: g.totalGAsMars },
+                  { label: lang === "fr" ? "PDV actifs" : "Active POS", v: g.actifsMars },
+                  { label: t.apercu_portail_actif,      v: g.portailActive },
+                  { label: t.apercu_plv_recharge,       v: g.portailRecharge },
+                  { label: t.apercu_portail_30,         v: g.portailsPlus30Count },
+                  { label: t.apercu_stock_sim,          v: g.stockFaibleCount },
                 ].map(x => (
                   <div key={x.label} className="bg-white rounded-lg border border-blue-100 p-3 text-center">
                     <div className="text-blue-900 font-bold text-xl">{x.v}</div>
@@ -1407,11 +1409,11 @@ export default function Dashboard() {
             {/* KPI Grid */}
             <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
               <KpiCard label={t.apercu_kpi_total_pdv}   value={g.totalPDV.toLocaleString("fr-FR")} sub={lang === "fr" ? "Points de vente" : "Points of sale"} icon="🏪" />
-              <KpiCard label={t.apercu_kpi_actifs}     value={g.actifsMars}                       sub={`${pct(g.actifsMars,g.totalPDV)}% ${lang === "fr" ? "du parc" : "of portfolio"}`} icon="✅" />
-              <KpiCard label={t.apercu_kpi_gas}        value={g.totalGAsMars.toLocaleString("fr-FR")} sub={t.apercu_gas_sub} icon="📶" />
+              <KpiCard label={`ACTIFS ${monthUpper}`}  value={g.actifsMars}                       sub={`${pct(g.actifsMars,g.totalPDV)}% ${lang === "fr" ? "du parc" : "of portfolio"}`} icon="✅" />
+              <KpiCard label={`GA'S ${monthUpper}`}   value={g.totalGAsMars.toLocaleString("fr-FR")} sub={`${lang === "fr" ? "GA's générés en" : "GA's generated in"} ${monthShort}`} icon="📶" />
               <KpiCard label={t.apercu_kpi_portail}    value={g.portailActive.toLocaleString("fr-FR")} sub={t.apercu_portail_sub(g.portailActive)} icon="🌐" />
-              <KpiCard label={t.apercu_kpi_plv}        value={g.portailRecharge.toLocaleString("fr-FR")} sub={t.apercu_plv_sub} icon="🧩" />
-              <KpiCard label={t.apercu_kpi_qr}         value={g.qrCode}                           sub={t.apercu_qr_sub} icon="📱" />
+              <KpiCard label={t.apercu_kpi_plv}        value={g.portailRecharge.toLocaleString("fr-FR")} sub={`${lang === "fr" ? "PLV déployés en" : "PLV deployed in"} ${monthShort}`} icon="🧩" />
+              <KpiCard label={`QR CODE ${monthUpper}`} value={g.qrCode}                          sub={`${lang === "fr" ? "transactions en" : "transactions in"} ${monthShort}`} icon="📱" />
               <KpiCard label={t.apercu_portail_30}     value={g.portailsPlus30Count}              sub={`${lang === "fr" ? "Solde disponible" : "Available balance"} > 30€`} icon="💰" />
               <KpiCard label={lang === "fr" ? "SIM 0€ (stock)" : "SIM 0€ (stock)"} value={g.totalSim0.toLocaleString("fr-FR")} sub={lang === "fr" ? "Stock théorique" : "Theoretical stock"} icon="📦" />
               <KpiCard label="SIM Pass 9,99€"  value={g.totalSimPass999.toLocaleString("fr-FR")} sub={lang === "fr" ? "Stock théorique" : "Theoretical stock"} icon="📦" />
@@ -1991,8 +1993,8 @@ export default function Dashboard() {
                   <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
                     {[
                       { label: t.apercu_kpi_total_pdv,  v: importPreview.globalStats.totalPDV },
-                      { label: t.apercu_kpi_actifs,      v: importPreview.globalStats.actifsMars },
-                      { label: "GA's",                   v: importPreview.globalStats.totalGAsMars },
+                      { label: importPreview.label?.toLowerCase().includes("avril") ? (lang === "fr" ? "ACTIFS AVRIL" : "APRIL ACTIVE") : t.apercu_kpi_actifs, v: importPreview.globalStats.actifsMars },
+                      { label: `GA's ${importPreview.label?.toLowerCase().includes("avril") ? (lang === "fr" ? "Avril" : "April") : (lang === "fr" ? "Mars" : "March")}`, v: importPreview.globalStats.totalGAsMars },
                       { label: t.apercu_kpi_portail,     v: importPreview.globalStats.portailActive },
                       { label: t.apercu_kpi_plv,         v: importPreview.globalStats.portailRecharge },
                       { label: t.apercu_portail_30,      v: importPreview.globalStats.portailsPlus30Count },
@@ -2192,7 +2194,7 @@ export default function Dashboard() {
                     <div className="bg-white rounded-xl border border-gray-100 shadow-sm p-5">
                       <label className="block text-xs font-semibold text-gray-600 mb-2">🚩 {t.tour_start_label}</label>
                       <div className="flex gap-2">
-                        <input type="text" value={tourStart} onChange={e => setTourStart(e.target.value)}
+                        <input type="text" value={tourStart} onChange={e => { setTourStart(e.target.value); setTourGpsCoords(null); }}
                           placeholder={t.tour_start_ph}
                           className="flex-1 border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-400" />
                         <button
@@ -2206,6 +2208,15 @@ export default function Dashboard() {
                           }
                         </button>
                       </div>
+                      {tourGpsCoords && (
+                        <div className="mt-2 flex items-center gap-2">
+                          <span className="text-xs bg-green-50 border border-green-200 text-green-700 px-2 py-1 rounded-lg font-medium">
+                            🛰 GPS verrouillé — {tourGpsCoords.lat.toFixed(5)}, {tourGpsCoords.lng.toFixed(5)}
+                          </span>
+                          <button onClick={() => { setTourGpsCoords(null); }}
+                            className="text-xs text-red-400 underline hover:text-red-600">effacer</button>
+                        </div>
+                      )}
                     </div>
                     <div className="bg-white rounded-xl border border-gray-100 shadow-sm p-5">
                       <label className="block text-xs font-semibold text-gray-600 mb-2">🏁 {t.tour_end_label}</label>
