@@ -807,21 +807,31 @@ export default function Dashboard() {
   // Helper: add a city to active cities and pre-select all its PDVs
   const addTourCity = useCallback((town: string) => {
     const key = town.toLowerCase();
-    setTourActiveCities(prev => {
-      const next = new Set(prev);
-      next.add(key);
-      return next;
-    });
+    // Only show the city's PDV — do NOT auto-select them; user checks manually
+    setTourActiveCities(prev => { const next = new Set(prev); next.add(key); return next; });
+    setTourCityInput("");
+  }, []);
+
+  // Select all PDV from a given city (up to MAX_STOPS)
+  const selectAllCityPdv = useCallback((town: string) => {
+    const key = town.toLowerCase();
     setTourSelected(prev => {
       const next = new Set(prev);
       const pdvs = tourneeData.filter(s => s.town.toLowerCase() === key);
       let slots = 25 - next.size;
-      for (const s of pdvs) {
-        if (!next.has(s.code) && slots > 0) { next.add(s.code); slots--; }
-      }
+      for (const s of pdvs) { if (!next.has(s.code) && slots > 0) { next.add(s.code); slots--; } }
       return next;
     });
-    setTourCityInput("");
+  }, [tourneeData]);
+
+  // Deselect all PDV from a given city
+  const deselectAllCityPdv = useCallback((town: string) => {
+    const key = town.toLowerCase();
+    setTourSelected(prev => {
+      const next = new Set(prev);
+      tourneeData.filter(s => s.town.toLowerCase() === key).forEach(s => next.delete(s.code));
+      return next;
+    });
   }, [tourneeData]);
 
   // Helper: remove a city from active cities and deselect its PDVs
@@ -2263,23 +2273,29 @@ export default function Dashboard() {
                         </div>
                       </div>
 
-                      {/* Selected city tags */}
+                      {/* Selected city tags with select-all/deselect-all controls */}
                       {tourActiveCities.size > 0 && (
                         <div className="flex flex-wrap gap-2 mb-3">
                           {Array.from(tourActiveCities).map(town => {
                             const cityInfo = tourCities.find(c => c.town === town);
                             const selCount = cityInfo?.selectedCount ?? 0;
                             const total = cityInfo?.count ?? 0;
-                            const allSel = selCount === total;
+                            const allSel = selCount === total && total > 0;
+                            const noneSel = selCount === 0;
                             return (
                               <span key={town}
-                                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold border
-                                  ${allSel ? "bg-green-100 border-green-400 text-green-800" : "bg-orange-100 border-orange-400 text-orange-800"}`}>
+                                className={`inline-flex items-center gap-1 px-2 py-1 rounded-lg text-xs font-bold border
+                                  ${allSel ? "bg-green-100 border-green-400 text-green-800" : noneSel ? "bg-gray-100 border-gray-300 text-gray-600" : "bg-blue-100 border-blue-400 text-blue-800"}`}>
                                 📍 {town.split(" ").map(w => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase()).join(" ")}
-                                <span className={`px-1.5 py-0.5 rounded-full text-xs ${allSel ? "bg-green-200" : "bg-orange-200"}`}>
+                                <span className={`px-1 py-0.5 rounded text-xs font-mono ${allSel ? "bg-green-200" : "bg-gray-200 text-gray-600"}`}>
                                   {selCount}/{total}
                                 </span>
-                                <button onClick={() => removeTourCity(town)} className="ml-0.5 hover:text-red-600 font-black text-sm leading-none">×</button>
+                                <button onClick={() => selectAllCityPdv(town)} title="Tout cocher"
+                                  className="ml-0.5 px-1 py-0.5 rounded bg-green-500 hover:bg-green-600 text-white text-xs leading-none font-bold">✓</button>
+                                <button onClick={() => deselectAllCityPdv(town)} title="Tout décocher"
+                                  className="px-1 py-0.5 rounded bg-gray-400 hover:bg-gray-500 text-white text-xs leading-none font-bold">✗</button>
+                                <button onClick={() => removeTourCity(town)} title="Retirer la ville"
+                                  className="hover:text-red-600 font-black text-sm leading-none px-0.5">×</button>
                               </span>
                             );
                           })}
@@ -2356,59 +2372,77 @@ export default function Dashboard() {
                             <button onClick={() => setTourSearch("")} className="text-xs text-gray-400 hover:text-gray-700 px-2">✕</button>
                           )}
                         </div>
-                        <div className="overflow-x-auto max-h-72 overflow-y-auto">
-                          <table className="w-full text-sm">
-                            <thead className="sticky top-0 bg-gray-50 z-10">
-                              <tr className="border-b border-gray-100">
-                                <th className="px-4 py-3 w-10 text-center">✓</th>
-                                <th className="px-4 py-3 text-left font-semibold text-gray-600">{t.tour_pdv_col}</th>
-                                <th className="px-4 py-3 text-left font-semibold text-gray-600">{t.col_ville}</th>
-                                <th className="px-4 py-3 text-left font-semibold text-gray-600">{t.tour_priority_col}</th>
-                                <th className="px-4 py-3 text-right font-semibold text-gray-600">{t.col_dispo}</th>
-                                <th className="px-4 py-3 text-right font-semibold text-gray-600">{t.col_gas_mars}</th>
-                              </tr>
-                            </thead>
-                            <tbody>
-                              {filteredTourPdv.map((stop, i) => {
-                                const isChecked = tourSelected.has(stop.code);
-                                const disabled = !isChecked && tourSelected.size >= MAX_STOPS;
-                                return (
-                                  <tr key={stop.code}
-                                    className={`border-b border-gray-50 transition-colors cursor-pointer ${isChecked ? "bg-blue-50" : disabled ? "opacity-40" : i % 2 === 0 ? "bg-white hover:bg-blue-50/40" : "bg-gray-50/40 hover:bg-blue-50/40"}`}
-                                    onClick={() => {
-                                      if (disabled) return;
-                                      setTourSelected(prev => {
-                                        const next = new Set(prev);
-                                        if (next.has(stop.code)) next.delete(stop.code);
-                                        else if (next.size < MAX_STOPS) next.add(stop.code);
-                                        return next;
-                                      });
-                                    }}>
-                                    <td className="px-4 py-2.5 text-center">
-                                      <input type="checkbox" readOnly checked={isChecked} disabled={disabled}
-                                        className="w-4 h-4 accent-blue-600 cursor-pointer" />
-                                    </td>
-                                    <td className="px-4 py-2.5">
-                                      <div className="font-semibold text-gray-900">{stop.name.toLowerCase().replace(/\b\w/g, c => c.toUpperCase())}</div>
-                                      <div className="text-xs text-gray-400">{stop.code}</div>
-                                    </td>
-                                    <td className="px-4 py-2.5 text-gray-600 font-medium">{capName(stop.town)}</td>
-                                    <td className="px-4 py-2.5">
-                                      <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold ${stop.priorityColor}`}>{stop.priorityLabel}</span>
-                                    </td>
-                                    <td className="px-4 py-2.5 text-right">
-                                      <span className={`font-bold text-sm ${stop.portail >= 35 ? "text-green-600" : stop.portail >= 25 ? "text-orange-500" : "text-gray-500"}`}>
-                                        {stop.portail > 0 ? stop.portail.toLocaleString("fr-FR", { minimumFractionDigits: 2 }) + " €" : "—"}
-                                      </span>
-                                    </td>
-                                    <td className="px-4 py-2.5 text-right">
-                                      <span className={`font-bold ${stop.gasMars >= 20 ? "text-green-600" : stop.gasMars >= 10 ? "text-blue-600" : stop.gasMars > 0 ? "text-gray-700" : "text-red-400"}`}>{stop.gasMars}</span>
-                                    </td>
-                                  </tr>
-                                );
-                              })}
-                            </tbody>
-                          </table>
+                        {/* PDV grouped by city */}
+                        <div className="max-h-[32rem] overflow-y-auto">
+                          {Array.from(tourActiveCities).map(townKey => {
+                            const cityPdv = filteredTourPdv.filter(s => s.town.toLowerCase() === townKey);
+                            if (cityPdv.length === 0) return null;
+                            const selCount = cityPdv.filter(s => tourSelected.has(s.code)).length;
+                            const total = cityPdv.length;
+                            return (
+                              <div key={townKey} className="border-b border-gray-100 last:border-0">
+                                {/* City header row */}
+                                <div className="px-4 py-2 bg-blue-50 border-b border-blue-100 flex items-center justify-between">
+                                  <span className="text-sm font-bold text-blue-900">📍 {capName(townKey)} — <span className="font-normal text-blue-700">{selCount}/{total} cochés</span></span>
+                                  <div className="flex gap-2">
+                                    <button onClick={() => selectAllCityPdv(townKey)}
+                                      className="text-xs px-2 py-0.5 rounded bg-green-500 hover:bg-green-600 text-white font-semibold">✓ Tout</button>
+                                    <button onClick={() => deselectAllCityPdv(townKey)}
+                                      className="text-xs px-2 py-0.5 rounded bg-gray-400 hover:bg-gray-500 text-white font-semibold">✗ Aucun</button>
+                                  </div>
+                                </div>
+                                <table className="w-full text-sm">
+                                  <thead className="bg-gray-50 border-b border-gray-100">
+                                    <tr>
+                                      <th className="px-4 py-2 w-10 text-center text-gray-500 font-medium text-xs">✓</th>
+                                      <th className="px-4 py-2 text-left text-gray-500 font-medium text-xs">{t.tour_pdv_col}</th>
+                                      <th className="px-4 py-2 text-left text-gray-500 font-medium text-xs">{t.tour_priority_col}</th>
+                                      <th className="px-4 py-2 text-right text-gray-500 font-medium text-xs">Portail €</th>
+                                      <th className="px-4 py-2 text-right text-gray-500 font-medium text-xs">GA's {monthShort}</th>
+                                    </tr>
+                                  </thead>
+                                  <tbody>
+                                    {cityPdv.map((stop, i) => {
+                                      const isChecked = tourSelected.has(stop.code);
+                                      const disabled = !isChecked && tourSelected.size >= MAX_STOPS;
+                                      return (
+                                        <tr key={stop.code}
+                                          className={`border-b border-gray-50 transition-colors cursor-pointer ${isChecked ? "bg-blue-50" : disabled ? "opacity-40" : i % 2 === 0 ? "bg-white hover:bg-blue-50/40" : "bg-gray-50/30 hover:bg-blue-50/40"}`}
+                                          onClick={() => {
+                                            if (disabled) return;
+                                            setTourSelected(prev => {
+                                              const next = new Set(prev);
+                                              if (next.has(stop.code)) next.delete(stop.code);
+                                              else if (next.size < MAX_STOPS) next.add(stop.code);
+                                              return next;
+                                            });
+                                          }}>
+                                          <td className="px-4 py-2.5 text-center">
+                                            <input type="checkbox" readOnly checked={isChecked} disabled={disabled} className="w-4 h-4 accent-blue-600 cursor-pointer" />
+                                          </td>
+                                          <td className="px-4 py-2.5">
+                                            <div className="font-semibold text-gray-900 text-sm">{stop.name.toLowerCase().replace(/\b\w/g, c => c.toUpperCase())}</div>
+                                            <div className="text-xs text-gray-400">{stop.code}</div>
+                                          </td>
+                                          <td className="px-4 py-2.5">
+                                            <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold ${stop.priorityColor}`}>{stop.priorityLabel}</span>
+                                          </td>
+                                          <td className="px-4 py-2.5 text-right">
+                                            <span className={`font-bold text-sm ${stop.portail >= 35 ? "text-green-600" : stop.portail >= 25 ? "text-orange-500" : "text-gray-500"}`}>
+                                              {stop.portail > 0 ? stop.portail.toLocaleString("fr-FR", { minimumFractionDigits: 2 }) + " €" : "—"}
+                                            </span>
+                                          </td>
+                                          <td className="px-4 py-2.5 text-right">
+                                            <span className={`font-bold ${stop.gasMars >= 20 ? "text-green-600" : stop.gasMars >= 10 ? "text-blue-600" : stop.gasMars > 0 ? "text-gray-700" : "text-red-400"}`}>{stop.gasMars}</span>
+                                          </td>
+                                        </tr>
+                                      );
+                                    })}
+                                  </tbody>
+                                </table>
+                              </div>
+                            );
+                          })}
                         </div>
                         {tourSelected.size >= MAX_STOPS && (
                           <div className="px-5 py-3 bg-amber-50 border-t border-amber-200 text-xs text-amber-700 font-medium">⚠️ {t.tour_max_warn}</div>
@@ -2515,9 +2549,10 @@ export default function Dashboard() {
                             <th className="px-4 py-3 text-left font-semibold text-gray-600">{t.col_ville}</th>
                             <th className="px-4 py-3 text-left font-semibold text-gray-600">{t.tour_priority_col}</th>
                             <th className="px-4 py-3 text-right font-semibold text-gray-600">{t.col_dispo}</th>
-                            <th className="px-4 py-3 text-right font-semibold text-gray-600">{t.col_gas_mars}</th>
+                            <th className="px-4 py-3 text-right font-semibold text-gray-600">GA's {monthShort}</th>
                             <th className="px-4 py-3 text-right font-semibold text-gray-600">{t.tour_col_dist}</th>
-                            <th className="px-4 py-3 text-right font-semibold text-gray-600">{t.tour_col_time}</th>
+                            <th className="px-4 py-3 text-right font-semibold text-gray-600">⏱ Trajet</th>
+                            <th className="px-4 py-3 text-right font-semibold text-gray-600">🕐 Cumul</th>
                             <th className="px-4 py-3 text-center font-semibold text-gray-600">Waze</th>
                           </tr>
                         </thead>
@@ -2525,49 +2560,62 @@ export default function Dashboard() {
                           {/* Start row */}
                           <tr className="border-b border-gray-100 bg-blue-50">
                             <td className="px-4 py-2.5 text-center">🚩</td>
-                            <td colSpan={5} className="px-4 py-2.5 font-bold text-blue-700">{t.tour_stop_start} — {tourStart}</td>
+                            <td colSpan={6} className="px-4 py-2.5 font-bold text-blue-700">{t.tour_stop_start} — {tourStart}</td>
                             <td colSpan={3} />
                           </tr>
-                          {tourRoute.map((stop, i) => (
-                            <tr key={stop.code}
-                              className={`border-b border-gray-50 hover:bg-blue-50 transition-colors ${i % 2 === 0 ? "bg-white" : "bg-gray-50/40"}`}>
-                              <td className="px-4 py-2.5 text-gray-400 font-mono text-xs font-bold">{i + 1}</td>
-                              <td className="px-4 py-2.5">
-                                <div className="font-semibold text-gray-900">{stop.name.toLowerCase().replace(/\b\w/g, c => c.toUpperCase())}</div>
-                                <div className="text-xs text-gray-400">{stop.code}</div>
-                              </td>
-                              <td className="px-4 py-2.5 text-gray-600 font-medium">{capName(stop.town)}</td>
-                              <td className="px-4 py-2.5">
-                                <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold ${stop.priorityColor}`}>{stop.priorityLabel}</span>
-                              </td>
-                              <td className="px-4 py-2.5 text-right">
-                                <span className={`font-bold text-sm ${stop.portail >= 35 ? "text-green-600" : stop.portail >= 25 ? "text-orange-500" : "text-gray-500"}`}>
-                                  {stop.portail > 0 ? stop.portail.toLocaleString("fr-FR", { minimumFractionDigits: 2 }) + " €" : "—"}
-                                </span>
-                              </td>
-                              <td className="px-4 py-2.5 text-right">
-                                <span className={`font-bold ${stop.gasMars >= 20 ? "text-green-600" : stop.gasMars >= 10 ? "text-blue-600" : stop.gasMars > 0 ? "text-gray-700" : "text-red-400"}`}>{stop.gasMars}</span>
-                              </td>
-                              <td className="px-4 py-2.5 text-right">
-                                {stop.distToNext !== null ? (
-                                  <span className="text-xs font-mono text-gray-600">{stop.distToNext} {t.tour_km}</span>
-                                ) : <span className="text-gray-300">—</span>}
-                              </td>
-                              <td className="px-4 py-2.5 text-right">
-                                {stop.timeToNext !== null ? (
-                                  <span className={`text-xs font-bold ${stop.timeToNext > 45 ? "text-orange-600" : stop.timeToNext > 20 ? "text-yellow-600" : "text-green-600"}`}>
-                                    {stop.timeToNext} {t.tour_min}
-                                  </span>
-                                ) : <span className="text-gray-300">—</span>}
-                              </td>
-                              <td className="px-4 py-2.5 text-center">
-                                <a href={stop.wazeUrl} target="_blank" rel="noopener noreferrer"
-                                  className="inline-flex items-center gap-1.5 bg-[#33CCFF] hover:bg-[#00AADD] text-white text-xs font-bold px-3 py-1.5 rounded-lg transition-colors shadow-sm">
-                                  <WazeIcon />{t.tour_waze_btn}
-                                </a>
-                              </td>
-                            </tr>
-                          ))}
+                          {(() => {
+                            let cumulMin = 0;
+                            return tourRoute.map((stop, i) => {
+                              cumulMin += stop.timeToNext ?? 0;
+                              const cumulH = Math.floor(cumulMin / 60);
+                              const cumulM = cumulMin % 60;
+                              return (
+                                <tr key={stop.code}
+                                  className={`border-b border-gray-50 hover:bg-blue-50 transition-colors ${i % 2 === 0 ? "bg-white" : "bg-gray-50/40"}`}>
+                                  <td className="px-4 py-2.5 text-gray-400 font-mono text-xs font-bold">{i + 1}</td>
+                                  <td className="px-4 py-2.5">
+                                    <div className="font-semibold text-gray-900">{stop.name.toLowerCase().replace(/\b\w/g, c => c.toUpperCase())}</div>
+                                    <div className="text-xs text-gray-400">{stop.code}</div>
+                                  </td>
+                                  <td className="px-4 py-2.5 text-gray-600 font-medium">{capName(stop.town)}</td>
+                                  <td className="px-4 py-2.5">
+                                    <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold ${stop.priorityColor}`}>{stop.priorityLabel}</span>
+                                  </td>
+                                  <td className="px-4 py-2.5 text-right">
+                                    <span className={`font-bold text-sm ${stop.portail >= 35 ? "text-green-600" : stop.portail >= 25 ? "text-orange-500" : "text-gray-500"}`}>
+                                      {stop.portail > 0 ? stop.portail.toLocaleString("fr-FR", { minimumFractionDigits: 2 }) + " €" : "—"}
+                                    </span>
+                                  </td>
+                                  <td className="px-4 py-2.5 text-right">
+                                    <span className={`font-bold ${stop.gasMars >= 20 ? "text-green-600" : stop.gasMars >= 10 ? "text-blue-600" : stop.gasMars > 0 ? "text-gray-700" : "text-red-400"}`}>{stop.gasMars}</span>
+                                  </td>
+                                  <td className="px-4 py-2.5 text-right">
+                                    {stop.distToNext !== null ? (
+                                      <span className="text-xs font-mono text-gray-600">{stop.distToNext} {t.tour_km}</span>
+                                    ) : <span className="text-gray-300">—</span>}
+                                  </td>
+                                  <td className="px-4 py-2.5 text-right">
+                                    {stop.timeToNext !== null ? (
+                                      <span className={`text-xs font-bold ${stop.timeToNext > 45 ? "text-orange-600" : stop.timeToNext > 20 ? "text-yellow-600" : "text-green-600"}`}>
+                                        {stop.timeToNext} {t.tour_min}
+                                      </span>
+                                    ) : <span className="text-gray-300">—</span>}
+                                  </td>
+                                  <td className="px-4 py-2.5 text-right">
+                                    <span className="text-xs font-bold text-purple-700">
+                                      {cumulH > 0 ? `${cumulH}h${String(cumulM).padStart(2,"0")}` : `${cumulM} min`}
+                                    </span>
+                                  </td>
+                                  <td className="px-4 py-2.5 text-center">
+                                    <a href={stop.wazeUrl} target="_blank" rel="noopener noreferrer"
+                                      className="inline-flex items-center gap-1.5 bg-[#33CCFF] hover:bg-[#00AADD] text-white text-xs font-bold px-3 py-1.5 rounded-lg transition-colors shadow-sm">
+                                      <WazeIcon />{t.tour_waze_btn}
+                                    </a>
+                                  </td>
+                                </tr>
+                              );
+                            });
+                          })()}
                           {/* End row */}
                           <tr className="border-b border-gray-100 bg-green-50">
                             <td className="px-4 py-2.5 text-center">🏁</td>
