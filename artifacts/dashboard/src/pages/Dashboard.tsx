@@ -457,6 +457,12 @@ export default function Dashboard() {
   const [importPreview, setImportPreview] = useState<DashboardData | null>(null);
   const [rawRows, setRawRows] = useState<any[] | null>(null);
   const [availableReps, setAvailableReps] = useState<string[]>([]);
+  // PLV déployés en avril — saisi manuellement (non présent dans le fichier Excel)
+  const [plvRealise, setPlvRealise] = useState<number>(() => {
+    try { return Number(localStorage.getItem("dashboard_plv_realise") ?? "0"); } catch { return 0; }
+  });
+  const [showPlvInput, setShowPlvInput] = useState(false);
+  const [plvDraft, setPlvDraft] = useState("");
   const [portailSearch, setPortailSearch] = useState("");
   const [top50Search, setTop50Search] = useState("");
   const [tourneeDay, setTourneeDay] = useState(0);
@@ -501,13 +507,19 @@ export default function Dashboard() {
   const refData = (importedData ?? defaultData) as unknown as DashboardData;
   const marchData = defaultData as unknown as DashboardData;
 
-  // April realized = 0 for now (updated from imported April file)
-  // March data is reference only
+  // April realized — PLV entered manually; others come from imported April file (0 until then)
   const avrilRealise = {
     gas: 0,
     pdv: 0,
     sim: 0,
-    plv: 0,
+    plv: plvRealise,
+  };
+
+  // Persist PLV réalisé in localStorage whenever it changes
+  const savePlv = (v: number) => {
+    const clamped = Math.max(0, v);
+    setPlvRealise(clamped);
+    localStorage.setItem("dashboard_plv_realise", String(clamped));
   };
 
   // Weighted score based on April realized (all 0 for now)
@@ -839,12 +851,12 @@ export default function Dashboard() {
         const onlySettings = { ...settings, filter: reps[0].toLowerCase() };
         const parsed = parseExcelData(rows, onlySettings);
         setImportPreview(parsed);
-      } else if (matchCount > 0 && settings.filter !== DEFAULT_SETTINGS.filter) {
-        // User has already configured their filter (not the default) and it matches → skip picker
+      } else if (matchCount > 0) {
+        // Current filter matches someone in the file → auto-select
         const parsed = parseExcelData(rows, settings);
         setImportPreview(parsed);
       } else {
-        // Multiple commercials → always show the picker so each user selects themselves
+        // Filter doesn't match anyone → show picker so each commercial selects themselves
         setRawRows(rows);
         setAvailableReps(reps);
       }
@@ -1221,7 +1233,7 @@ export default function Dashboard() {
                   <p className="text-slate-300 text-sm font-medium">{t.apercu_score_title}</p>
                   <p className="text-5xl font-black mt-1">{scoreTotal}<span className="text-slate-400 text-2xl">/100</span></p>
                   <p className="text-slate-300 text-sm mt-2">
-                    {t.apercu_objectifs_demarres} <span className="text-white font-bold">0 GA's · 0 PDV · 0 SIM · 0 PLV</span>
+                    {t.apercu_objectifs_demarres} <span className="text-white font-bold">0 GA's · 0 PDV · 0 SIM · {plvRealise} PLV</span>
                   </p>
                 </div>
                 <div className="hidden md:block text-right">
@@ -1232,21 +1244,58 @@ export default function Dashboard() {
               </div>
               <div className="grid grid-cols-4 gap-3">
                 {[
-                  { label: "GA's",  v: avrilRealise.gas, t: OBJ.gas.target, pts: 40, color: "#3b82f6" },
-                  { label: "PDV",   v: avrilRealise.pdv, t: OBJ.pdv.target, pts: 25, color: "#10b981" },
-                  { label: "SIM",   v: avrilRealise.sim, t: OBJ.sim.target, pts: 25, color: "#8b5cf6" },
-                  { label: "PLV",   v: avrilRealise.plv, t: OBJ.plv.target, pts: 10, color: "#f59e0b" },
+                  { label: "GA's",  v: avrilRealise.gas, tgt: OBJ.gas.target, pts: Math.round(scoreGas),  maxPts: OBJ.gas.weight, color: "#3b82f6", isPlv: false },
+                  { label: "PDV",   v: avrilRealise.pdv, tgt: OBJ.pdv.target, pts: Math.round(scorePdv),  maxPts: OBJ.pdv.weight, color: "#10b981", isPlv: false },
+                  { label: "SIM",   v: avrilRealise.sim, tgt: OBJ.sim.target, pts: Math.round(scoreSim),  maxPts: OBJ.sim.weight, color: "#8b5cf6", isPlv: false },
+                  { label: "PLV",   v: avrilRealise.plv, tgt: OBJ.plv.target, pts: Math.round(scorePlv),  maxPts: OBJ.plv.weight, color: "#f59e0b", isPlv: true  },
                 ].map(x => (
                   <div key={x.label} className="bg-white/10 rounded-lg p-3">
-                    <div className="text-white/70 text-xs">{x.label}</div>
-                    <div className="text-white font-bold text-lg">{x.v}<span className="text-white/40 text-xs">/{x.t}</span></div>
-                    <div className="bg-white/20 rounded-full h-1.5 mt-1">
-                      <div className="bg-white rounded-full h-1.5" style={{ width: `${clamp(pct(x.v, x.t))}%` }} />
+                    <div className="flex items-center justify-between">
+                      <div className="text-white/70 text-xs">{x.label}</div>
+                      {x.isPlv && (
+                        <button
+                          onClick={() => { setPlvDraft(String(plvRealise)); setShowPlvInput(v => !v); }}
+                          className="text-amber-300 hover:text-white text-xs underline leading-none"
+                          title={lang === "fr" ? "Saisir le nombre de PLV déployés" : "Enter deployed PLV count"}
+                        >✏️</button>
+                      )}
                     </div>
-                    <div className="text-white/50 text-xs mt-1">0/{x.pts} pts</div>
+                    <div className="text-white font-bold text-lg">{x.v}<span className="text-white/40 text-xs">/{x.tgt}</span></div>
+                    <div className="bg-white/20 rounded-full h-1.5 mt-1">
+                      <div className="bg-white rounded-full h-1.5" style={{ width: `${clamp(pct(x.v, x.tgt))}%` }} />
+                    </div>
+                    <div className="text-white/50 text-xs mt-1">{x.pts}/{x.maxPts} pts</div>
                   </div>
                 ))}
               </div>
+              {/* PLV manual input popover */}
+              {showPlvInput && (
+                <div className="mt-3 bg-white/95 rounded-xl p-4 text-gray-900 shadow-lg">
+                  <p className="text-sm font-semibold text-amber-700 mb-2">
+                    🧩 {lang === "fr" ? "PLV déployés en avril (saisie manuelle)" : "PLV deployed in April (manual entry)"}
+                  </p>
+                  <div className="flex items-center gap-2">
+                    <button onClick={() => savePlv(plvRealise - 1)} className="w-9 h-9 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-800 font-bold text-lg flex items-center justify-center">−</button>
+                    <input
+                      type="number"
+                      min={0}
+                      value={plvDraft}
+                      onChange={e => setPlvDraft(e.target.value)}
+                      onBlur={() => { const v = parseInt(plvDraft, 10); if (!isNaN(v)) savePlv(v); }}
+                      onKeyDown={e => { if (e.key === "Enter") { const v = parseInt(plvDraft, 10); if (!isNaN(v)) { savePlv(v); setShowPlvInput(false); } } }}
+                      className="w-24 text-center text-xl font-bold border-2 border-amber-300 rounded-lg py-1 focus:outline-none focus:border-amber-500"
+                    />
+                    <button onClick={() => savePlv(plvRealise + 1)} className="w-9 h-9 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-800 font-bold text-lg flex items-center justify-center">+</button>
+                    <button
+                      onClick={() => { const v = parseInt(plvDraft, 10); if (!isNaN(v)) savePlv(v); setShowPlvInput(false); }}
+                      className="ml-2 px-4 py-2 bg-amber-500 hover:bg-amber-600 text-white text-sm font-semibold rounded-lg"
+                    >{lang === "fr" ? "Valider" : "Confirm"}</button>
+                  </div>
+                  <p className="text-xs text-gray-500 mt-2">
+                    {lang === "fr" ? "Valeur sauvegardée automatiquement dans le navigateur." : "Value automatically saved in your browser."}
+                  </p>
+                </div>
+              )}
               <p className="text-slate-400 text-xs mt-3">
                 {t.apercu_import_cta}{" "}
                 <button onClick={() => setTab("import")} className="text-white underline">{t.apercu_import_link}</button>
@@ -1338,11 +1387,11 @@ export default function Dashboard() {
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               {[
-                { obj: OBJ.gas, v: avrilRealise.gas, note: t.obj_note_gas(OBJ.gas.target) },
-                { obj: OBJ.pdv, v: avrilRealise.pdv, note: t.obj_note_pdv(OBJ.pdv.target) },
-                { obj: OBJ.sim, v: avrilRealise.sim, note: t.obj_note_sim(OBJ.sim.target) },
-                { obj: OBJ.plv, v: avrilRealise.plv, note: t.obj_note_plv(OBJ.plv.target) },
-              ].map(({ obj, v, note }) => {
+                { obj: OBJ.gas, v: avrilRealise.gas, note: t.obj_note_gas(OBJ.gas.target), isPlv: false },
+                { obj: OBJ.pdv, v: avrilRealise.pdv, note: t.obj_note_pdv(OBJ.pdv.target), isPlv: false },
+                { obj: OBJ.sim, v: avrilRealise.sim, note: t.obj_note_sim(OBJ.sim.target), isPlv: false },
+                { obj: OBJ.plv, v: avrilRealise.plv, note: t.obj_note_plv(OBJ.plv.target), isPlv: true  },
+              ].map(({ obj, v, note, isPlv }) => {
                 const p = clamp(pct(v, obj.target));
                 const manque = Math.max(0, obj.target - v);
                 return (
@@ -1355,11 +1404,36 @@ export default function Dashboard() {
                           <div className="text-xs text-gray-400">{t.obj_poids} : {obj.weight}%</div>
                         </div>
                       </div>
-                      <div className="text-right">
-                        <div className="text-2xl font-black" style={{ color: obj.color }}>{p}%</div>
-                        <div className="text-xs text-gray-400">{t.obj_atteint}</div>
+                      <div className="text-right flex items-center gap-2">
+                        {isPlv && (
+                          <button
+                            onClick={() => { setPlvDraft(String(plvRealise)); setShowPlvInput(v2 => !v2); }}
+                            className="text-xs px-2 py-1 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-700 font-medium"
+                          >✏️ {lang === "fr" ? "Saisir" : "Enter"}</button>
+                        )}
+                        <div>
+                          <div className="text-2xl font-black" style={{ color: obj.color }}>{p}%</div>
+                          <div className="text-xs text-gray-400">{t.obj_atteint}</div>
+                        </div>
                       </div>
                     </div>
+                    {isPlv && showPlvInput && (
+                      <div className="mb-3 bg-amber-50 border border-amber-200 rounded-lg p-3">
+                        <p className="text-xs font-semibold text-amber-700 mb-2">{lang === "fr" ? "PLV déployés en avril (saisie manuelle)" : "PLV deployed in April (manual entry)"}</p>
+                        <div className="flex items-center gap-2">
+                          <button onClick={() => savePlv(plvRealise - 1)} className="w-8 h-8 rounded-lg bg-amber-200 hover:bg-amber-300 text-amber-800 font-bold text-base flex items-center justify-center">−</button>
+                          <input
+                            type="number" min={0} value={plvDraft}
+                            onChange={e => setPlvDraft(e.target.value)}
+                            onBlur={() => { const n = parseInt(plvDraft, 10); if (!isNaN(n)) savePlv(n); }}
+                            onKeyDown={e => { if (e.key === "Enter") { const n = parseInt(plvDraft, 10); if (!isNaN(n)) { savePlv(n); setShowPlvInput(false); } } }}
+                            className="w-20 text-center text-lg font-bold border-2 border-amber-300 rounded-lg py-0.5 focus:outline-none focus:border-amber-500"
+                          />
+                          <button onClick={() => savePlv(plvRealise + 1)} className="w-8 h-8 rounded-lg bg-amber-200 hover:bg-amber-300 text-amber-800 font-bold text-base flex items-center justify-center">+</button>
+                          <button onClick={() => { const n = parseInt(plvDraft, 10); if (!isNaN(n)) savePlv(n); setShowPlvInput(false); }} className="px-3 py-1 bg-amber-500 hover:bg-amber-600 text-white text-xs font-semibold rounded-lg">{lang === "fr" ? "OK" : "OK"}</button>
+                        </div>
+                      </div>
+                    )}
                     <ProgressBar value={v} max={obj.target} color={obj.color} />
                     <div className="flex justify-between mt-2 text-xs">
                       <span className="text-gray-500"><span className="font-bold text-gray-800">{v}</span> / {obj.target}</span>
