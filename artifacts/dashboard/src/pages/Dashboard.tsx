@@ -54,6 +54,8 @@ interface StockRow {
 }
 interface DashboardData {
   rep: string; label: string;
+  _gasCol?: string;
+  _allGasCols?: string[];
   globalStats: GlobalStats;
   top50GAs: PDVRow[];
   portailsPlus30: PortailRow[];
@@ -223,7 +225,8 @@ function parseExcelData(rawRows: any[], settings: Settings): DashboardData {
   const qrCol       = hasAvril && qrAvrilCol ? qrAvrilCol : qrMarsCol;
 
   const monthLabel  = hasAvril ? "Avril 2026" : "Mars 2026";
-  console.log("[parseExcelData] cols détectés →", { gasCol, actifCol, qrCol, monthLabel });
+  const allGasCols  = allCols.filter(c => normStr(c).includes("ga"));
+  console.log("[parseExcelData] cols détectés →", { gasCol, actifCol, qrCol, monthLabel, allGasCols });
 
   const gasFevCol = "Ga's Février";
   const gasJanCol = "Ga's Janvier";
@@ -302,7 +305,7 @@ function parseExcelData(rawRows: any[], settings: Settings): DashboardData {
     .map(mapStockRow)
     .sort((a: any, b: any) => a.sim14 - b.sim14);
 
-  return { rep: repLabel, label: monthLabel, globalStats, top50GAs, portailsPlus30, stockFaible, stockSim9Faible, stockSim14Faible };
+  return { rep: repLabel, label: monthLabel, _gasCol: gasCol, _allGasCols: allGasCols, globalStats, top50GAs, portailsPlus30, stockFaible, stockSim9Faible, stockSim14Faible };
 }
 
 // ── Load from localStorage or default ────────────────────────────────────────
@@ -1938,6 +1941,10 @@ export default function Dashboard() {
                 <div className="bg-green-50 border border-green-200 rounded-xl p-5">
                   <p className="text-green-700 font-bold">{t.import_success}</p>
                   <p className="text-green-600 text-sm mt-1">{importPreview.globalStats.totalPDV} {t.import_found_for} {settings.prenom} {settings.nom} — {importPreview.label}</p>
+                  <p className="text-gray-400 text-xs mt-1">Colonne GA's utilisée : <span className="font-mono font-semibold">{importPreview._gasCol}</span></p>
+                  {importPreview._allGasCols && importPreview._allGasCols.length > 0 && (
+                    <p className="text-gray-400 text-xs mt-0.5">Colonnes GA's trouvées : {importPreview._allGasCols.join(" · ")}</p>
+                  )}
                 </div>
                 <div className="bg-white rounded-xl border border-gray-100 shadow-sm p-5">
                   <h3 className="font-semibold text-gray-800 mb-3">{t.import_preview_title}</h3>
