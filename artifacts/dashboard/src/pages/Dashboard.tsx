@@ -199,17 +199,27 @@ function parseExcelData(rawRows: any[], settings: Settings): DashboardData {
   const sum = (col: string) => stef.reduce((s: number, r: any) => s + Number(r[col] || 0), 0);
   const count = (pred: (r: any) => boolean) => stef.filter(pred).length;
 
-  // Try both GA's column names (Mars or the last month column available)
-  const gasCol = stef[0]["Ga's Mars"] !== undefined ? "Ga's Mars"
-    : stef[0]["Ga's Avril"] !== undefined ? "Ga's Avril"
-    : "Ga's Mars";
+  // Detect the most recent month available in the file — prefer Avril over Mars.
+  // Check if the column exists AND has non-zero data for at least one row.
+  const firstRow = stef[0] as Record<string, unknown>;
+  const colExistsAvril = "Ga's Avril" in firstRow;
+  const hasAvril = colExistsAvril && stef.some((r: any) => Number(r["Ga's Avril"]) > 0);
+  const gasCol    = hasAvril ? "Ga's Avril" : (firstRow["Ga's Mars"] !== undefined ? "Ga's Mars" : "Ga's Mars");
+  const actifCol  = hasAvril
+    ? (firstRow["Actif / Inactif Avril"] !== undefined ? "Actif / Inactif Avril" : "Actif / Inactif Mars")
+    : "Actif / Inactif Mars";
+  const qrCol     = hasAvril
+    ? (firstRow["Transaction QR code Avril"] !== undefined ? "Transaction QR code Avril" : "Transaction QR code Mars")
+    : "Transaction QR code Mars";
+  const monthLabel = hasAvril ? "Avril 2026" : "Mars 2026";
+
   const gasFevCol = "Ga's Février";
   const gasJanCol = "Ga's Janvier";
   const gasDecCol = "GA's décembre 2025";
 
   const globalStats: GlobalStats = {
     totalPDV: stef.length,
-    actifsMars: count(r => r["Actif / Inactif Mars"] === "Actif"),
+    actifsMars: count(r => r[actifCol] === "Actif"),
     portailActive: count(r => r["Portail activé Oui/Non"] === "Oui"),
     portailRecharge: count(r => r["Portail Rechargé Oui/Non"] === "Oui"),
     totalGAsDec: sum(gasDecCol),
@@ -227,7 +237,7 @@ function parseExcelData(rawRows: any[], settings: Settings): DashboardData {
     }),
     stockSim9FaibleCount: count(r => { const v = Number(r["Stock Théorique SIM PASS 9,99€"] || 0); return v > 0 && v < 5; }),
     stockSim14FaibleCount: count(r => { const v = Number(r["Stock SIM PASS 14,99€"] || 0); return v > 0 && v < 5; }),
-    qrCode: count(r => r["Transaction QR code Mars"] === "Oui"),
+    qrCode: count(r => r[qrCol] === "Oui"),
     inactifsAvecPortail: count(r => Number(r[gasCol]) === 0 && r["Portail activé Oui/Non"] === "Oui"),
   };
 
@@ -241,7 +251,7 @@ function parseExcelData(rawRows: any[], settings: Settings): DashboardData {
       dec: Number(r[gasDecCol] || 0), jan: Number(r[gasJanCol] || 0),
       fev: Number(r[gasFevCol] || 0), mars: Number(r[gasCol] || 0),
       total: Number(r["Total GA's M-4"] || 0), portail: Number(r["Dispo portail €"] || 0),
-      actif: r["Actif / Inactif Mars"] || "",
+      actif: r[actifCol] || "",
     }));
 
   const portailsPlus30 = stef
@@ -251,7 +261,7 @@ function parseExcelData(rawRows: any[], settings: Settings): DashboardData {
       code: r.current_shop_code, name: r.current_shop_name, town: r.current_shop_town,
       rep: r.current_region_sales_representatives,
       portail: Number(r["Dispo portail €"]), gasMars: Number(r[gasCol] || 0),
-      actif: r["Actif / Inactif Mars"] || "", portailActive: r["Portail activé Oui/Non"] || "",
+      actif: r[actifCol] || "", portailActive: r["Portail activé Oui/Non"] || "",
     }));
 
   const mapStockRow = (r: any) => ({
@@ -280,7 +290,7 @@ function parseExcelData(rawRows: any[], settings: Settings): DashboardData {
     .map(mapStockRow)
     .sort((a: any, b: any) => a.sim14 - b.sim14);
 
-  return { rep: repLabel, label: gasCol.includes("Avril") ? "Avril 2026" : "Mars 2026", globalStats, top50GAs, portailsPlus30, stockFaible, stockSim9Faible, stockSim14Faible };
+  return { rep: repLabel, label: monthLabel, globalStats, top50GAs, portailsPlus30, stockFaible, stockSim9Faible, stockSim14Faible };
 }
 
 // ── Load from localStorage or default ────────────────────────────────────────
