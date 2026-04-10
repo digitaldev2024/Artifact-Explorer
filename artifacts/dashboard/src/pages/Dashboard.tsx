@@ -210,7 +210,8 @@ function parseExcelData(rawRows: any[], settings: Settings): DashboardData {
 
   const gasAvrilCol = findCol("ga", "avril");
   const gasMarsCol  = findCol("ga", "mars") ?? "Ga's Mars";
-  const hasAvril    = gasAvrilCol !== null && stef.some((r: any) => Number(r[gasAvrilCol]) > 0);
+  // hasAvril = the Avril column EXISTS in the file (even if still empty — early in the month)
+  const hasAvril    = gasAvrilCol !== null;
   const gasCol      = hasAvril ? gasAvrilCol! : gasMarsCol;
 
   const actifAvrilCol = findCol("actif", "inactif", "avril");
