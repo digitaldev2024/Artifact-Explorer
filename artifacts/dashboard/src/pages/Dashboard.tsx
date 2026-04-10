@@ -201,32 +201,26 @@ function parseExcelData(rawRows: any[], settings: Settings): DashboardData {
   const sum = (col: string) => stef.reduce((s: number, r: any) => s + Number(r[col] || 0), 0);
   const count = (pred: (r: any) => boolean) => stef.filter(pred).length;
 
-  // Flexible column finder — apostrophe-agnostic, case-insensitive.
-  // Excel files may use ' (U+2019) or ' (U+0027) or other variants.
-  const normStr = (s: string) => s.replace(/[''‛`´']/g, "'").toLowerCase().trim();
+  // Simple, robust column finder — plain toLowerCase, no apostrophe normalisation.
   const allCols = Object.keys(stef[0] as object);
-  const findCol = (...keywords: string[]): string | null => {
-    const nKw = keywords.map(normStr);
-    return allCols.find(c => nKw.every(kw => normStr(c).includes(kw))) ?? null;
-  };
+  const findCol = (...keywords: string[]): string | null =>
+    allCols.find(c => {
+      const low = c.toLowerCase();
+      return keywords.every(k => low.includes(k.toLowerCase()));
+    }) ?? null;
 
+  // Prefer Avril columns over Mars columns
   const gasAvrilCol = findCol("ga", "avril");
   const gasMarsCol  = findCol("ga", "mars") ?? "Ga's Mars";
-  // hasAvril = the Avril column EXISTS in the file (even if still empty — early in the month)
-  const hasAvril    = gasAvrilCol !== null;
+  const hasAvril    = gasAvrilCol !== null;   // column exists = it's an Avril file
   const gasCol      = hasAvril ? gasAvrilCol! : gasMarsCol;
 
-  const actifAvrilCol = findCol("actif", "inactif", "avril");
-  const actifMarsCol  = findCol("actif", "inactif", "mars") ?? "Actif / Inactif Mars";
-  const actifCol      = hasAvril && actifAvrilCol ? actifAvrilCol : actifMarsCol;
-
-  const qrAvrilCol  = findCol("transaction", "qr", "avril");
-  const qrMarsCol   = findCol("transaction", "qr", "mars") ?? "Transaction QR code Mars";
-  const qrCol       = hasAvril && qrAvrilCol ? qrAvrilCol : qrMarsCol;
+  const actifCol    = (hasAvril ? findCol("actif", "avril") : null) ?? findCol("actif", "mars") ?? "Actif / Inactif Mars";
+  const qrCol       = (hasAvril ? findCol("qr", "avril") : null) ?? findCol("qr", "mars") ?? "Transaction QR code Mars";
 
   const monthLabel  = hasAvril ? "Avril 2026" : "Mars 2026";
-  const allGasCols  = allCols.filter(c => normStr(c).includes("ga"));
-  console.log("[parseExcelData] cols détectés →", { gasCol, actifCol, qrCol, monthLabel, allGasCols });
+  const allGasCols  = allCols.filter(c => c.toLowerCase().includes("ga"));
+  console.log("[parseExcelData]", { gasCol, actifCol, qrCol, monthLabel, allGasCols, allCols: allCols.slice(0, 20) });
 
   const gasFevCol = "Ga's Février";
   const gasJanCol = "Ga's Janvier";
