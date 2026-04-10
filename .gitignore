@@ -3,6 +3,11 @@
 # compiled output
 dist
 tmp
+
+# Allow dashboard production build for static deployment
+!artifacts/dashboard/dist/
+!artifacts/dashboard/dist/public/
+!artifacts/dashboard/dist/public/**
 out-tsc
 *.tsbuildinfo
 .expo

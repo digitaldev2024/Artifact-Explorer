@@ -1,0 +1,3 @@
+# Allow the production build to be committed for static deployment
+!dist/
+!dist/**
