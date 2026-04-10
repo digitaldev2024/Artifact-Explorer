@@ -478,11 +478,20 @@ export default function Dashboard() {
   const [availableReps, setAvailableReps] = useState<string[]>([]);
   const [importSuccess, setImportSuccess] = useState<string | null>(null);
   // PLV déployés en avril — saisi manuellement (non présent dans le fichier Excel)
+  const [gasRealise, setGasRealise] = useState<number>(() => {
+    try { return Number(localStorage.getItem("dashboard_gas_realise") ?? "0"); } catch { return 0; }
+  });
+  const [pdvActifsRealise, setPdvActifsRealise] = useState<number>(() => {
+    try { return Number(localStorage.getItem("dashboard_pdv_realise") ?? "0"); } catch { return 0; }
+  });
+  const [simRealise, setSimRealise] = useState<number>(() => {
+    try { return Number(localStorage.getItem("dashboard_sim_realise") ?? "0"); } catch { return 0; }
+  });
   const [plvRealise, setPlvRealise] = useState<number>(() => {
     try { return Number(localStorage.getItem("dashboard_plv_realise") ?? "0"); } catch { return 0; }
   });
-  const [showPlvInput, setShowPlvInput] = useState(false);
-  const [plvDraft, setPlvDraft] = useState("");
+  const [showRealisesInput, setShowRealisesInput] = useState(false);
+  const [realisesDraft, setRealisesDraft] = useState({ gas: "0", pdv: "0", sim: "0", plv: "0" });
   const [portailSearch, setPortailSearch] = useState("");
   const [top50Search, setTop50Search] = useState("");
   const [tourneeDay, setTourneeDay] = useState(0);
@@ -526,22 +535,25 @@ export default function Dashboard() {
   // Active data: imported > default (March)
   const refData = (importedData ?? defaultData) as unknown as DashboardData;
 
-  // April realized — PLV entered manually; others come from imported April file (0 until then)
+  // April realized — all entered manually and persisted in localStorage
   const avrilRealise = {
-    gas: 0,
-    pdv: 0,
-    sim: 0,
+    gas: gasRealise,
+    pdv: pdvActifsRealise,
+    sim: simRealise,
     plv: plvRealise,
   };
 
-  // Persist PLV réalisé in localStorage whenever it changes
-  const savePlv = (v: number) => {
-    const clamped = Math.max(0, v);
-    setPlvRealise(clamped);
-    localStorage.setItem("dashboard_plv_realise", String(clamped));
+  // Save all réalisés to state + localStorage
+  const saveRealises = (gas: number, pdv: number, sim: number, plv: number) => {
+    const g = Math.max(0, gas), p = Math.max(0, pdv), s = Math.max(0, sim), pl = Math.max(0, plv);
+    setGasRealise(g); localStorage.setItem("dashboard_gas_realise", String(g));
+    setPdvActifsRealise(p); localStorage.setItem("dashboard_pdv_realise", String(p));
+    setSimRealise(s); localStorage.setItem("dashboard_sim_realise", String(s));
+    setPlvRealise(pl); localStorage.setItem("dashboard_plv_realise", String(pl));
   };
+  const savePlv = (v: number) => saveRealises(gasRealise, pdvActifsRealise, simRealise, v);
 
-  // Weighted score based on April realized (all 0 for now)
+  // Weighted score based on April realized
   const scoreGas = clamp(pct(avrilRealise.gas, OBJ.gas.target)) * OBJ.gas.weight / 100;
   const scorePdv = clamp(pct(avrilRealise.pdv, OBJ.pdv.target)) * OBJ.pdv.weight / 100;
   const scoreSim = clamp(pct(avrilRealise.sim, OBJ.sim.target)) * OBJ.sim.weight / 100;
@@ -1279,7 +1291,7 @@ export default function Dashboard() {
                   <p className="text-slate-300 text-sm font-medium">{t.apercu_score_title}</p>
                   <p className="text-5xl font-black mt-1">{scoreTotal}<span className="text-slate-400 text-2xl">/100</span></p>
                   <p className="text-slate-300 text-sm mt-2">
-                    {t.apercu_objectifs_demarres} <span className="text-white font-bold">0 GA's · 0 PDV · 0 SIM · {plvRealise} PLV</span>
+                    {t.apercu_objectifs_demarres} <span className="text-white font-bold">{avrilRealise.gas} GA's · {avrilRealise.pdv} PDV · {avrilRealise.sim} SIM · {avrilRealise.plv} PLV</span>
                   </p>
                 </div>
                 <div className="hidden md:block text-right">
@@ -1290,22 +1302,13 @@ export default function Dashboard() {
               </div>
               <div className="grid grid-cols-4 gap-3">
                 {[
-                  { label: "GA's",  v: avrilRealise.gas, tgt: OBJ.gas.target, pts: Math.round(scoreGas),  maxPts: OBJ.gas.weight, color: "#3b82f6", isPlv: false },
-                  { label: "PDV",   v: avrilRealise.pdv, tgt: OBJ.pdv.target, pts: Math.round(scorePdv),  maxPts: OBJ.pdv.weight, color: "#10b981", isPlv: false },
-                  { label: "SIM",   v: avrilRealise.sim, tgt: OBJ.sim.target, pts: Math.round(scoreSim),  maxPts: OBJ.sim.weight, color: "#8b5cf6", isPlv: false },
-                  { label: "PLV",   v: avrilRealise.plv, tgt: OBJ.plv.target, pts: Math.round(scorePlv),  maxPts: OBJ.plv.weight, color: "#f59e0b", isPlv: true  },
+                  { label: "GA's", v: avrilRealise.gas, tgt: OBJ.gas.target, pts: Math.round(scoreGas), maxPts: OBJ.gas.weight },
+                  { label: "PDV",  v: avrilRealise.pdv, tgt: OBJ.pdv.target, pts: Math.round(scorePdv), maxPts: OBJ.pdv.weight },
+                  { label: "SIM",  v: avrilRealise.sim, tgt: OBJ.sim.target, pts: Math.round(scoreSim), maxPts: OBJ.sim.weight },
+                  { label: "PLV",  v: avrilRealise.plv, tgt: OBJ.plv.target, pts: Math.round(scorePlv), maxPts: OBJ.plv.weight },
                 ].map(x => (
                   <div key={x.label} className="bg-white/10 rounded-lg p-3">
-                    <div className="flex items-center justify-between">
-                      <div className="text-white/70 text-xs">{x.label}</div>
-                      {x.isPlv && (
-                        <button
-                          onClick={() => { setPlvDraft(String(plvRealise)); setShowPlvInput(v => !v); }}
-                          className="text-amber-300 hover:text-white text-xs underline leading-none"
-                          title={lang === "fr" ? "Saisir le nombre de PLV déployés" : "Enter deployed PLV count"}
-                        >✏️</button>
-                      )}
-                    </div>
+                    <div className="text-white/70 text-xs mb-1">{x.label}</div>
                     <div className="text-white font-bold text-lg">{x.v}<span className="text-white/40 text-xs">/{x.tgt}</span></div>
                     <div className="bg-white/20 rounded-full h-1.5 mt-1">
                       <div className="bg-white rounded-full h-1.5" style={{ width: `${clamp(pct(x.v, x.tgt))}%` }} />
@@ -1314,31 +1317,53 @@ export default function Dashboard() {
                   </div>
                 ))}
               </div>
-              {/* PLV manual input popover */}
-              {showPlvInput && (
-                <div className="mt-3 bg-white/95 rounded-xl p-4 text-gray-900 shadow-lg">
-                  <p className="text-sm font-semibold text-amber-700 mb-2">
-                    🧩 {lang === "fr" ? "PLV déployés en avril (saisie manuelle)" : "PLV deployed in April (manual entry)"}
+              {/* Bouton saisie réalisés */}
+              <button
+                onClick={() => {
+                  setRealisesDraft({ gas: String(gasRealise), pdv: String(pdvActifsRealise), sim: String(simRealise), plv: String(plvRealise) });
+                  setShowRealisesInput(v => !v);
+                }}
+                className="mt-3 w-full flex items-center justify-center gap-2 px-4 py-2 bg-white/10 hover:bg-white/20 text-white text-sm font-semibold rounded-xl border border-white/20 transition-colors"
+              >✏️ {lang === "fr" ? "Saisir les réalisés d'avril" : "Enter April actuals"}</button>
+              {/* Panneau de saisie unifié */}
+              {showRealisesInput && (
+                <div className="mt-2 bg-white/95 rounded-xl p-4 text-gray-900 shadow-lg">
+                  <p className="text-sm font-semibold text-gray-700 mb-3">
+                    📊 {lang === "fr" ? "Réalisés Avril — saisie manuelle" : "April actuals — manual entry"}
                   </p>
-                  <div className="flex items-center gap-2">
-                    <button onClick={() => savePlv(plvRealise - 1)} className="w-9 h-9 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-800 font-bold text-lg flex items-center justify-center">−</button>
-                    <input
-                      type="number"
-                      min={0}
-                      value={plvDraft}
-                      onChange={e => setPlvDraft(e.target.value)}
-                      onBlur={() => { const v = parseInt(plvDraft, 10); if (!isNaN(v)) savePlv(v); }}
-                      onKeyDown={e => { if (e.key === "Enter") { const v = parseInt(plvDraft, 10); if (!isNaN(v)) { savePlv(v); setShowPlvInput(false); } } }}
-                      className="w-24 text-center text-xl font-bold border-2 border-amber-300 rounded-lg py-1 focus:outline-none focus:border-amber-500"
-                    />
-                    <button onClick={() => savePlv(plvRealise + 1)} className="w-9 h-9 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-800 font-bold text-lg flex items-center justify-center">+</button>
+                  {([
+                    { key: "gas" as const, label: "GA's",      icon: "📶", color: "blue"   },
+                    { key: "pdv" as const, label: "PDV actifs", icon: "🏪", color: "green"  },
+                    { key: "sim" as const, label: "SIM pass",   icon: "📦", color: "purple" },
+                    { key: "plv" as const, label: "PLV",        icon: "🧩", color: "amber"  },
+                  ] as const).map(({ key, label, icon }) => (
+                    <div key={key} className="flex items-center gap-2 mb-2">
+                      <span className="w-20 text-xs font-medium text-gray-600">{icon} {label}</span>
+                      <button onClick={() => setRealisesDraft(d => ({ ...d, [key]: String(Math.max(0, Number(d[key]) - 1)) }))}
+                        className="w-8 h-8 rounded-lg bg-gray-100 hover:bg-gray-200 text-gray-700 font-bold text-base flex items-center justify-center">−</button>
+                      <input
+                        type="number" min={0}
+                        value={realisesDraft[key]}
+                        onChange={e => setRealisesDraft(d => ({ ...d, [key]: e.target.value }))}
+                        className="w-20 text-center text-base font-bold border-2 border-gray-300 rounded-lg py-1 focus:outline-none focus:border-blue-400"
+                      />
+                      <button onClick={() => setRealisesDraft(d => ({ ...d, [key]: String(Number(d[key]) + 1) }))}
+                        className="w-8 h-8 rounded-lg bg-gray-100 hover:bg-gray-200 text-gray-700 font-bold text-base flex items-center justify-center">+</button>
+                      <span className="text-xs text-gray-400">/ {OBJ[key].target} obj · {clamp(pct(Number(realisesDraft[key]), OBJ[key].target))}%</span>
+                    </div>
+                  ))}
+                  <div className="flex gap-2 mt-3">
                     <button
-                      onClick={() => { const v = parseInt(plvDraft, 10); if (!isNaN(v)) savePlv(v); setShowPlvInput(false); }}
-                      className="ml-2 px-4 py-2 bg-amber-500 hover:bg-amber-600 text-white text-sm font-semibold rounded-lg"
+                      onClick={() => {
+                        saveRealises(Number(realisesDraft.gas), Number(realisesDraft.pdv), Number(realisesDraft.sim), Number(realisesDraft.plv));
+                        setShowRealisesInput(false);
+                      }}
+                      className="flex-1 py-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold rounded-lg"
                     >{lang === "fr" ? "Valider" : "Confirm"}</button>
+                    <button onClick={() => setShowRealisesInput(false)} className="px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-600 text-sm font-semibold rounded-lg">✕</button>
                   </div>
-                  <p className="text-xs text-gray-500 mt-2">
-                    {lang === "fr" ? "Valeur sauvegardée automatiquement dans le navigateur." : "Value automatically saved in your browser."}
+                  <p className="text-xs text-gray-400 mt-2">
+                    {lang === "fr" ? "Valeurs sauvegardées dans le navigateur." : "Values saved in your browser."}
                   </p>
                 </div>
               )}
@@ -1442,13 +1467,59 @@ export default function Dashboard() {
               </div>
             </div>
 
+            {/* Bouton saisie réalisés — onglet Objectifs */}
+            <div>
+              <button
+                onClick={() => {
+                  setRealisesDraft({ gas: String(gasRealise), pdv: String(pdvActifsRealise), sim: String(simRealise), plv: String(plvRealise) });
+                  setShowRealisesInput(v => !v);
+                }}
+                className="w-full flex items-center justify-center gap-2 px-4 py-3 bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold rounded-xl transition-colors"
+              >✏️ {lang === "fr" ? "Saisir les réalisés d'avril" : "Enter April actuals"}</button>
+              {showRealisesInput && (
+                <div className="mt-2 bg-white rounded-xl border border-blue-200 shadow-md p-4">
+                  <p className="text-sm font-semibold text-gray-700 mb-3">📊 {lang === "fr" ? "Réalisés Avril — saisie manuelle" : "April actuals — manual entry"}</p>
+                  {([
+                    { key: "gas" as const, label: "GA's",       icon: "📶", tgt: OBJ.gas.target },
+                    { key: "pdv" as const, label: "PDV actifs",  icon: "🏪", tgt: OBJ.pdv.target },
+                    { key: "sim" as const, label: "SIM pass",    icon: "📦", tgt: OBJ.sim.target },
+                    { key: "plv" as const, label: "PLV",         icon: "🧩", tgt: OBJ.plv.target },
+                  ] as const).map(({ key, label, icon, tgt }) => (
+                    <div key={key} className="flex items-center gap-2 mb-3">
+                      <span className="w-24 text-xs font-medium text-gray-600">{icon} {label}</span>
+                      <button onClick={() => setRealisesDraft(d => ({ ...d, [key]: String(Math.max(0, Number(d[key]) - 1)) }))}
+                        className="w-8 h-8 rounded-lg bg-gray-100 hover:bg-gray-200 text-gray-700 font-bold text-base flex items-center justify-center">−</button>
+                      <input
+                        type="number" min={0}
+                        value={realisesDraft[key]}
+                        onChange={e => setRealisesDraft(d => ({ ...d, [key]: e.target.value }))}
+                        className="w-20 text-center text-base font-bold border-2 border-gray-300 rounded-lg py-1 focus:outline-none focus:border-blue-400"
+                      />
+                      <button onClick={() => setRealisesDraft(d => ({ ...d, [key]: String(Number(d[key]) + 1) }))}
+                        className="w-8 h-8 rounded-lg bg-gray-100 hover:bg-gray-200 text-gray-700 font-bold text-base flex items-center justify-center">+</button>
+                      <span className="text-xs text-gray-400">/ {tgt} · {clamp(pct(Number(realisesDraft[key]), tgt))}%</span>
+                    </div>
+                  ))}
+                  <div className="flex gap-2 mt-2">
+                    <button
+                      onClick={() => {
+                        saveRealises(Number(realisesDraft.gas), Number(realisesDraft.pdv), Number(realisesDraft.sim), Number(realisesDraft.plv));
+                        setShowRealisesInput(false);
+                      }}
+                      className="flex-1 py-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold rounded-lg"
+                    >{lang === "fr" ? "Valider" : "Confirm"}</button>
+                    <button onClick={() => setShowRealisesInput(false)} className="px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-600 text-sm font-semibold rounded-lg">✕</button>
+                  </div>
+                </div>
+              )}
+            </div>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               {[
-                { obj: OBJ.gas, v: avrilRealise.gas, note: t.obj_note_gas(OBJ.gas.target), isPlv: false },
-                { obj: OBJ.pdv, v: avrilRealise.pdv, note: t.obj_note_pdv(OBJ.pdv.target), isPlv: false },
-                { obj: OBJ.sim, v: avrilRealise.sim, note: t.obj_note_sim(OBJ.sim.target), isPlv: false },
-                { obj: OBJ.plv, v: avrilRealise.plv, note: t.obj_note_plv(OBJ.plv.target), isPlv: true  },
-              ].map(({ obj, v, note, isPlv }) => {
+                { obj: OBJ.gas, v: avrilRealise.gas, note: t.obj_note_gas(OBJ.gas.target) },
+                { obj: OBJ.pdv, v: avrilRealise.pdv, note: t.obj_note_pdv(OBJ.pdv.target) },
+                { obj: OBJ.sim, v: avrilRealise.sim, note: t.obj_note_sim(OBJ.sim.target) },
+                { obj: OBJ.plv, v: avrilRealise.plv, note: t.obj_note_plv(OBJ.plv.target) },
+              ].map(({ obj, v, note }) => {
                 const p = clamp(pct(v, obj.target));
                 const manque = Math.max(0, obj.target - v);
                 return (
@@ -1461,36 +1532,11 @@ export default function Dashboard() {
                           <div className="text-xs text-gray-400">{t.obj_poids} : {obj.weight}%</div>
                         </div>
                       </div>
-                      <div className="text-right flex items-center gap-2">
-                        {isPlv && (
-                          <button
-                            onClick={() => { setPlvDraft(String(plvRealise)); setShowPlvInput(v2 => !v2); }}
-                            className="text-xs px-2 py-1 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-700 font-medium"
-                          >✏️ {lang === "fr" ? "Saisir" : "Enter"}</button>
-                        )}
-                        <div>
-                          <div className="text-2xl font-black" style={{ color: obj.color }}>{p}%</div>
-                          <div className="text-xs text-gray-400">{t.obj_atteint}</div>
-                        </div>
+                      <div className="text-right">
+                        <div className="text-2xl font-black" style={{ color: obj.color }}>{p}%</div>
+                        <div className="text-xs text-gray-400">{t.obj_atteint}</div>
                       </div>
                     </div>
-                    {isPlv && showPlvInput && (
-                      <div className="mb-3 bg-amber-50 border border-amber-200 rounded-lg p-3">
-                        <p className="text-xs font-semibold text-amber-700 mb-2">{lang === "fr" ? "PLV déployés en avril (saisie manuelle)" : "PLV deployed in April (manual entry)"}</p>
-                        <div className="flex items-center gap-2">
-                          <button onClick={() => savePlv(plvRealise - 1)} className="w-8 h-8 rounded-lg bg-amber-200 hover:bg-amber-300 text-amber-800 font-bold text-base flex items-center justify-center">−</button>
-                          <input
-                            type="number" min={0} value={plvDraft}
-                            onChange={e => setPlvDraft(e.target.value)}
-                            onBlur={() => { const n = parseInt(plvDraft, 10); if (!isNaN(n)) savePlv(n); }}
-                            onKeyDown={e => { if (e.key === "Enter") { const n = parseInt(plvDraft, 10); if (!isNaN(n)) { savePlv(n); setShowPlvInput(false); } } }}
-                            className="w-20 text-center text-lg font-bold border-2 border-amber-300 rounded-lg py-0.5 focus:outline-none focus:border-amber-500"
-                          />
-                          <button onClick={() => savePlv(plvRealise + 1)} className="w-8 h-8 rounded-lg bg-amber-200 hover:bg-amber-300 text-amber-800 font-bold text-base flex items-center justify-center">+</button>
-                          <button onClick={() => { const n = parseInt(plvDraft, 10); if (!isNaN(n)) savePlv(n); setShowPlvInput(false); }} className="px-3 py-1 bg-amber-500 hover:bg-amber-600 text-white text-xs font-semibold rounded-lg">{lang === "fr" ? "OK" : "OK"}</button>
-                        </div>
-                      </div>
-                    )}
                     <ProgressBar value={v} max={obj.target} color={obj.color} />
                     <div className="flex justify-between mt-2 text-xs">
                       <span className="text-gray-500"><span className="font-bold text-gray-800">{v}</span> / {obj.target}</span>
