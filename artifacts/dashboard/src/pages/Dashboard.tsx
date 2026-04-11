@@ -232,6 +232,15 @@ function parseExcelData(rawRows: any[], settings: Settings): DashboardData {
   const gasJanCol = "Ga's Janvier";
   const gasDecCol = "GA's décembre 2025";
 
+  // Dynamic SIM stock column detection — must be before globalStats
+  const sim0Col  = findCol("stock", "sim", "0")   ?? "Stock Théorique SIM 0€";
+  const sim9Col  = findCol("stock", "sim", "9")   ?? "Stock Théorique SIM PASS 9,99€";
+  const sim14Col = findCol("stock", "sim", "14")  ?? "Stock SIM PASS 14,99€";
+  const sim19Col = findCol("stock", "sim", "19")  ?? "Stock Théorique SIM PASS 19,99€";
+  const sim24Col = findCol("stock", "sim", "24")  ?? null;
+  const getStock = (r: any, col: string | null) => col ? Number(r[col] || 0) : 0;
+  const totalStock = (r: any) => getStock(r, sim0Col) + getStock(r, sim9Col) + getStock(r, sim14Col) + getStock(r, sim19Col) + getStock(r, sim24Col);
+
   const globalStats: GlobalStats = {
     totalPDV: stef.length,
     actifsMars: count(r => r[actifCol] === "Actif"),
@@ -241,17 +250,14 @@ function parseExcelData(rawRows: any[], settings: Settings): DashboardData {
     totalGAsJan: sum(gasJanCol),
     totalGAsFev: sum(gasFevCol),
     totalGAsMars: sum(gasCol),
-    totalSimPass999: sum("Stock Théorique SIM PASS 9,99€"),
-    totalSim0: sum("Stock Théorique SIM 0€"),
+    totalSimPass999: sum(sim9Col),
+    totalSim0: sum(sim0Col),
     portailsPlus30Count: count(r => Number(r["Dispo portail €"]) > 30),
     portailsPlus35Count: count(r => Number(r["Dispo portail €"]) >= PORTAIL_MIN_SIM),
     portailProche35Count: count(r => Number(r["Dispo portail €"]) >= PORTAIL_MIN_SIM - RECHARGE_DEMANDEE && Number(r["Dispo portail €"]) < PORTAIL_MIN_SIM),
-    stockFaibleCount: count(r => {
-      const t = Number(r["Stock Théorique SIM 0€"]) + Number(r["Stock Théorique SIM PASS 9,99€"]) + Number(r["Stock SIM PASS 14,99€"]) + Number(r["Stock Théorique SIM PASS 19,99€"]);
-      return t > 0 && t < 5;
-    }),
-    stockSim9FaibleCount: count(r => { const v = Number(r["Stock Théorique SIM PASS 9,99€"] || 0); return v > 0 && v < 5; }),
-    stockSim14FaibleCount: count(r => { const v = Number(r["Stock SIM PASS 14,99€"] || 0); return v > 0 && v < 5; }),
+    stockFaibleCount: count(r => { const tot = totalStock(r); return tot > 0 && tot < 5; }),
+    stockSim9FaibleCount: count(r => { const v = getStock(r, sim9Col); return v > 0 && v < 5; }),
+    stockSim14FaibleCount: count(r => { const v = getStock(r, sim14Col); return v > 0 && v < 5; }),
     qrCode: count(r => r[qrCol] === "Oui"),
     inactifsAvecPortail: count(r => Number(r[gasCol]) === 0 && r["Portail activé Oui/Non"] === "Oui"),
   };
@@ -279,29 +285,30 @@ function parseExcelData(rawRows: any[], settings: Settings): DashboardData {
       actif: r[actifCol] || "", portailActive: r["Portail activé Oui/Non"] || "",
     }));
 
-  const mapStockRow = (r: any) => ({
-    code: r.current_shop_code, name: r.current_shop_name, town: r.current_shop_town,
-    rep: r.current_region_sales_representatives,
-    sim0: Number(r["Stock Théorique SIM 0€"]), sim9: Number(r["Stock Théorique SIM PASS 9,99€"]),
-    sim14: Number(r["Stock SIM PASS 14,99€"]), sim19: Number(r["Stock Théorique SIM PASS 19,99€"]),
-    total: Number(r["Stock Théorique SIM 0€"]) + Number(r["Stock Théorique SIM PASS 9,99€"]) + Number(r["Stock SIM PASS 14,99€"]) + Number(r["Stock Théorique SIM PASS 19,99€"]),
-  });
+  const mapStockRow = (r: any) => {
+    const sim0 = getStock(r, sim0Col); const sim9 = getStock(r, sim9Col);
+    const sim14 = getStock(r, sim14Col); const sim19 = getStock(r, sim19Col);
+    const sim24 = getStock(r, sim24Col);
+    return {
+      code: r.current_shop_code, name: r.current_shop_name, town: r.current_shop_town,
+      rep: r.current_region_sales_representatives,
+      sim0, sim9, sim14, sim19, sim24,
+      total: sim0 + sim9 + sim14 + sim19 + sim24,
+    };
+  };
 
   const stockFaible = stef
-    .filter((r: any) => {
-      const t = Number(r["Stock Théorique SIM 0€"]) + Number(r["Stock Théorique SIM PASS 9,99€"]) + Number(r["Stock SIM PASS 14,99€"]) + Number(r["Stock Théorique SIM PASS 19,99€"]);
-      return t > 0 && t < 5;
-    })
+    .filter((r: any) => { const t = totalStock(r); return t > 0 && t < 5; })
     .map(mapStockRow)
     .sort((a: any, b: any) => a.total - b.total);
 
   const stockSim9Faible = stef
-    .filter((r: any) => { const v = Number(r["Stock Théorique SIM PASS 9,99€"] || 0); return v > 0 && v < 5; })
+    .filter((r: any) => { const v = getStock(r, sim9Col); return v > 0 && v < 5; })
     .map(mapStockRow)
     .sort((a: any, b: any) => a.sim9 - b.sim9);
 
   const stockSim14Faible = stef
-    .filter((r: any) => { const v = Number(r["Stock SIM PASS 14,99€"] || 0); return v > 0 && v < 5; })
+    .filter((r: any) => { const v = getStock(r, sim14Col); return v > 0 && v < 5; })
     .map(mapStockRow)
     .sort((a: any, b: any) => a.sim14 - b.sim14);
 
@@ -473,8 +480,10 @@ interface RouteStop {
   priorityLabel: string; priorityColor: string;
   wazeUrl: string; zone: string;
   lat: number; lng: number;
-  distToNext: number | null;
-  timeToNext: number | null;
+  distFromPrev: number | null;   // distance from previous stop (or start) → this stop
+  timeFromPrev: number | null;   // travel time from previous stop (or start) → this stop
+  distToEnd: number | null;      // only set on last stop: distance last stop → endpoint
+  timeToEnd: number | null;
 }
 
 export default function Dashboard() {
@@ -897,8 +906,14 @@ export default function Dashboard() {
     });
   }, [allPdvForTour]);
 
-  const tourTotalDist = tourRoute ? Math.round(tourRoute.reduce((s, r) => s + (r.distToNext ?? 0), 0)) : 0;
-  const tourTotalTime = tourRoute ? tourRoute.reduce((s, r) => s + (r.timeToNext ?? 0), 0) : 0;
+  const tourTotalDist = tourRoute ? Math.round(
+    tourRoute.reduce((s, r) => s + (r.distFromPrev ?? 0), 0)
+    + (tourRoute[tourRoute.length - 1]?.distToEnd ?? 0)
+  ) : 0;
+  const tourTotalTime = tourRoute ? (
+    tourRoute.reduce((s, r) => s + (r.timeFromPrev ?? 0), 0)
+    + (tourRoute[tourRoute.length - 1]?.timeToEnd ?? 0)
+  ) : 0;
 
   const filteredTop50 = useMemo(() =>
     refData.top50GAs.filter(r =>
@@ -1098,18 +1113,24 @@ export default function Dashboard() {
       // Run nearest-neighbor optimization
       const optimized = nearestNeighbor(startCoords, stopsWithCoords);
 
-      // Compute distances and times
+      // Compute distances and times — distFromPrev = distance from previous stop (or start) to this stop
       const routeWithDist: RouteStop[] = optimized.map((stop, i) => {
-        const next = i < optimized.length - 1 ? optimized[i + 1] : endCoords;
-        const { roadKm, minutes } = roadEstimate(haversineKm(stop, next));
+        const prev = i === 0 ? startCoords : optimized[i - 1];
+        const { roadKm: distFromPrev, minutes: timeFromPrev } = roadEstimate(haversineKm(prev, stop));
+        const isLast = i === optimized.length - 1;
+        const { roadKm: distToEnd, minutes: timeToEnd } = isLast
+          ? roadEstimate(haversineKm(stop, endCoords))
+          : { roadKm: null, minutes: null };
         return {
           code: stop.code, name: stop.name, town: stop.town,
           portail: stop.portail, gasMars: stop.gasMars, actif: stop.actif,
           priority: stop.priority, priorityLabel: stop.priorityLabel, priorityColor: stop.priorityColor,
           wazeUrl: stop.wazeUrl, zone: stop.zone,
           lat: stop.lat, lng: stop.lng,
-          distToNext: roadKm,
-          timeToNext: minutes,
+          distFromPrev,
+          timeFromPrev,
+          distToEnd,
+          timeToEnd,
         };
       });
 
@@ -2619,7 +2640,7 @@ export default function Dashboard() {
                             <th className="px-3 py-3 text-left font-semibold text-gray-600">{t.col_ville}</th>
                             <th className="px-3 py-3 text-left font-semibold text-gray-600">{t.tour_priority_col}</th>
                             <th className="px-3 py-3 text-right font-semibold text-gray-600">{t.col_dispo}</th>
-                            <th className="px-3 py-3 text-right font-semibold text-gray-600">GA's</th>
+                            <th className="px-3 py-3 text-right font-semibold text-gray-600">GA's {monthShort}</th>
                             <th className="px-3 py-3 text-center font-semibold text-gray-600">Waze</th>
                           </tr>
                         </thead>
@@ -2633,8 +2654,8 @@ export default function Dashboard() {
                           {(() => {
                             let cumulMin = 0;
                             return tourRoute.map((stop, i) => {
-                              const legMin = stop.timeToNext ?? 0;
-                              const legKm = stop.distToNext;
+                              const legMin = stop.timeFromPrev ?? 0;
+                              const legKm = stop.distFromPrev;
                               cumulMin += legMin;
                               const cumulH = Math.floor(cumulMin / 60);
                               const cumulM = cumulMin % 60;
@@ -2646,11 +2667,11 @@ export default function Dashboard() {
                                   <td className="px-3 py-2.5">
                                     <div className="font-semibold text-gray-900 leading-tight">{stop.name.toLowerCase().replace(/\b\w/g, c => c.toUpperCase())}</div>
                                     <div className="text-xs text-gray-400 mt-0.5">{stop.code}</div>
-                                    {/* Trajet + Cumul inline below name */}
-                                    <div className="flex items-center gap-2 mt-1 flex-wrap">
+                                    {/* Distance depuis l'étape précédente (ou le départ) */}
+                                    <div className="flex items-center gap-1.5 mt-1 flex-wrap">
                                       {legKm !== null && (
                                         <span className="inline-flex items-center gap-0.5 text-xs font-mono text-gray-500 bg-gray-100 px-1.5 py-0.5 rounded">
-                                          ▶ {legKm} {t.tour_km}
+                                          {i === 0 ? "🚩→" : "↩"} {legKm} {t.tour_km}
                                         </span>
                                       )}
                                       {legMin > 0 && (
@@ -2661,8 +2682,20 @@ export default function Dashboard() {
                                       <span className="inline-flex items-center gap-0.5 text-xs font-bold text-purple-700 bg-purple-50 px-1.5 py-0.5 rounded">
                                         🕐 {cumulH > 0 ? `${cumulH}h${String(cumulM).padStart(2,"0")}` : `${cumulM} min`}
                                       </span>
-                                      {isLast && <span className="text-xs text-green-600 font-semibold">→ 🏁</span>}
                                     </div>
+                                    {/* Dernier PDV : distance vers l'arrivée */}
+                                    {isLast && stop.distToEnd !== null && (
+                                      <div className="flex items-center gap-1.5 mt-1 flex-wrap">
+                                        <span className="inline-flex items-center gap-0.5 text-xs font-mono text-green-600 bg-green-50 px-1.5 py-0.5 rounded font-semibold">
+                                          →🏁 {stop.distToEnd} {t.tour_km}
+                                        </span>
+                                        {(stop.timeToEnd ?? 0) > 0 && (
+                                          <span className="inline-flex items-center gap-0.5 text-xs font-bold text-green-700 bg-green-50 px-1.5 py-0.5 rounded">
+                                            ⏱ {stop.timeToEnd} {t.tour_min}
+                                          </span>
+                                        )}
+                                      </div>
+                                    )}
                                   </td>
                                   <td className="px-3 py-2.5 text-gray-600 font-medium text-xs">{capName(stop.town)}</td>
                                   <td className="px-3 py-2.5">
@@ -2674,7 +2707,9 @@ export default function Dashboard() {
                                     </span>
                                   </td>
                                   <td className="px-3 py-2.5 text-right">
-                                    <span className={`font-bold text-xs ${stop.gasMars >= 20 ? "text-green-600" : stop.gasMars >= 10 ? "text-blue-600" : stop.gasMars > 0 ? "text-gray-700" : "text-red-400"}`}>{stop.gasMars}</span>
+                                    <span className={`font-bold text-xs ${stop.gasMars >= 20 ? "text-green-600" : stop.gasMars >= 10 ? "text-blue-600" : stop.gasMars > 0 ? "text-gray-700" : "text-gray-400"}`}>
+                                      {stop.gasMars > 0 ? stop.gasMars : <span className="text-gray-300">—</span>}
+                                    </span>
                                   </td>
                                   <td className="px-3 py-2.5 text-center">
                                     <a href={stop.wazeUrl} target="_blank" rel="noopener noreferrer"
