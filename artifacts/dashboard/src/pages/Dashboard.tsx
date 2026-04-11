@@ -2302,6 +2302,21 @@ export default function Dashboard() {
                     </div>
                   </div>
 
+                  {/* ── Alert: old cached data missing allPdv ──────────────── */}
+                  {(!refData.allPdv || refData.allPdv.length === 0) && (
+                    <div className="bg-amber-50 border border-amber-300 rounded-xl px-5 py-3 flex items-start gap-3">
+                      <span className="text-xl mt-0.5">⚠️</span>
+                      <div>
+                        <p className="font-bold text-amber-800 text-sm">{lang === "fr" ? "Données incomplètes" : "Incomplete data"}</p>
+                        <p className="text-xs text-amber-700 mt-0.5">
+                          {lang === "fr"
+                            ? "Re-importez votre fichier Excel pour voir TOUS les PDV de la ville dans le plan de tournée."
+                            : "Re-import your Excel file to see ALL POS of a city in the tour plan."}
+                        </p>
+                      </div>
+                    </div>
+                  )}
+
                   {/* ── City selector (tag-input style) ───────────────────── */}
                   <div className="bg-white rounded-xl border border-gray-100 shadow-sm overflow-hidden">
                     <div className="px-5 py-4 border-b border-gray-100">
@@ -2321,9 +2336,73 @@ export default function Dashboard() {
                         </div>
                       </div>
 
+                      {/* ── City search input — ALWAYS at top ─────────────────── */}
+                      {tourSelected.size < MAX_STOPS && (() => {
+                        const q = tourCityInput.toLowerCase();
+                        const suggestions = tourCities.filter(c =>
+                          !tourActiveCities.has(c.town) &&
+                          (q === "" || c.displayName.toLowerCase().includes(q))
+                        );
+                        return (
+                          <div className="relative mb-3">
+                            <div className="relative">
+                              <span className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400">🔍</span>
+                              <input type="text"
+                                placeholder={t.tour_city_search_ph}
+                                value={tourCityInput}
+                                onChange={e => setTourCityInput(e.target.value)}
+                                className="w-full border-2 border-blue-200 rounded-xl pl-9 pr-9 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-400 bg-blue-50/30" />
+                              {tourCityInput && (
+                                <button onClick={() => setTourCityInput("")}
+                                  className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-700">✕</button>
+                              )}
+                            </div>
+                            {tourCityInput && suggestions.length > 0 && (
+                              <div className="absolute top-full left-0 right-0 z-30 mt-1 bg-white border border-gray-200 rounded-xl shadow-lg max-h-60 overflow-y-auto">
+                                {suggestions.slice(0, 12).map(c => {
+                                  const slotsLeft = MAX_STOPS - tourSelected.size;
+                                  const willAdd = Math.min(c.count - c.selectedCount, slotsLeft);
+                                  return (
+                                    <button key={c.town}
+                                      onMouseDown={e => { e.preventDefault(); addTourCity(c.town); setTourCityInput(""); }}
+                                      className="w-full flex items-center justify-between px-4 py-2.5 hover:bg-blue-50 text-sm text-left transition-colors border-b border-gray-50 last:border-0">
+                                      <span className="font-semibold text-gray-900">📍 {c.displayName}</span>
+                                      <span className="flex items-center gap-2">
+                                        <span className="text-xs text-gray-500">{c.count} PDV</span>
+                                        <span className="bg-blue-100 text-blue-700 text-xs font-bold px-2 py-0.5 rounded-full">
+                                          {t.tour_city_add_btn(willAdd)}
+                                        </span>
+                                      </span>
+                                    </button>
+                                  );
+                                })}
+                              </div>
+                            )}
+                            {/* Compact scrollable pill list when no query */}
+                            {!tourCityInput && suggestions.length > 0 && (
+                              <div className="mt-2 max-h-28 overflow-y-auto flex flex-wrap gap-1.5 p-1">
+                                {suggestions.map(c => {
+                                  const slotsLeft = MAX_STOPS - tourSelected.size;
+                                  const willAdd = Math.min(c.count, slotsLeft);
+                                  if (willAdd === 0) return null;
+                                  return (
+                                    <button key={c.town}
+                                      onClick={() => addTourCity(c.town)}
+                                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold border bg-gray-50 border-gray-200 text-gray-700 hover:bg-blue-50 hover:border-blue-300 hover:text-blue-800 transition-all cursor-pointer whitespace-nowrap">
+                                      {c.displayName}
+                                      <span className="bg-gray-200 text-gray-600 px-1 py-0.5 rounded-full text-xs font-bold">{c.count}</span>
+                                    </button>
+                                  );
+                                })}
+                              </div>
+                            )}
+                          </div>
+                        );
+                      })()}
+
                       {/* Selected city tags with select-all/deselect-all controls */}
                       {tourActiveCities.size > 0 && (
-                        <div className="flex flex-wrap gap-2 mb-3">
+                        <div className="flex flex-wrap gap-2">
                           {Array.from(tourActiveCities).map(town => {
                             const cityInfo = tourCities.find(c => c.town === town);
                             const selCount = cityInfo?.selectedCount ?? 0;
@@ -2349,63 +2428,6 @@ export default function Dashboard() {
                           })}
                         </div>
                       )}
-
-                      {/* City search input with dropdown suggestions */}
-                      {tourSelected.size < MAX_STOPS && (() => {
-                        const q = tourCityInput.toLowerCase();
-                        const suggestions = tourCities.filter(c =>
-                          !tourActiveCities.has(c.town) &&
-                          (q === "" || c.displayName.toLowerCase().includes(q))
-                        );
-                        return (
-                          <div className="relative">
-                            <input type="text"
-                              placeholder={t.tour_city_search_ph}
-                              value={tourCityInput}
-                              onChange={e => setTourCityInput(e.target.value)}
-                              className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
-                            {tourCityInput && suggestions.length > 0 && (
-                              <div className="absolute top-full left-0 right-0 z-30 mt-1 bg-white border border-gray-200 rounded-xl shadow-lg max-h-60 overflow-y-auto">
-                                {suggestions.slice(0, 10).map(c => {
-                                  const slotsLeft = MAX_STOPS - tourSelected.size;
-                                  const willAdd = Math.min(c.count - c.selectedCount, slotsLeft);
-                                  return (
-                                    <button key={c.town}
-                                      onMouseDown={e => { e.preventDefault(); addTourCity(c.town); }}
-                                      className="w-full flex items-center justify-between px-4 py-2.5 hover:bg-blue-50 text-sm text-left transition-colors border-b border-gray-50 last:border-0">
-                                      <span className="font-semibold text-gray-900">📍 {c.displayName}</span>
-                                      <span className="flex items-center gap-2">
-                                        <span className="text-xs text-gray-500">{c.count} PDV</span>
-                                        <span className="bg-blue-100 text-blue-700 text-xs font-bold px-2 py-0.5 rounded-full">
-                                          {t.tour_city_add_btn(willAdd)}
-                                        </span>
-                                      </span>
-                                    </button>
-                                  );
-                                })}
-                              </div>
-                            )}
-                            {/* Show all cities when input is empty — scrollable list */}
-                            {!tourCityInput && suggestions.length > 0 && (
-                              <div className="mt-2 flex flex-wrap gap-2">
-                                {suggestions.map(c => {
-                                  const slotsLeft = MAX_STOPS - tourSelected.size;
-                                  const willAdd = Math.min(c.count, slotsLeft);
-                                  if (willAdd === 0) return null;
-                                  return (
-                                    <button key={c.town}
-                                      onClick={() => addTourCity(c.town)}
-                                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold border bg-gray-50 border-gray-200 text-gray-700 hover:bg-blue-50 hover:border-blue-300 hover:text-blue-800 transition-all cursor-pointer">
-                                      {c.displayName}
-                                      <span className="bg-gray-200 text-gray-700 px-1.5 py-0.5 rounded-full text-xs font-bold">{c.count}</span>
-                                    </button>
-                                  );
-                                })}
-                              </div>
-                            )}
-                          </div>
-                        );
-                      })()}
                     </div>
 
                     {/* ── PDV table — filtered by active cities ─────────────── */}
@@ -2592,71 +2614,71 @@ export default function Dashboard() {
                       <table className="w-full text-sm">
                         <thead>
                           <tr className="bg-gray-50 border-b border-gray-100">
-                            <th className="px-4 py-3 text-left font-semibold text-gray-600 w-8">#</th>
-                            <th className="px-4 py-3 text-left font-semibold text-gray-600">{t.tour_pdv_col}</th>
-                            <th className="px-4 py-3 text-left font-semibold text-gray-600">{t.col_ville}</th>
-                            <th className="px-4 py-3 text-left font-semibold text-gray-600">{t.tour_priority_col}</th>
-                            <th className="px-4 py-3 text-right font-semibold text-gray-600">{t.col_dispo}</th>
-                            <th className="px-4 py-3 text-right font-semibold text-gray-600">GA's {monthShort}</th>
-                            <th className="px-4 py-3 text-right font-semibold text-gray-600">{t.tour_col_dist}</th>
-                            <th className="px-4 py-3 text-right font-semibold text-gray-600">⏱ Trajet</th>
-                            <th className="px-4 py-3 text-right font-semibold text-gray-600">🕐 Cumul</th>
-                            <th className="px-4 py-3 text-center font-semibold text-gray-600">Waze</th>
+                            <th className="px-3 py-3 text-left font-semibold text-gray-600 w-8">#</th>
+                            <th className="px-3 py-3 text-left font-semibold text-gray-600">{t.tour_pdv_col}</th>
+                            <th className="px-3 py-3 text-left font-semibold text-gray-600">{t.col_ville}</th>
+                            <th className="px-3 py-3 text-left font-semibold text-gray-600">{t.tour_priority_col}</th>
+                            <th className="px-3 py-3 text-right font-semibold text-gray-600">{t.col_dispo}</th>
+                            <th className="px-3 py-3 text-right font-semibold text-gray-600">GA's</th>
+                            <th className="px-3 py-3 text-center font-semibold text-gray-600">Waze</th>
                           </tr>
                         </thead>
                         <tbody>
                           {/* Start row */}
                           <tr className="border-b border-gray-100 bg-blue-50">
-                            <td className="px-4 py-2.5 text-center">🚩</td>
-                            <td colSpan={6} className="px-4 py-2.5 font-bold text-blue-700">{t.tour_stop_start} — {tourStart}</td>
-                            <td colSpan={3} />
+                            <td className="px-3 py-2.5 text-center">🚩</td>
+                            <td colSpan={5} className="px-3 py-2.5 font-bold text-blue-700">{t.tour_stop_start} — {tourStart}</td>
+                            <td />
                           </tr>
                           {(() => {
                             let cumulMin = 0;
                             return tourRoute.map((stop, i) => {
-                              cumulMin += stop.timeToNext ?? 0;
+                              const legMin = stop.timeToNext ?? 0;
+                              const legKm = stop.distToNext;
+                              cumulMin += legMin;
                               const cumulH = Math.floor(cumulMin / 60);
                               const cumulM = cumulMin % 60;
+                              const isLast = i === tourRoute.length - 1;
                               return (
                                 <tr key={stop.code}
                                   className={`border-b border-gray-50 hover:bg-blue-50 transition-colors ${i % 2 === 0 ? "bg-white" : "bg-gray-50/40"}`}>
-                                  <td className="px-4 py-2.5 text-gray-400 font-mono text-xs font-bold">{i + 1}</td>
-                                  <td className="px-4 py-2.5">
-                                    <div className="font-semibold text-gray-900">{stop.name.toLowerCase().replace(/\b\w/g, c => c.toUpperCase())}</div>
-                                    <div className="text-xs text-gray-400">{stop.code}</div>
+                                  <td className="px-3 py-2.5 text-gray-400 font-mono text-xs font-bold">{i + 1}</td>
+                                  <td className="px-3 py-2.5">
+                                    <div className="font-semibold text-gray-900 leading-tight">{stop.name.toLowerCase().replace(/\b\w/g, c => c.toUpperCase())}</div>
+                                    <div className="text-xs text-gray-400 mt-0.5">{stop.code}</div>
+                                    {/* Trajet + Cumul inline below name */}
+                                    <div className="flex items-center gap-2 mt-1 flex-wrap">
+                                      {legKm !== null && (
+                                        <span className="inline-flex items-center gap-0.5 text-xs font-mono text-gray-500 bg-gray-100 px-1.5 py-0.5 rounded">
+                                          ▶ {legKm} {t.tour_km}
+                                        </span>
+                                      )}
+                                      {legMin > 0 && (
+                                        <span className={`inline-flex items-center gap-0.5 text-xs font-bold px-1.5 py-0.5 rounded ${legMin > 45 ? "bg-orange-100 text-orange-700" : legMin > 20 ? "bg-yellow-100 text-yellow-700" : "bg-green-100 text-green-700"}`}>
+                                          ⏱ {legMin} {t.tour_min}
+                                        </span>
+                                      )}
+                                      <span className="inline-flex items-center gap-0.5 text-xs font-bold text-purple-700 bg-purple-50 px-1.5 py-0.5 rounded">
+                                        🕐 {cumulH > 0 ? `${cumulH}h${String(cumulM).padStart(2,"0")}` : `${cumulM} min`}
+                                      </span>
+                                      {isLast && <span className="text-xs text-green-600 font-semibold">→ 🏁</span>}
+                                    </div>
                                   </td>
-                                  <td className="px-4 py-2.5 text-gray-600 font-medium">{capName(stop.town)}</td>
-                                  <td className="px-4 py-2.5">
-                                    <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold ${stop.priorityColor}`}>{stop.priorityLabel}</span>
+                                  <td className="px-3 py-2.5 text-gray-600 font-medium text-xs">{capName(stop.town)}</td>
+                                  <td className="px-3 py-2.5">
+                                    <span className={`inline-flex items-center px-1.5 py-0.5 rounded-full text-xs font-semibold ${stop.priorityColor}`}>{stop.priorityLabel}</span>
                                   </td>
-                                  <td className="px-4 py-2.5 text-right">
-                                    <span className={`font-bold text-sm ${stop.portail >= 35 ? "text-green-600" : stop.portail >= 25 ? "text-orange-500" : "text-gray-500"}`}>
+                                  <td className="px-3 py-2.5 text-right">
+                                    <span className={`font-bold text-xs ${stop.portail >= 35 ? "text-green-600" : stop.portail >= 25 ? "text-orange-500" : "text-gray-500"}`}>
                                       {stop.portail > 0 ? stop.portail.toLocaleString("fr-FR", { minimumFractionDigits: 2 }) + " €" : "—"}
                                     </span>
                                   </td>
-                                  <td className="px-4 py-2.5 text-right">
-                                    <span className={`font-bold ${stop.gasMars >= 20 ? "text-green-600" : stop.gasMars >= 10 ? "text-blue-600" : stop.gasMars > 0 ? "text-gray-700" : "text-red-400"}`}>{stop.gasMars}</span>
+                                  <td className="px-3 py-2.5 text-right">
+                                    <span className={`font-bold text-xs ${stop.gasMars >= 20 ? "text-green-600" : stop.gasMars >= 10 ? "text-blue-600" : stop.gasMars > 0 ? "text-gray-700" : "text-red-400"}`}>{stop.gasMars}</span>
                                   </td>
-                                  <td className="px-4 py-2.5 text-right">
-                                    {stop.distToNext !== null ? (
-                                      <span className="text-xs font-mono text-gray-600">{stop.distToNext} {t.tour_km}</span>
-                                    ) : <span className="text-gray-300">—</span>}
-                                  </td>
-                                  <td className="px-4 py-2.5 text-right">
-                                    {stop.timeToNext !== null ? (
-                                      <span className={`text-xs font-bold ${stop.timeToNext > 45 ? "text-orange-600" : stop.timeToNext > 20 ? "text-yellow-600" : "text-green-600"}`}>
-                                        {stop.timeToNext} {t.tour_min}
-                                      </span>
-                                    ) : <span className="text-gray-300">—</span>}
-                                  </td>
-                                  <td className="px-4 py-2.5 text-right">
-                                    <span className="text-xs font-bold text-purple-700">
-                                      {cumulH > 0 ? `${cumulH}h${String(cumulM).padStart(2,"0")}` : `${cumulM} min`}
-                                    </span>
-                                  </td>
-                                  <td className="px-4 py-2.5 text-center">
+                                  <td className="px-3 py-2.5 text-center">
                                     <a href={stop.wazeUrl} target="_blank" rel="noopener noreferrer"
-                                      className="inline-flex items-center gap-1.5 bg-[#33CCFF] hover:bg-[#00AADD] text-white text-xs font-bold px-3 py-1.5 rounded-lg transition-colors shadow-sm">
+                                      className="inline-flex items-center gap-1 bg-[#33CCFF] hover:bg-[#00AADD] text-white text-xs font-bold px-2.5 py-1.5 rounded-lg transition-colors shadow-sm">
                                       <WazeIcon />{t.tour_waze_btn}
                                     </a>
                                   </td>
@@ -2665,10 +2687,10 @@ export default function Dashboard() {
                             });
                           })()}
                           {/* End row */}
-                          <tr className="border-b border-gray-100 bg-green-50">
-                            <td className="px-4 py-2.5 text-center">🏁</td>
-                            <td colSpan={5} className="px-4 py-2.5 font-bold text-green-700">{t.tour_stop_end} — {tourEnd}</td>
-                            <td colSpan={3} />
+                          <tr className="bg-green-50">
+                            <td className="px-3 py-2.5 text-center">🏁</td>
+                            <td colSpan={5} className="px-3 py-2.5 font-bold text-green-700">{t.tour_stop_end} — {tourEnd}</td>
+                            <td />
                           </tr>
                         </tbody>
                       </table>
