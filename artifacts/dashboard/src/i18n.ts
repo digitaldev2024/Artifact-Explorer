@@ -164,8 +164,8 @@ const translations = {
     col_statut: "Statut",
 
     // Top 50
-    top50_title: "Top 50 PDV — GA's Mars 2026 (référence)",
-    top50_sub: "Classement des meilleurs PDV à maintenir en avril",
+    top50_title: (month: string) => `Top 50 PDV — GA's ${month} 2026 (référence)`,
+    top50_sub: (month: string) => `Classement des meilleurs PDV à maintenir en ${month.toLowerCase() === "avril" ? "avril" : "mai"}`,
 
     // Stock
     stock_total_label: "Stock total < 5",
@@ -535,8 +535,8 @@ const translations = {
     col_statut: "Status",
 
     // Top 50
-    top50_title: "Top 50 POS — March 2026 GA's (reference)",
-    top50_sub: "Best performing POS to maintain in April",
+    top50_title: (month: string) => `Top 50 POS — ${month} 2026 GA's (reference)`,
+    top50_sub: (month: string) => `Best performing POS to maintain in ${month.toLowerCase() === "april" ? "April" : "May"}`,
 
     // Stock
     stock_total_label: "Total stock < 5",

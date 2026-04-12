@@ -2835,8 +2835,8 @@ export default function Dashboard() {
           <div className="space-y-4">
             <div className="flex items-center justify-between flex-wrap gap-3">
               <div>
-                <h2 className="text-lg font-semibold text-gray-900">{t.top50_title}</h2>
-                <p className="text-sm text-gray-500">{t.top50_sub}</p>
+                <h2 className="text-lg font-semibold text-gray-900">{t.top50_title(monthShort)}</h2>
+                <p className="text-sm text-gray-500">{t.top50_sub(monthShort)}</p>
               </div>
               <input type="search" placeholder={t.search_placeholder} value={top50Search} onChange={e => setTop50Search(e.target.value)}
                 className="border border-gray-200 rounded-lg px-3 py-2 text-sm w-56 focus:outline-none focus:ring-2 focus:ring-blue-500" />
@@ -2846,7 +2846,7 @@ export default function Dashboard() {
                 <table className="w-full text-sm">
                   <thead>
                     <tr className="bg-gray-50 border-b border-gray-100">
-                      {["#", t.col_pdv, t.col_ville, "Déc","Jan","Fév","Mars","Total","Portail"].map((h, hi) => (
+                      {["#", t.col_pdv, t.col_ville, "Déc","Jan","Fév", monthShort,"Total","Portail"].map((h, hi) => (
                         <th key={hi} className={`px-4 py-3 font-semibold text-gray-600 ${hi >= 3 ? "text-right" : "text-left"}`}>{h}</th>
                       ))}
                     </tr>
