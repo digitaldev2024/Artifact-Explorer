@@ -582,6 +582,19 @@ export default function Dashboard() {
   };
   const savePlv = (v: number) => saveRealises(gasRealise, pdvActifsRealise, simRealise, v);
 
+  // Save a single réalisé field (keeps the other three intact)
+  const saveOneRealise = useCallback((key: "gas" | "pdv" | "sim" | "plv", raw: string) => {
+    const v = Math.max(0, parseInt(raw, 10) || 0);
+    setRealisesDraft(d => ({ ...d, [key]: String(v) }));
+    const vals = { gas: gasRealise, pdv: pdvActifsRealise, sim: simRealise, plv: plvRealise };
+    vals[key] = v;
+    const { gas: g, pdv: p, sim: s, plv: pl } = vals;
+    setGasRealise(g); localStorage.setItem("dashboard_gas_realise", String(g));
+    setPdvActifsRealise(p); localStorage.setItem("dashboard_pdv_realise", String(p));
+    setSimRealise(s); localStorage.setItem("dashboard_sim_realise", String(s));
+    setPlvRealise(pl); localStorage.setItem("dashboard_plv_realise", String(pl));
+  }, [gasRealise, pdvActifsRealise, simRealise, plvRealise]);
+
   // Weighted score based on April realized
   const scoreGas = clamp(pct(avrilRealise.gas, OBJ.gas.target)) * OBJ.gas.weight / 100;
   const scorePdv = clamp(pct(avrilRealise.pdv, OBJ.pdv.target)) * OBJ.pdv.weight / 100;
@@ -924,21 +937,10 @@ export default function Dashboard() {
   // ── Import handlers ──────────────────────────────────────────────────────
 
   // Directly applies imported data — no intermediate "confirm" step needed
-  // Auto-populates GA's, PDV and PLV réalisés from the file data
   const applyImport = useCallback((parsed: DashboardData) => {
     localStorage.setItem("dashboard_imported_data", JSON.stringify(parsed));
     setImportedData(parsed);
     setImportPreview(null);
-
-    // Auto-fill réalisés from file
-    const g = Math.max(0, parsed.globalStats.totalGAsMars);
-    const p = Math.max(0, parsed.globalStats.actifsMars);
-    const pl = Math.max(0, parsed.globalStats.portailRecharge);
-    setGasRealise(g); localStorage.setItem("dashboard_gas_realise", String(g));
-    setPdvActifsRealise(p); localStorage.setItem("dashboard_pdv_realise", String(p));
-    setPlvRealise(pl); localStorage.setItem("dashboard_plv_realise", String(pl));
-    // SIM is left to manual entry (not directly in the file)
-
     setImportSuccess(`${parsed.rep} — ${parsed.label} (${parsed.globalStats.totalPDV} PDV · ${parsed.globalStats.totalGAsMars} GA's)`);
     setTab("apercu");
     setTimeout(() => setImportSuccess(null), 6000);
@@ -1412,52 +1414,50 @@ export default function Dashboard() {
               {/* Bouton saisie réalisés */}
               <button
                 onClick={() => {
-                  setRealisesDraft({ gas: String(gasRealise), pdv: String(pdvActifsRealise), sim: String(simRealise), plv: String(plvRealise) });
+                  if (!showRealisesInput) {
+                    setRealisesDraft({ gas: String(gasRealise), pdv: String(pdvActifsRealise), sim: String(simRealise), plv: String(plvRealise) });
+                  }
                   setShowRealisesInput(v => !v);
                 }}
                 className="mt-3 w-full flex items-center justify-center gap-2 px-4 py-2 bg-white/10 hover:bg-white/20 text-white text-sm font-semibold rounded-xl border border-white/20 transition-colors"
               >✏️ {lang === "fr" ? "Saisir les réalisés d'avril" : "Enter April actuals"}</button>
-              {/* Panneau de saisie unifié */}
+              {/* Panneau de saisie unifié — sauvegarde instantanée */}
               {showRealisesInput && (
                 <div className="mt-2 bg-white/95 rounded-xl p-4 text-gray-900 shadow-lg">
-                  <p className="text-sm font-semibold text-gray-700 mb-3">
-                    📊 {lang === "fr" ? "Réalisés Avril — saisie manuelle" : "April actuals — manual entry"}
-                  </p>
+                  <div className="flex items-center justify-between mb-3">
+                    <p className="text-sm font-semibold text-gray-700">
+                      📊 {lang === "fr" ? "Réalisés Avril" : "April actuals"}
+                    </p>
+                    <button onClick={() => setShowRealisesInput(false)} className="text-gray-400 hover:text-gray-600 text-lg leading-none">✕</button>
+                  </div>
                   {([
-                    { key: "gas" as const, label: "GA's",      icon: "📶", color: "blue"   },
-                    { key: "pdv" as const, label: "PDV actifs", icon: "🏪", color: "green"  },
-                    { key: "sim" as const, label: "SIM pass",   icon: "📦", color: "purple" },
-                    { key: "plv" as const, label: "PLV",        icon: "🧩", color: "amber"  },
+                    { key: "gas" as const, label: "GA's",      icon: "📶" },
+                    { key: "pdv" as const, label: "PDV actifs", icon: "🏪" },
+                    { key: "sim" as const, label: "SIM pass",   icon: "📦" },
+                    { key: "plv" as const, label: "PLV",        icon: "🧩" },
                   ] as const).map(({ key, label, icon }) => (
                     <div key={key} className="flex items-center gap-2 mb-2">
                       <span className="w-20 text-xs font-medium text-gray-600">{icon} {label}</span>
-                      <button onClick={() => setRealisesDraft(d => ({ ...d, [key]: String(Math.max(0, Number(d[key]) - 1)) }))}
+                      <button
+                        onClick={() => saveOneRealise(key, String(Math.max(0, Number(realisesDraft[key]) - 1)))}
                         className="w-8 h-8 rounded-lg bg-gray-100 hover:bg-gray-200 text-gray-700 font-bold text-base flex items-center justify-center">−</button>
                       <input
-                        type="number" min={0}
+                        type="text"
+                        inputMode="numeric"
+                        pattern="[0-9]*"
                         value={realisesDraft[key]}
-                        onChange={e => setRealisesDraft(d => ({ ...d, [key]: e.target.value }))}
+                        onChange={e => setRealisesDraft(d => ({ ...d, [key]: e.target.value.replace(/\D/g, "") }))}
+                        onBlur={e => saveOneRealise(key, e.target.value)}
                         className="w-20 text-center text-base font-bold border-2 border-gray-300 rounded-lg py-1 focus:outline-none focus:border-blue-400"
                       />
-                      <button onClick={() => setRealisesDraft(d => ({ ...d, [key]: String(Number(d[key]) + 1) }))}
+                      <button
+                        onClick={() => saveOneRealise(key, String(Number(realisesDraft[key]) + 1))}
                         className="w-8 h-8 rounded-lg bg-gray-100 hover:bg-gray-200 text-gray-700 font-bold text-base flex items-center justify-center">+</button>
-                      <span className="text-xs text-gray-400">/ {OBJ[key].target} obj · {clamp(pct(Number(realisesDraft[key]), OBJ[key].target))}%</span>
+                      <span className="text-xs text-gray-400">/ {OBJ[key].target} · {clamp(pct(Number(realisesDraft[key]), OBJ[key].target))}%</span>
                     </div>
                   ))}
-                  <div className="flex gap-2 mt-3">
-                    <button
-                      onClick={() => {
-                        saveRealises(Number(realisesDraft.gas), Number(realisesDraft.pdv), Number(realisesDraft.sim), Number(realisesDraft.plv));
-                        setShowRealisesInput(false);
-                      }}
-                      className="flex-1 py-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold rounded-lg"
-                    >{lang === "fr" ? "Valider" : "Confirm"}</button>
-                    <button onClick={() => setShowRealisesInput(false)} className="px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-600 text-sm font-semibold rounded-lg">✕</button>
-                  </div>
                   <p className="text-xs text-gray-400 mt-2">
-                    {lang === "fr"
-                      ? "💡 GA's, PDV et PLV sont auto-remplis à l'import. SIM = saisie manuelle. Valider pour remplacer."
-                      : "💡 GA's, PDV & PLV auto-filled on import. SIM = manual entry. Confirm to override."}
+                    {lang === "fr" ? "Sauvegarde automatique à chaque modification." : "Auto-saved on each change."}
                   </p>
                 </div>
               )}
