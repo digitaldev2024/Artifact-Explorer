@@ -20,7 +20,8 @@
     "stockSim9FaibleCount": 21,
     "stockSim14FaibleCount": 2,
     "qrCode": 10,
-    "inactifsAvecPortail": 130
+    "inactifsAvecPortail": 130,
+    "totalGAsPrev": 509
   },
   "top50GAs": [
     {

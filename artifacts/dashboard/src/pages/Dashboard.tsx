@@ -35,13 +35,14 @@ function loadSettings(): Settings {
 interface GlobalStats {
   totalPDV: number; actifsMars: number; portailActive: number; portailRecharge: number;
   totalGAsDec: number; totalGAsJan: number; totalGAsFev: number; totalGAsMars: number;
+  totalGAsPrev: number;
   totalSimPass999: number; totalSim0: number; portailsPlus30Count: number;
   portailsPlus35Count: number; portailProche35Count: number;
   stockFaibleCount: number; stockSim9FaibleCount: number; stockSim14FaibleCount: number; qrCode: number; inactifsAvecPortail: number;
 }
 interface PDVRow {
   code: string; name: string; town: string; rep: string;
-  dec: number; jan: number; fev: number; mars: number; total: number;
+  dec: number; jan: number; fev: number; mars: number; prev: number; total: number;
   portail: number; actif: string;
 }
 interface PortailRow {
@@ -241,6 +242,8 @@ function parseExcelData(rawRows: any[], settings: Settings): DashboardData {
   const getStock = (r: any, col: string | null) => col ? Number(r[col] || 0) : 0;
   const totalStock = (r: any) => getStock(r, sim0Col) + getStock(r, sim9Col) + getStock(r, sim14Col) + getStock(r, sim19Col) + getStock(r, sim24Col);
 
+  const prevCol = hasAvril ? gasMarsCol : gasFevCol;
+
   const globalStats: GlobalStats = {
     totalPDV: stef.length,
     actifsMars: count(r => r[actifCol] === "Actif"),
@@ -250,6 +253,7 @@ function parseExcelData(rawRows: any[], settings: Settings): DashboardData {
     totalGAsJan: sum(gasJanCol),
     totalGAsFev: sum(gasFevCol),
     totalGAsMars: sum(gasCol),
+    totalGAsPrev: sum(prevCol),
     totalSimPass999: sum(sim9Col),
     totalSim0: sum(sim0Col),
     portailsPlus30Count: count(r => Number(r["Dispo portail €"]) > 30),
@@ -271,6 +275,7 @@ function parseExcelData(rawRows: any[], settings: Settings): DashboardData {
       rep: r.current_region_sales_representatives,
       dec: Number(r[gasDecCol] || 0), jan: Number(r[gasJanCol] || 0),
       fev: Number(r[gasFevCol] || 0), mars: Number(r[gasCol] || 0),
+      prev: Number(r[prevCol] || 0),
       total: Number(r["Total GA's M-4"] || 0), portail: Number(r["Dispo portail €"] || 0),
       actif: r[actifCol] || "",
     }));
@@ -669,21 +674,35 @@ export default function Dashboard() {
     ],
   ];
 
-  // Evolution chart (Mars reference + April target)
-  const evolutionGAs = [
-    { mois: t.month_dec,         gas: g.totalGAsDec,  type: "historique" },
-    { mois: t.month_jan,         gas: g.totalGAsJan,  type: "historique" },
-    { mois: t.month_feb,         gas: g.totalGAsFev,  type: "historique" },
-    { mois: t.month_mars,        gas: g.totalGAsMars, type: "historique" },
-    { mois: t.chart_avr_realise, gas: avrilRealise.gas,                   type: "realise" },
-    { mois: t.chart_avr_objectif, gas: OBJ.gas.target,                   type: "objectif" },
-  ];
+  const isAvril = refData.label?.toLowerCase().includes("avril");
+  const prevMonthLabel = isAvril ? t.month_mars : t.month_feb;
+  const currMonthLabel = isAvril ? (lang === "fr" ? "Avril" : "April") : t.month_mars;
+  const gPrev = g.totalGAsPrev ?? (isAvril ? g.totalGAsFev : g.totalGAsFev);
+
+  // Evolution chart — when file is April: Déc, Jan, Fév, Mars(prev), Avril(current), Objectif
+  const evolutionGAs = isAvril
+    ? [
+        { mois: t.month_dec,          gas: g.totalGAsDec,  type: "historique" },
+        { mois: t.month_jan,          gas: g.totalGAsJan,  type: "historique" },
+        { mois: t.month_feb,          gas: g.totalGAsFev,  type: "historique" },
+        { mois: t.month_mars,         gas: gPrev,          type: "historique" },
+        { mois: currMonthLabel,        gas: g.totalGAsMars, type: "historique" },
+        { mois: t.chart_avr_objectif, gas: OBJ.gas.target, type: "objectif" },
+      ]
+    : [
+        { mois: t.month_dec,          gas: g.totalGAsDec,  type: "historique" },
+        { mois: t.month_jan,          gas: g.totalGAsJan,  type: "historique" },
+        { mois: t.month_feb,          gas: g.totalGAsFev,  type: "historique" },
+        { mois: t.month_mars,         gas: g.totalGAsMars, type: "historique" },
+        { mois: t.chart_avr_realise,  gas: avrilRealise.gas, type: "realise" },
+        { mois: t.chart_avr_objectif, gas: OBJ.gas.target, type: "objectif" },
+      ];
 
   const topGasChart = useMemo(() =>
     refData.top50GAs.slice(0, 15).map((r) => ({
       name: r.name.length > 18 ? r.name.slice(0, 16) + "…" : r.name,
       fullName: r.name,
-      mars: r.mars, fev: r.fev,
+      current: r.mars, prev: r.prev ?? r.fev,
     })), [refData.top50GAs]);
 
   // ── Zones géographiques ───────────────────────────────────────────────────
@@ -1522,8 +1541,11 @@ export default function Dashboard() {
             {/* Charts */}
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
               <div className="bg-white rounded-xl border border-gray-100 shadow-sm p-5">
-                <h2 className="font-semibold text-gray-800 mb-1">{t.apercu_chart_evo_title}</h2>
-                <p className="text-xs text-gray-400 mb-4">{t.apercu_chart_evo_sub}</p>
+                <h2 className="font-semibold text-gray-800 mb-1">{lang === "fr" ? `Évolution GA's — Déc à ${currMonthLabel}` : `GA's Evolution — Dec to ${currMonthLabel}`}</h2>
+                <p className="text-xs text-gray-400 mb-4">{isAvril
+                  ? (lang === "fr" ? `Historique Déc–${currMonthLabel} + objectif` : `History Dec–${currMonthLabel} + target`)
+                  : (lang === "fr" ? `Historique + réalisé avril (${avrilRealise.gas}) + objectif` : `History + April actual (${avrilRealise.gas}) + target`)
+                }</p>
                 <ResponsiveContainer width="100%" height={220}>
                   <LineChart data={evolutionGAs}>
                     <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
@@ -1536,17 +1558,17 @@ export default function Dashboard() {
                 </ResponsiveContainer>
               </div>
               <div className="bg-white rounded-xl border border-gray-100 shadow-sm p-5">
-                <h2 className="font-semibold text-gray-800 mb-1">{t.apercu_chart_top_title}</h2>
-                <p className="text-xs text-gray-400 mb-4">{t.apercu_chart_top_sub}</p>
+                <h2 className="font-semibold text-gray-800 mb-1">{lang === "fr" ? `Top 15 PDV — ${currMonthLabel} vs ${prevMonthLabel}` : `Top 15 POS — ${currMonthLabel} vs ${prevMonthLabel}`}</h2>
+                <p className="text-xs text-gray-400 mb-4">{lang === "fr" ? "Meilleurs performers de référence" : "Best reference performers"}</p>
                 <ResponsiveContainer width="100%" height={220}>
                   <BarChart data={topGasChart} layout="vertical">
                     <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" horizontal={false} />
                     <XAxis type="number" tick={{ fontSize: 11 }} />
                     <YAxis dataKey="name" type="category" tick={{ fontSize: 10 }} width={100} />
-                    <Tooltip formatter={(v, n) => [v, n === "mars" ? "Mars" : "Février"]} labelFormatter={(l) => topGasChart.find(r => r.name === l)?.fullName ?? l} />
-                    <Legend formatter={(v) => v === "mars" ? "Mars" : "Février"} />
-                    <Bar dataKey="fev"  fill="#bfdbfe" radius={[0,3,3,0]} name="fev" />
-                    <Bar dataKey="mars" fill="#3b82f6" radius={[0,3,3,0]} name="mars" />
+                    <Tooltip formatter={(v, n) => [v, n === "current" ? currMonthLabel : prevMonthLabel]} labelFormatter={(l) => topGasChart.find(r => r.name === l)?.fullName ?? l} />
+                    <Legend formatter={(v) => v === "current" ? currMonthLabel : prevMonthLabel} />
+                    <Bar dataKey="prev"    fill="#bfdbfe" radius={[0,3,3,0]} name="prev" />
+                    <Bar dataKey="current" fill="#3b82f6" radius={[0,3,3,0]} name="current" />
                   </BarChart>
                 </ResponsiveContainer>
               </div>
