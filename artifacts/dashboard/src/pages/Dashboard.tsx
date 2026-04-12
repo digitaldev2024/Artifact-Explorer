@@ -1565,14 +1565,19 @@ export default function Dashboard() {
             <div>
               <button
                 onClick={() => {
-                  setRealisesDraft({ gas: String(gasRealise), pdv: String(pdvActifsRealise), sim: String(simRealise), plv: String(plvRealise) });
+                  if (!showRealisesInput) {
+                    setRealisesDraft({ gas: String(gasRealise), pdv: String(pdvActifsRealise), sim: String(simRealise), plv: String(plvRealise) });
+                  }
                   setShowRealisesInput(v => !v);
                 }}
                 className="w-full flex items-center justify-center gap-2 px-4 py-3 bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold rounded-xl transition-colors"
               >✏️ {lang === "fr" ? "Saisir les réalisés d'avril" : "Enter April actuals"}</button>
               {showRealisesInput && (
                 <div className="mt-2 bg-white rounded-xl border border-blue-200 shadow-md p-4">
-                  <p className="text-sm font-semibold text-gray-700 mb-3">📊 {lang === "fr" ? "Réalisés Avril — saisie manuelle" : "April actuals — manual entry"}</p>
+                  <div className="flex items-center justify-between mb-3">
+                    <p className="text-sm font-semibold text-gray-700">📊 {lang === "fr" ? "Réalisés Avril" : "April actuals"}</p>
+                    <button onClick={() => setShowRealisesInput(false)} className="text-gray-400 hover:text-gray-600 text-lg leading-none">✕</button>
+                  </div>
                   {([
                     { key: "gas" as const, label: "GA's",       icon: "📶", tgt: OBJ.gas.target },
                     { key: "pdv" as const, label: "PDV actifs",  icon: "🏪", tgt: OBJ.pdv.target },
@@ -1581,29 +1586,27 @@ export default function Dashboard() {
                   ] as const).map(({ key, label, icon, tgt }) => (
                     <div key={key} className="flex items-center gap-2 mb-3">
                       <span className="w-24 text-xs font-medium text-gray-600">{icon} {label}</span>
-                      <button onClick={() => setRealisesDraft(d => ({ ...d, [key]: String(Math.max(0, Number(d[key]) - 1)) }))}
+                      <button
+                        onClick={() => saveOneRealise(key, String(Math.max(0, Number(realisesDraft[key]) - 1)))}
                         className="w-8 h-8 rounded-lg bg-gray-100 hover:bg-gray-200 text-gray-700 font-bold text-base flex items-center justify-center">−</button>
                       <input
-                        type="number" min={0}
+                        type="text"
+                        inputMode="numeric"
+                        pattern="[0-9]*"
                         value={realisesDraft[key]}
-                        onChange={e => setRealisesDraft(d => ({ ...d, [key]: e.target.value }))}
+                        onChange={e => setRealisesDraft(d => ({ ...d, [key]: e.target.value.replace(/\D/g, "") }))}
+                        onBlur={e => saveOneRealise(key, e.target.value)}
                         className="w-20 text-center text-base font-bold border-2 border-gray-300 rounded-lg py-1 focus:outline-none focus:border-blue-400"
                       />
-                      <button onClick={() => setRealisesDraft(d => ({ ...d, [key]: String(Number(d[key]) + 1) }))}
+                      <button
+                        onClick={() => saveOneRealise(key, String(Number(realisesDraft[key]) + 1))}
                         className="w-8 h-8 rounded-lg bg-gray-100 hover:bg-gray-200 text-gray-700 font-bold text-base flex items-center justify-center">+</button>
                       <span className="text-xs text-gray-400">/ {tgt} · {clamp(pct(Number(realisesDraft[key]), tgt))}%</span>
                     </div>
                   ))}
-                  <div className="flex gap-2 mt-2">
-                    <button
-                      onClick={() => {
-                        saveRealises(Number(realisesDraft.gas), Number(realisesDraft.pdv), Number(realisesDraft.sim), Number(realisesDraft.plv));
-                        setShowRealisesInput(false);
-                      }}
-                      className="flex-1 py-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold rounded-lg"
-                    >{lang === "fr" ? "Valider" : "Confirm"}</button>
-                    <button onClick={() => setShowRealisesInput(false)} className="px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-600 text-sm font-semibold rounded-lg">✕</button>
-                  </div>
+                  <p className="text-xs text-gray-400 mt-1">
+                    {lang === "fr" ? "Sauvegarde automatique à chaque modification." : "Auto-saved on each change."}
+                  </p>
                 </div>
               )}
             </div>
