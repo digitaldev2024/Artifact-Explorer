@@ -1389,8 +1389,8 @@ export default function Dashboard() {
                   </p>
                 </div>
                 <div className="hidden md:block text-right">
-                  <div className="text-slate-400 text-xs mb-1">{refData.label ?? t.apercu_ref_mars}</div>
-                  <div className="text-3xl font-black">{g.totalGAsMars}</div>
+                  <div className="text-slate-400 text-xs mb-1">Avril 2026</div>
+                  <div className="text-3xl font-black">{avrilRealise.gas}</div>
                   <div className="text-slate-400 text-sm">{t.apercu_gas_realises}</div>
                 </div>
               </div>
