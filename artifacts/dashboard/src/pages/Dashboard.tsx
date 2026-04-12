@@ -14,17 +14,17 @@ const JOURS_OUVRABLES_AVRIL = 22;
 
 interface Settings {
   prenom: string; nom: string; centre: string; filter: string;
-  gasTarget: number; gasWeight: number;
-  pdvTarget: number; pdvWeight: number;
-  simTarget: number; simWeight: number;
-  plvTarget: number; plvWeight: number;
+  gasTarget: number; gasWeight: number; gasLabel: string;
+  pdvTarget: number; pdvWeight: number; pdvLabel: string;
+  simTarget: number; simWeight: number; simLabel: string;
+  plvTarget: number; plvWeight: number; plvLabel: string;
 }
 const DEFAULT_SETTINGS: Settings = {
   prenom: "Stéphane", nom: "HOUEHOU", centre: "CDS Châlons-sur-Saône", filter: "houehou",
-  gasTarget: 850, gasWeight: 40,
-  pdvTarget: 160, pdvWeight: 25,
-  simTarget: 50,  simWeight: 25,
-  plvTarget: 190, plvWeight: 10,
+  gasTarget: 850, gasWeight: 40, gasLabel: "GA's",
+  pdvTarget: 160, pdvWeight: 25, pdvLabel: "PDV actifs",
+  simTarget: 50,  simWeight: 25, simLabel: "SIM Pass",
+  plvTarget: 190, plvWeight: 10, plvLabel: "PLV",
 };
 function loadSettings(): Settings {
   try { return { ...DEFAULT_SETTINGS, ...JSON.parse(localStorage.getItem("dashboard_settings") ?? "{}") }; }
@@ -552,10 +552,10 @@ export default function Dashboard() {
 
   // Objectifs dérivés des settings (modifiables)
   const OBJ = {
-    gas: { target: settings.gasTarget, weight: settings.gasWeight, label: "GA's",          icon: "📶", color: "#3b82f6" },
-    pdv: { target: settings.pdvTarget, weight: settings.pdvWeight, label: t.obj_pdv_label, icon: "🏪", color: "#10b981" },
-    sim: { target: settings.simTarget, weight: settings.simWeight, label: t.obj_sim_label, icon: "📦", color: "#8b5cf6" },
-    plv: { target: settings.plvTarget, weight: settings.plvWeight, label: t.obj_plv_label, icon: "🧩", color: "#f59e0b" },
+    gas: { target: settings.gasTarget, weight: settings.gasWeight, label: settings.gasLabel || "GA's",          icon: "📶", color: "#3b82f6" },
+    pdv: { target: settings.pdvTarget, weight: settings.pdvWeight, label: settings.pdvLabel || t.obj_pdv_label, icon: "🏪", color: "#10b981" },
+    sim: { target: settings.simTarget, weight: settings.simWeight, label: settings.simLabel || t.obj_sim_label, icon: "📦", color: "#8b5cf6" },
+    plv: { target: settings.plvTarget, weight: settings.plvWeight, label: settings.plvLabel || t.obj_plv_label, icon: "🧩", color: "#f59e0b" },
   };
 
   // Active data: imported > default (March)
@@ -1259,18 +1259,25 @@ export default function Dashboard() {
                 </>
               ) : (
                 <>
-                  <p className="text-xs text-gray-400">{t.settings_obj_hint}</p>
+                  <p className="text-xs text-gray-400">{lang === "fr" ? "Modifiez les noms, objectifs et poids de chaque KPI. Le total des poids doit faire 100%." : "Edit names, targets and weights for each KPI. Total weights must equal 100%."}</p>
                   {([
-                    { label: "GA's", targetKey: "gasTarget" as keyof Settings, weightKey: "gasWeight" as keyof Settings, icon: "📶" },
-                    { label: lang === "fr" ? "PDV actifs" : "Active POS", targetKey: "pdvTarget" as keyof Settings, weightKey: "pdvWeight" as keyof Settings, icon: "🏪" },
-                    { label: lang === "fr" ? "SIM Pass vendues" : "SIM Pass sold", targetKey: "simTarget" as keyof Settings, weightKey: "simWeight" as keyof Settings, icon: "📦" },
-                    { label: lang === "fr" ? "PLV déployés" : "PLV deployed", targetKey: "plvTarget" as keyof Settings, weightKey: "plvWeight" as keyof Settings, icon: "🧩" },
-                  ] as { label: string; targetKey: keyof Settings; weightKey: keyof Settings; icon: string }[]).map(({ label, targetKey, weightKey, icon }) => (
-                    <div key={label} className="flex items-center gap-3">
+                    { labelKey: "gasLabel" as keyof Settings, targetKey: "gasTarget" as keyof Settings, weightKey: "gasWeight" as keyof Settings, icon: "📶", defaultLabel: "GA's" },
+                    { labelKey: "pdvLabel" as keyof Settings, targetKey: "pdvTarget" as keyof Settings, weightKey: "pdvWeight" as keyof Settings, icon: "🏪", defaultLabel: "PDV actifs" },
+                    { labelKey: "simLabel" as keyof Settings, targetKey: "simTarget" as keyof Settings, weightKey: "simWeight" as keyof Settings, icon: "📦", defaultLabel: "SIM Pass" },
+                    { labelKey: "plvLabel" as keyof Settings, targetKey: "plvTarget" as keyof Settings, weightKey: "plvWeight" as keyof Settings, icon: "🧩", defaultLabel: "PLV" },
+                  ] as { labelKey: keyof Settings; targetKey: keyof Settings; weightKey: keyof Settings; icon: string; defaultLabel: string }[]).map(({ labelKey, targetKey, weightKey, icon, defaultLabel }) => (
+                    <div key={defaultLabel} className="flex items-center gap-3">
                       <span className="text-xl w-8 flex-shrink-0">{icon}</span>
                       <div className="flex-1">
-                        <div className="text-xs font-semibold text-gray-600 mb-1">{label}</div>
-                        <div className="flex gap-2">
+                        <div className="flex gap-2 mb-1">
+                          <div className="flex-1">
+                            <label className="text-xs text-gray-400">{lang === "fr" ? "Nom" : "Name"}</label>
+                            <input type="text"
+                              value={(editSettings[labelKey] as string) || defaultLabel}
+                              onChange={e => setEditSettings(p => ({ ...p, [labelKey]: e.target.value }))}
+                              className="w-full border border-gray-200 rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-400"
+                            />
+                          </div>
                           <div className="flex-1">
                             <label className="text-xs text-gray-400">{t.settings_objectif}</label>
                             <input type="number" min={0}
@@ -1431,10 +1438,10 @@ export default function Dashboard() {
                     <button onClick={() => setShowRealisesInput(false)} className="text-gray-400 hover:text-gray-600 text-lg leading-none">✕</button>
                   </div>
                   {([
-                    { key: "gas" as const, label: "GA's",      icon: "📶" },
-                    { key: "pdv" as const, label: "PDV actifs", icon: "🏪" },
-                    { key: "sim" as const, label: "SIM pass",   icon: "📦" },
-                    { key: "plv" as const, label: "PLV",        icon: "🧩" },
+                    { key: "gas" as const, label: OBJ.gas.label, icon: "📶" },
+                    { key: "pdv" as const, label: OBJ.pdv.label, icon: "🏪" },
+                    { key: "sim" as const, label: OBJ.sim.label, icon: "📦" },
+                    { key: "plv" as const, label: OBJ.plv.label, icon: "🧩" },
                   ] as const).map(({ key, label, icon }) => (
                     <div key={key} className="flex items-center gap-2 mb-2">
                       <span className="w-20 text-xs font-medium text-gray-600">{icon} {label}</span>
@@ -1561,8 +1568,8 @@ export default function Dashboard() {
               </div>
             </div>
 
-            {/* Bouton saisie réalisés — onglet Objectifs */}
-            <div>
+            {/* Boutons saisie réalisés + modifier KPI — onglet Objectifs */}
+            <div className="flex gap-3">
               <button
                 onClick={() => {
                   if (!showRealisesInput) {
@@ -1570,8 +1577,14 @@ export default function Dashboard() {
                   }
                   setShowRealisesInput(v => !v);
                 }}
-                className="w-full flex items-center justify-center gap-2 px-4 py-3 bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold rounded-xl transition-colors"
-              >✏️ {lang === "fr" ? "Saisir les réalisés d'avril" : "Enter April actuals"}</button>
+                className="flex-1 flex items-center justify-center gap-2 px-4 py-3 bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold rounded-xl transition-colors"
+              >✏️ {lang === "fr" ? "Saisir les réalisés" : "Enter actuals"}</button>
+              <button
+                onClick={() => openSettingsPanel("objectifs")}
+                className="flex items-center justify-center gap-2 px-4 py-3 bg-gray-100 hover:bg-gray-200 text-gray-700 text-sm font-semibold rounded-xl border border-gray-200 transition-colors"
+              >⚙️ {lang === "fr" ? "Modifier les KPI" : "Edit KPIs"}</button>
+            </div>
+            <div>
               {showRealisesInput && (
                 <div className="mt-2 bg-white rounded-xl border border-blue-200 shadow-md p-4">
                   <div className="flex items-center justify-between mb-3">
@@ -1579,10 +1592,10 @@ export default function Dashboard() {
                     <button onClick={() => setShowRealisesInput(false)} className="text-gray-400 hover:text-gray-600 text-lg leading-none">✕</button>
                   </div>
                   {([
-                    { key: "gas" as const, label: "GA's",       icon: "📶", tgt: OBJ.gas.target },
-                    { key: "pdv" as const, label: "PDV actifs",  icon: "🏪", tgt: OBJ.pdv.target },
-                    { key: "sim" as const, label: "SIM pass",    icon: "📦", tgt: OBJ.sim.target },
-                    { key: "plv" as const, label: "PLV",         icon: "🧩", tgt: OBJ.plv.target },
+                    { key: "gas" as const, label: OBJ.gas.label, icon: "📶", tgt: OBJ.gas.target },
+                    { key: "pdv" as const, label: OBJ.pdv.label, icon: "🏪", tgt: OBJ.pdv.target },
+                    { key: "sim" as const, label: OBJ.sim.label, icon: "📦", tgt: OBJ.sim.target },
+                    { key: "plv" as const, label: OBJ.plv.label, icon: "🧩", tgt: OBJ.plv.target },
                   ] as const).map(({ key, label, icon, tgt }) => (
                     <div key={key} className="flex items-center gap-2 mb-3">
                       <span className="w-24 text-xs font-medium text-gray-600">{icon} {label}</span>
