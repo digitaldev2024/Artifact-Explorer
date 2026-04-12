@@ -924,10 +924,21 @@ export default function Dashboard() {
   // ── Import handlers ──────────────────────────────────────────────────────
 
   // Directly applies imported data — no intermediate "confirm" step needed
+  // Auto-populates GA's, PDV and PLV réalisés from the file data
   const applyImport = useCallback((parsed: DashboardData) => {
     localStorage.setItem("dashboard_imported_data", JSON.stringify(parsed));
     setImportedData(parsed);
     setImportPreview(null);
+
+    // Auto-fill réalisés from file
+    const g = Math.max(0, parsed.globalStats.totalGAsMars);
+    const p = Math.max(0, parsed.globalStats.actifsMars);
+    const pl = Math.max(0, parsed.globalStats.portailRecharge);
+    setGasRealise(g); localStorage.setItem("dashboard_gas_realise", String(g));
+    setPdvActifsRealise(p); localStorage.setItem("dashboard_pdv_realise", String(p));
+    setPlvRealise(pl); localStorage.setItem("dashboard_plv_realise", String(pl));
+    // SIM is left to manual entry (not directly in the file)
+
     setImportSuccess(`${parsed.rep} — ${parsed.label} (${parsed.globalStats.totalPDV} PDV · ${parsed.globalStats.totalGAsMars} GA's)`);
     setTab("apercu");
     setTimeout(() => setImportSuccess(null), 6000);
@@ -1444,7 +1455,9 @@ export default function Dashboard() {
                     <button onClick={() => setShowRealisesInput(false)} className="px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-600 text-sm font-semibold rounded-lg">✕</button>
                   </div>
                   <p className="text-xs text-gray-400 mt-2">
-                    {lang === "fr" ? "Valeurs sauvegardées dans le navigateur." : "Values saved in your browser."}
+                    {lang === "fr"
+                      ? "💡 GA's, PDV et PLV sont auto-remplis à l'import. SIM = saisie manuelle. Valider pour remplacer."
+                      : "💡 GA's, PDV & PLV auto-filled on import. SIM = manual entry. Confirm to override."}
                   </p>
                 </div>
               )}
