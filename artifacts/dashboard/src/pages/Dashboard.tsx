@@ -2477,48 +2477,69 @@ export default function Dashboard() {
                       </div>
                     </div>
 
-                    {/* City cards grid — one tap to select/deselect */}
-                    <div className="p-3 grid grid-cols-2 md:grid-cols-4 lg:grid-cols-5 gap-2 max-h-[20rem] overflow-y-auto">
+                    {/* City cards grid */}
+                    <div className="p-3 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2 max-h-[24rem] overflow-y-auto">
                       {tourCities
                         .filter(c => !tourCityInput || c.displayName.toLowerCase().includes(tourCityInput.toLowerCase()))
                         .map(c => {
                           const isActive = tourActiveCities.has(c.town);
                           const selCount = c.selectedCount;
-                          const simCount = allPdvForTour.filter(s => s.town.toLowerCase() === c.town && s.priority === 1).length;
+                          const allSelected = selCount === c.count && c.count > 0;
+                          const slotsLeft = MAX_STOPS - tourSelected.size;
+                          const canAdd = isActive || slotsLeft > 0;
                           return (
-                            <button key={c.town}
-                              onClick={() => toggleTourCity(c.town)}
-                              disabled={!isActive && tourSelected.size >= MAX_STOPS}
-                              className={`relative rounded-xl border-2 p-3 text-left transition-all ${
+                            <div key={c.town}
+                              className={`rounded-xl border-2 p-3 transition-all ${
                                 isActive
-                                  ? "border-blue-500 bg-blue-50 shadow-md ring-2 ring-blue-200"
-                                  : tourSelected.size >= MAX_STOPS
-                                    ? "border-gray-100 bg-gray-50 opacity-40 cursor-not-allowed"
-                                    : "border-gray-200 bg-white hover:border-blue-300 hover:bg-blue-50/50"
+                                  ? "border-blue-500 bg-blue-50 shadow-md"
+                                  : !canAdd
+                                    ? "border-gray-100 bg-gray-50 opacity-40"
+                                    : "border-gray-200 bg-white hover:border-blue-300"
                               }`}>
-                              {isActive && (
-                                <span className="absolute top-1.5 right-1.5 w-5 h-5 rounded-full bg-blue-600 text-white text-xs font-bold flex items-center justify-center">✓</span>
-                              )}
-                              <div className={`font-bold text-sm truncate ${isActive ? "text-blue-700" : "text-gray-800"}`}>
-                                {c.displayName}
-                              </div>
-                              <div className="flex items-center gap-1.5 mt-1.5 flex-wrap">
+                              <div className="flex items-center justify-between mb-2">
+                                <div className={`font-bold text-sm truncate ${isActive ? "text-blue-700" : "text-gray-800"}`}>
+                                  📍 {c.displayName}
+                                </div>
                                 <span className={`text-xs px-1.5 py-0.5 rounded-full font-semibold ${isActive ? "bg-blue-600 text-white" : "bg-gray-100 text-gray-600"}`}>
                                   {c.count} PDV
                                 </span>
-                                {simCount > 0 && (
-                                  <span className="text-xs px-1.5 py-0.5 rounded-full font-semibold bg-green-100 text-green-700">
-                                    {simCount} SIM
-                                  </span>
+                              </div>
+                              {isActive && (
+                                <div className="text-xs text-blue-600 font-medium mb-2">{selCount}/{c.count} {lang === "fr" ? "sélectionnés" : "selected"}</div>
+                              )}
+                              <div className="flex gap-1.5">
+                                {!isActive || !allSelected ? (
+                                  <button
+                                    onClick={() => { if (!isActive) { toggleTourCity(c.town); } else { selectAllCityPdv(c.town); } }}
+                                    disabled={!canAdd}
+                                    className="flex-1 py-1.5 rounded-lg text-xs font-bold transition-colors bg-blue-600 hover:bg-blue-700 disabled:bg-gray-300 disabled:cursor-not-allowed text-white">
+                                    ✓ {lang === "fr" ? "Tout sélectionner" : "Select all"} ({Math.min(c.count - selCount, slotsLeft > 0 ? slotsLeft : c.count)})
+                                  </button>
+                                ) : (
+                                  <button
+                                    onClick={() => toggleTourCity(c.town)}
+                                    className="flex-1 py-1.5 rounded-lg text-xs font-bold transition-colors bg-green-100 text-green-700 border border-green-300 hover:bg-red-50 hover:text-red-600 hover:border-red-300">
+                                    ✓ {lang === "fr" ? "Tout sélectionné" : "All selected"} ({selCount})
+                                  </button>
+                                )}
+                                {isActive && !allSelected && (
+                                  <button
+                                    onClick={() => toggleTourCity(c.town)}
+                                    className="px-2 py-1.5 rounded-lg text-xs font-bold transition-colors bg-gray-100 text-gray-500 hover:bg-red-50 hover:text-red-600 border border-gray-200 hover:border-red-300"
+                                    title={lang === "fr" ? "Retirer la ville" : "Remove city"}>
+                                    ✕
+                                  </button>
                                 )}
                               </div>
-                              {isActive && selCount > 0 && (
-                                <div className="text-xs text-blue-600 font-medium mt-1">{selCount}/{c.count} {lang === "fr" ? "cochés" : "checked"}</div>
-                              )}
-                            </button>
+                            </div>
                           );
                         })}
                     </div>
+                    {tourSelected.size >= MAX_STOPS && (
+                      <div className="px-4 py-2 bg-amber-50 border-t border-amber-200 text-xs text-amber-700 font-medium">
+                        ⚠️ {lang === "fr" ? `Maximum ${MAX_STOPS} PDV atteint. Retirez des PDV pour en ajouter d'autres.` : `Maximum ${MAX_STOPS} POS reached. Remove some to add others.`}
+                      </div>
+                    )}
                   </div>
 
                   {/* ── Selected cities summary — expandable PDV detail ── */}
