@@ -99,7 +99,7 @@ Commercial sales dashboard built with React + Vite + Tailwind CSS. Standalone si
 - **i18n**: `src/i18n.ts` — complete FR/EN bilingual translations via `getT(lang)` + `toggleLang`
 - **Reference data**: `src/data.json` — March 2026 baseline (693 PDV, 593 GA's, etc.)
 - **Excel import**: `xlsx` library parses `.xlsx/.xls` files client-side, filters by commercial name
-- **Features**: configurable weighted objectives (GA's 40%, PDV 25%, SIM 25%, PLV 10%), interactive 4-week action plan, zone-based tour planning with Waze deep-links, stock alerts, multiple commercials support, all settings persisted in `localStorage`
+- **Features**: configurable weighted objectives (GA's 40%, PDV 25%, SIM 25%, PLV 10%), proratisation des objectifs (jours d'absence configurables, toggle par KPI — SIM+PLV proratisés par défaut), interactive 4-week action plan, zone-based tour planning with Waze deep-links, stock alerts, multiple commercials support, all settings persisted in `localStorage`
 - **Language toggle**: FR/EN button in header; `dashboard_lang` key in `localStorage`
 
 ### `scripts` (`@workspace/scripts`)

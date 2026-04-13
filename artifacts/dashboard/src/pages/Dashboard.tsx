@@ -14,17 +14,19 @@ const JOURS_OUVRABLES_AVRIL = 22;
 
 interface Settings {
   prenom: string; nom: string; centre: string; filter: string;
-  gasTarget: number; gasWeight: number; gasLabel: string;
-  pdvTarget: number; pdvWeight: number; pdvLabel: string;
-  simTarget: number; simWeight: number; simLabel: string;
-  plvTarget: number; plvWeight: number; plvLabel: string;
+  gasTarget: number; gasWeight: number; gasLabel: string; gasProrata: boolean;
+  pdvTarget: number; pdvWeight: number; pdvLabel: string; pdvProrata: boolean;
+  simTarget: number; simWeight: number; simLabel: string; simProrata: boolean;
+  plvTarget: number; plvWeight: number; plvLabel: string; plvProrata: boolean;
+  joursAbsence: number;
 }
 const DEFAULT_SETTINGS: Settings = {
   prenom: "Stéphane", nom: "HOUEHOU", centre: "CDS Châlons-sur-Saône", filter: "houehou",
-  gasTarget: 850, gasWeight: 40, gasLabel: "GA's",
-  pdvTarget: 160, pdvWeight: 25, pdvLabel: "PDV actifs",
-  simTarget: 50,  simWeight: 25, simLabel: "SIM Pass",
-  plvTarget: 190, plvWeight: 10, plvLabel: "PLV",
+  gasTarget: 850, gasWeight: 40, gasLabel: "GA's", gasProrata: false,
+  pdvTarget: 160, pdvWeight: 25, pdvLabel: "PDV actifs", pdvProrata: false,
+  simTarget: 50,  simWeight: 25, simLabel: "SIM Pass", simProrata: true,
+  plvTarget: 190, plvWeight: 10, plvLabel: "PLV", plvProrata: true,
+  joursAbsence: 0,
 };
 function loadSettings(): Settings {
   try { return { ...DEFAULT_SETTINGS, ...JSON.parse(localStorage.getItem("dashboard_settings") ?? "{}") }; }
@@ -555,12 +557,17 @@ export default function Dashboard() {
   const tourCoordsFileRef = useRef<HTMLInputElement>(null);
   const [tourCoordsLabel, setTourCoordsLabel] = useState<string | null>(null);
 
-  // Objectifs dérivés des settings (modifiables)
+  // Proratisation
+  const joursAbsence = settings.joursAbsence ?? 0;
+  const joursTravailles = Math.max(1, JOURS_OUVRABLES_AVRIL - joursAbsence);
+  const prorata = (base: number, active: boolean) => active ? Math.round(base * joursTravailles / JOURS_OUVRABLES_AVRIL) : base;
+
+  // Objectifs dérivés des settings (modifiables) — proratisés si activé
   const OBJ = {
-    gas: { target: settings.gasTarget, weight: settings.gasWeight, label: settings.gasLabel || "GA's",          icon: "📶", color: "#3b82f6" },
-    pdv: { target: settings.pdvTarget, weight: settings.pdvWeight, label: settings.pdvLabel || t.obj_pdv_label, icon: "🏪", color: "#10b981" },
-    sim: { target: settings.simTarget, weight: settings.simWeight, label: settings.simLabel || t.obj_sim_label, icon: "📦", color: "#8b5cf6" },
-    plv: { target: settings.plvTarget, weight: settings.plvWeight, label: settings.plvLabel || t.obj_plv_label, icon: "🧩", color: "#f59e0b" },
+    gas: { target: prorata(settings.gasTarget, settings.gasProrata ?? false), targetFull: settings.gasTarget, weight: settings.gasWeight, label: settings.gasLabel || "GA's",          icon: "📶", color: "#3b82f6", prorata: settings.gasProrata ?? false },
+    pdv: { target: prorata(settings.pdvTarget, settings.pdvProrata ?? false), targetFull: settings.pdvTarget, weight: settings.pdvWeight, label: settings.pdvLabel || t.obj_pdv_label, icon: "🏪", color: "#10b981", prorata: settings.pdvProrata ?? false },
+    sim: { target: prorata(settings.simTarget, settings.simProrata ?? true),  targetFull: settings.simTarget, weight: settings.simWeight, label: settings.simLabel || t.obj_sim_label, icon: "📦", color: "#8b5cf6", prorata: settings.simProrata ?? true },
+    plv: { target: prorata(settings.plvTarget, settings.plvProrata ?? true),  targetFull: settings.plvTarget, weight: settings.plvWeight, label: settings.plvLabel || t.obj_plv_label, icon: "🧩", color: "#f59e0b", prorata: settings.plvProrata ?? true },
   };
 
   // Active data: imported > default (March)
@@ -614,10 +621,10 @@ export default function Dashboard() {
   const portailEligibles35 = g.portailsPlus35Count;
   const portailProche35 = g.portailProche35Count;
 
-  // Daily targets for April
-  const gasParJour = Math.ceil(OBJ.gas.target / JOURS_OUVRABLES_AVRIL);
-  const pdvParSemaine = Math.ceil(OBJ.pdv.target / 4);
-  const simParSemaine = Math.ceil(OBJ.sim.target / 4);
+  // Daily targets for April (use joursTravailles for proratised KPIs)
+  const gasParJour = Math.ceil(OBJ.gas.target / joursTravailles);
+  const pdvParSemaine = Math.ceil(OBJ.pdv.target / Math.ceil(joursTravailles / 5));
+  const simParSemaine = Math.ceil(OBJ.sim.target / Math.ceil(joursTravailles / 5));
 
   // ── Plan d'action — données semainier ────────────────────────────────────
   const planSemaines = [
@@ -626,13 +633,14 @@ export default function Dashboard() {
     { label: t.plan_s3_label, jours: 4 },
     { label: t.plan_s4_label, jours: 7 },
   ];
+  const totalPlanJours = planSemaines.reduce((s, w) => s + w.jours, 0);
   const planCibles = planSemaines.reduce<{ gas: number; pdv: number; sim: number; plv: number }[]>((acc, s) => {
     const prev = acc[acc.length - 1] ?? { gas: 0, pdv: 0, sim: 0, plv: 0 };
     acc.push({
-      gas: Math.round(prev.gas + OBJ.gas.target * s.jours / JOURS_OUVRABLES_AVRIL),
-      pdv: Math.round(prev.pdv + OBJ.pdv.target * s.jours / JOURS_OUVRABLES_AVRIL),
-      sim: Math.round(prev.sim + OBJ.sim.target * s.jours / JOURS_OUVRABLES_AVRIL),
-      plv: Math.round(prev.plv + OBJ.plv.target * s.jours / JOURS_OUVRABLES_AVRIL),
+      gas: Math.round(prev.gas + OBJ.gas.target * s.jours / totalPlanJours),
+      pdv: Math.round(prev.pdv + OBJ.pdv.target * s.jours / totalPlanJours),
+      sim: Math.round(prev.sim + OBJ.sim.target * s.jours / totalPlanJours),
+      plv: Math.round(prev.plv + OBJ.plv.target * s.jours / totalPlanJours),
     });
     return acc;
   }, []);
@@ -1278,13 +1286,41 @@ export default function Dashboard() {
                 </>
               ) : (
                 <>
-                  <p className="text-xs text-gray-400">{lang === "fr" ? "Modifiez les noms, objectifs et poids de chaque KPI. Le total des poids doit faire 100%." : "Edit names, targets and weights for each KPI. Total weights must equal 100%."}</p>
+                  <p className="text-xs text-gray-400">{lang === "fr" ? "Modifiez les noms, objectifs, poids et proratisation de chaque KPI." : "Edit names, targets, weights and proration for each KPI."}</p>
+
+                  {/* Jours d'absence */}
+                  <div className="bg-orange-50 border border-orange-200 rounded-lg p-3 flex items-center gap-3">
+                    <span className="text-xl">🏖️</span>
+                    <div className="flex-1">
+                      <label className="text-xs font-semibold text-orange-700">{lang === "fr" ? "Jours d'absence ce mois" : "Absence days this month"}</label>
+                      <div className="flex items-center gap-2 mt-1">
+                        <button onClick={() => setEditSettings(p => ({ ...p, joursAbsence: Math.max(0, (p.joursAbsence ?? 0) - 1) }))}
+                          className="w-7 h-7 rounded bg-orange-100 hover:bg-orange-200 text-orange-700 font-bold text-sm flex items-center justify-center">−</button>
+                        <input type="text" inputMode="numeric" pattern="[0-9]*"
+                          value={editSettings.joursAbsence ?? 0}
+                          onChange={e => setEditSettings(p => ({ ...p, joursAbsence: Math.min(JOURS_OUVRABLES_AVRIL - 1, Math.max(0, parseInt(e.target.value.replace(/\D/g, ""), 10) || 0)) }))}
+                          className="w-14 text-center text-sm font-bold border border-orange-200 rounded px-2 py-1 focus:outline-none focus:ring-2 focus:ring-orange-400"
+                        />
+                        <button onClick={() => setEditSettings(p => ({ ...p, joursAbsence: Math.min(JOURS_OUVRABLES_AVRIL - 1, (p.joursAbsence ?? 0) + 1) }))}
+                          className="w-7 h-7 rounded bg-orange-100 hover:bg-orange-200 text-orange-700 font-bold text-sm flex items-center justify-center">+</button>
+                        <span className="text-xs text-orange-600">/ {JOURS_OUVRABLES_AVRIL} {lang === "fr" ? "jours ouvrables" : "working days"} → <strong>{JOURS_OUVRABLES_AVRIL - (editSettings.joursAbsence ?? 0)} {lang === "fr" ? "jours travaillés" : "days worked"}</strong></span>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* KPI rows */}
                   {([
-                    { labelKey: "gasLabel" as keyof Settings, targetKey: "gasTarget" as keyof Settings, weightKey: "gasWeight" as keyof Settings, icon: "📶", defaultLabel: "GA's" },
-                    { labelKey: "pdvLabel" as keyof Settings, targetKey: "pdvTarget" as keyof Settings, weightKey: "pdvWeight" as keyof Settings, icon: "🏪", defaultLabel: "PDV actifs" },
-                    { labelKey: "simLabel" as keyof Settings, targetKey: "simTarget" as keyof Settings, weightKey: "simWeight" as keyof Settings, icon: "📦", defaultLabel: "SIM Pass" },
-                    { labelKey: "plvLabel" as keyof Settings, targetKey: "plvTarget" as keyof Settings, weightKey: "plvWeight" as keyof Settings, icon: "🧩", defaultLabel: "PLV" },
-                  ] as { labelKey: keyof Settings; targetKey: keyof Settings; weightKey: keyof Settings; icon: string; defaultLabel: string }[]).map(({ labelKey, targetKey, weightKey, icon, defaultLabel }) => (
+                    { labelKey: "gasLabel" as keyof Settings, targetKey: "gasTarget" as keyof Settings, weightKey: "gasWeight" as keyof Settings, prorataKey: "gasProrata" as keyof Settings, icon: "📶", defaultLabel: "GA's" },
+                    { labelKey: "pdvLabel" as keyof Settings, targetKey: "pdvTarget" as keyof Settings, weightKey: "pdvWeight" as keyof Settings, prorataKey: "pdvProrata" as keyof Settings, icon: "🏪", defaultLabel: "PDV actifs" },
+                    { labelKey: "simLabel" as keyof Settings, targetKey: "simTarget" as keyof Settings, weightKey: "simWeight" as keyof Settings, prorataKey: "simProrata" as keyof Settings, icon: "📦", defaultLabel: "SIM Pass" },
+                    { labelKey: "plvLabel" as keyof Settings, targetKey: "plvTarget" as keyof Settings, weightKey: "plvWeight" as keyof Settings, prorataKey: "plvProrata" as keyof Settings, icon: "🧩", defaultLabel: "PLV" },
+                  ] as { labelKey: keyof Settings; targetKey: keyof Settings; weightKey: keyof Settings; prorataKey: keyof Settings; icon: string; defaultLabel: string }[]).map(({ labelKey, targetKey, weightKey, prorataKey, icon, defaultLabel }) => {
+                    const isPro = !!(editSettings[prorataKey] as boolean);
+                    const abs = editSettings.joursAbsence ?? 0;
+                    const effectiveDays = Math.max(1, JOURS_OUVRABLES_AVRIL - abs);
+                    const fullTarget = editSettings[targetKey] as number;
+                    const effectiveTarget = isPro ? Math.round(fullTarget * effectiveDays / JOURS_OUVRABLES_AVRIL) : fullTarget;
+                    return (
                     <div key={defaultLabel} className="flex items-center gap-3">
                       <span className="text-xl w-8 flex-shrink-0">{icon}</span>
                       <div className="flex-1">
@@ -1314,9 +1350,23 @@ export default function Dashboard() {
                             />
                           </div>
                         </div>
+                        <div className="flex items-center gap-2">
+                          <button
+                            onClick={() => setEditSettings(p => ({ ...p, [prorataKey]: !p[prorataKey] }))}
+                            className={`relative inline-flex h-5 w-9 flex-shrink-0 rounded-full transition-colors ${isPro ? "bg-orange-500" : "bg-gray-200"}`}
+                          >
+                            <span className={`inline-block h-4 w-4 transform rounded-full bg-white shadow transition-transform mt-0.5 ${isPro ? "translate-x-4" : "translate-x-0.5"}`} />
+                          </button>
+                          <span className={`text-xs ${isPro ? "text-orange-600 font-semibold" : "text-gray-400"}`}>
+                            {isPro
+                              ? (lang === "fr" ? `Proratisé : ${effectiveTarget} (${fullTarget} × ${effectiveDays}/${JOURS_OUVRABLES_AVRIL})` : `Prorated: ${effectiveTarget} (${fullTarget} × ${effectiveDays}/${JOURS_OUVRABLES_AVRIL})`)
+                              : (lang === "fr" ? "Non proratisé" : "Not prorated")}
+                          </span>
+                        </div>
                       </div>
                     </div>
-                  ))}
+                    );
+                  })}
                   <div className="text-right text-xs font-semibold text-gray-500 pt-1">
                     {t.settings_total_poids} : <span className={`${editSettings.gasWeight + editSettings.pdvWeight + editSettings.simWeight + editSettings.plvWeight === 100 ? "text-green-600" : "text-red-500"}`}>
                       {editSettings.gasWeight + editSettings.pdvWeight + editSettings.simWeight + editSettings.plvWeight}%
@@ -1590,6 +1640,23 @@ export default function Dashboard() {
               </div>
             </div>
 
+            {/* Bandeau proratisation */}
+            {joursAbsence > 0 && (
+              <div className="bg-orange-50 border border-orange-200 rounded-xl p-3 flex items-center gap-3">
+                <span className="text-xl">🏖️</span>
+                <div className="text-sm text-orange-700">
+                  <strong>{joursAbsence} {lang === "fr" ? "jour(s) d'absence" : "day(s) absent"}</strong> → {joursTravailles}/{JOURS_OUVRABLES_AVRIL} {lang === "fr" ? "jours travaillés" : "days worked"}.
+                  {" "}{lang === "fr" ? "Objectifs proratisés :" : "Prorated targets:"}{" "}
+                  {([
+                    { k: "gas" as const, o: OBJ.gas },
+                    { k: "pdv" as const, o: OBJ.pdv },
+                    { k: "sim" as const, o: OBJ.sim },
+                    { k: "plv" as const, o: OBJ.plv },
+                  ]).filter(x => x.o.prorata).map(x => `${x.o.label} ${x.o.target}`).join(", ") || (lang === "fr" ? "aucun" : "none")}
+                </div>
+              </div>
+            )}
+
             {/* Boutons saisie réalisés + modifier KPI — onglet Objectifs */}
             <div className="flex gap-3">
               <button
@@ -1671,7 +1738,7 @@ export default function Dashboard() {
                     </div>
                     <ProgressBar value={v} max={obj.target} color={obj.color} />
                     <div className="flex justify-between mt-2 text-xs">
-                      <span className="text-gray-500"><span className="font-bold text-gray-800">{v}</span> / {obj.target}</span>
+                      <span className="text-gray-500"><span className="font-bold text-gray-800">{v}</span> / {obj.target}{obj.prorata && joursAbsence > 0 && <span className="text-orange-500 ml-1" title={lang === "fr" ? `Objectif initial : ${obj.targetFull}` : `Original target: ${obj.targetFull}`}>(proratisé)</span>}</span>
                       {manque > 0 ? <span className="text-orange-500 font-medium">−{manque} {t.obj_a_realiser}</span>
                         : <span className="text-green-600 font-bold">{t.obj_done}</span>}
                     </div>
