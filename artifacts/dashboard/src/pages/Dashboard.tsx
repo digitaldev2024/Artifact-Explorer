@@ -1318,22 +1318,27 @@ export default function Dashboard() {
                 <>
                   <p className="text-xs text-gray-400">{lang === "fr" ? "Modifiez les noms, objectifs, poids et proratisation de chaque KPI." : "Edit names, targets, weights and proration for each KPI."}</p>
 
-                  {/* Jours d'absence */}
-                  <div className="bg-orange-50 border border-orange-200 rounded-lg p-3 flex items-center gap-3">
-                    <span className="text-xl">🏖️</span>
+                  {/* Jours travaillés */}
+                  <div className="bg-blue-50 border border-blue-200 rounded-lg p-3 flex items-center gap-3">
+                    <span className="text-xl">📅</span>
                     <div className="flex-1">
-                      <label className="text-xs font-semibold text-orange-700">{lang === "fr" ? "Jours d'absence ce mois" : "Absence days this month"}</label>
+                      <label className="text-xs font-semibold text-blue-700">{lang === "fr" ? "Jours travaillés ce mois" : "Days worked this month"}</label>
                       <div className="flex items-center gap-2 mt-1">
-                        <button onClick={() => setEditSettings(p => ({ ...p, joursAbsence: Math.max(0, (p.joursAbsence ?? 0) - 1) }))}
-                          className="w-7 h-7 rounded bg-orange-100 hover:bg-orange-200 text-orange-700 font-bold text-sm flex items-center justify-center">−</button>
-                        <input type="text" inputMode="numeric" pattern="[0-9]*"
-                          value={editSettings.joursAbsence ?? 0}
-                          onChange={e => setEditSettings(p => ({ ...p, joursAbsence: Math.min(JOURS_OUVRABLES_AVRIL - 1, Math.max(0, parseInt(e.target.value.replace(/\D/g, ""), 10) || 0)) }))}
-                          className="w-14 text-center text-sm font-bold border border-orange-200 rounded px-2 py-1 focus:outline-none focus:ring-2 focus:ring-orange-400"
-                        />
                         <button onClick={() => setEditSettings(p => ({ ...p, joursAbsence: Math.min(JOURS_OUVRABLES_AVRIL - 1, (p.joursAbsence ?? 0) + 1) }))}
-                          className="w-7 h-7 rounded bg-orange-100 hover:bg-orange-200 text-orange-700 font-bold text-sm flex items-center justify-center">+</button>
-                        <span className="text-xs text-orange-600">/ {JOURS_OUVRABLES_AVRIL} {lang === "fr" ? "jours ouvrables" : "working days"} → <strong>{JOURS_OUVRABLES_AVRIL - (editSettings.joursAbsence ?? 0)} {lang === "fr" ? "jours travaillés" : "days worked"}</strong></span>
+                          className="w-7 h-7 rounded bg-blue-100 hover:bg-blue-200 text-blue-700 font-bold text-sm flex items-center justify-center">−</button>
+                        <input type="text" inputMode="numeric" pattern="[0-9]*"
+                          value={JOURS_OUVRABLES_AVRIL - (editSettings.joursAbsence ?? 0)}
+                          onChange={e => {
+                            const jt = Math.min(JOURS_OUVRABLES_AVRIL, Math.max(1, parseInt(e.target.value.replace(/\D/g, ""), 10) || 1));
+                            setEditSettings(p => ({ ...p, joursAbsence: JOURS_OUVRABLES_AVRIL - jt }));
+                          }}
+                          className="w-14 text-center text-sm font-bold border border-blue-200 rounded px-2 py-1 focus:outline-none focus:ring-2 focus:ring-blue-400"
+                        />
+                        <button onClick={() => setEditSettings(p => ({ ...p, joursAbsence: Math.max(0, (p.joursAbsence ?? 0) - 1) }))}
+                          className="w-7 h-7 rounded bg-blue-100 hover:bg-blue-200 text-blue-700 font-bold text-sm flex items-center justify-center">+</button>
+                        <span className="text-xs text-blue-600">/ {JOURS_OUVRABLES_AVRIL} {lang === "fr" ? "jours ouvrables" : "working days"}
+                          {(editSettings.joursAbsence ?? 0) > 0 && <span className="text-orange-500 ml-1">({editSettings.joursAbsence} {lang === "fr" ? "absent" : "absent"})</span>}
+                        </span>
                       </div>
                     </div>
                   </div>
@@ -1672,11 +1677,11 @@ export default function Dashboard() {
 
             {/* Bandeau proratisation */}
             {joursAbsence > 0 && (
-              <div className="bg-orange-50 border border-orange-200 rounded-xl p-3 flex items-center gap-3">
-                <span className="text-xl">🏖️</span>
-                <div className="text-sm text-orange-700">
-                  <strong>{joursAbsence} {lang === "fr" ? "jour(s) d'absence" : "day(s) absent"}</strong> → {joursTravailles}/{JOURS_OUVRABLES_AVRIL} {lang === "fr" ? "jours travaillés" : "days worked"}.
-                  {" "}{lang === "fr" ? "Objectifs proratisés :" : "Prorated targets:"}{" "}
+              <div className="bg-blue-50 border border-blue-200 rounded-xl p-3 flex items-center gap-3">
+                <span className="text-xl">📅</span>
+                <div className="text-sm text-blue-700">
+                  <strong>{joursTravailles}/{JOURS_OUVRABLES_AVRIL} {lang === "fr" ? "jours travaillés" : "days worked"}</strong>
+                  {" "}{lang === "fr" ? "— Objectifs proratisés :" : "— Prorated targets:"}{" "}
                   {([
                     { k: "gas" as const, o: OBJ.gas },
                     { k: "pdv" as const, o: OBJ.pdv },
